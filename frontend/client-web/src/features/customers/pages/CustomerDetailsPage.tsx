@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { CheckCircle2, CircleDollarSign, Clock3, Pencil, ShoppingBag, ShoppingCart, XCircle } from "lucide-react";
+import { CheckCircle2, Clock3, Pencil, PhilippinePeso, ShoppingBag, ShoppingCart, XCircle } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { DescriptionList } from "@/components/common/DescriptionList";
@@ -116,7 +116,7 @@ export function CustomerDetailsPage() {
         { label: "Completed Bookings", value: summary.completed, icon: <CheckCircle2 className="h-5 w-5" /> },
         { label: "Cancelled Bookings", value: summary.cancelled, icon: <XCircle className="h-5 w-5" /> },
         { label: "Total Orders", value: summary.total, icon: <ShoppingBag className="h-5 w-5" /> },
-        { label: "Total Spending", value: formatCurrency(summary.completedAmount), icon: <CircleDollarSign className="h-5 w-5" />, hint: "Completed bookings" },
+        { label: "Total Spending", value: formatCurrency(summary.completedAmount), icon: <PhilippinePeso className="h-5 w-5" />, hint: "Completed bookings" },
       ]} />
 
       <EntityDetailTabs tabs={TABS} value={tab} onChange={setTab} />
@@ -135,8 +135,8 @@ export function CustomerDetailsPage() {
           ]} />
         </EntityInfoCard>
       )}
-      {tab === "bookings" && <BookingRecordsTable bookings={bookings} loading={bookingsLoading} error={bookingsError} onRetry={loadBookings} showCustomer={false} showAgent showBranch />}
-      {tab === "orders" && <BookingRecordsTable bookings={bookings.filter((b) => b.status === "completed")} loading={bookingsLoading} error={bookingsError} onRetry={loadBookings} showCustomer={false} showAgent showBranch />}
+      {tab === "bookings" && <BookingRecordsTable bookings={bookings} loading={bookingsLoading} error={bookingsError} onRetry={loadBookings} showCustomer={false} showAgent />}
+      {tab === "orders" && <BookingRecordsTable bookings={bookings.filter((b) => b.status === "completed")} loading={bookingsLoading} error={bookingsError} onRetry={loadBookings} showCustomer={false} showAgent />}
       {tab === "transactions" && <InventoryTransactionsTable transactions={transactions} loading={transactionsLoading} error={transactionsError} onRetry={loadTransactions} />}
 
       <CustomerEditDialog customer={editing ? customer : null} onOpenChange={setEditing} />

@@ -373,10 +373,10 @@ export function BookingCreateScreen() {
                     <View className="flex-1">
                       <Text weight="semibold">{item.productName}</Text>
                       <Text variant="small" tone="muted" className="mt-0.5">
-                        ₱{item.unitPrice.toLocaleString()} × {item.quantity}
+                        PHP {item.unitPrice.toLocaleString()} × {item.quantity}
                       </Text>
                       <Text weight="semibold" tone="primary" className="mt-1">
-                        ₱{item.subtotal.toLocaleString()}
+                        PHP {item.subtotal.toLocaleString()}
                       </Text>
                     </View>
                     <Pressable
@@ -400,7 +400,7 @@ export function BookingCreateScreen() {
             <View className="gap-3 py-4">
               <View className="flex-row items-center justify-between">
                 <Text tone="muted">Subtotal</Text>
-                <Text weight="bold">₱{cart.subtotal.toLocaleString()}</Text>
+                <Text weight="bold">PHP {cart.subtotal.toLocaleString()}</Text>
               </View>
               <Button
                 label="Review order"
@@ -450,11 +450,11 @@ export function BookingCreateScreen() {
                     <View className="flex-1">
                       <Text weight="medium">{item.productName}</Text>
                       <Text variant="small" tone="muted">
-                        ₱{item.unitPrice.toLocaleString()} × {item.quantity}
+                        PHP {item.unitPrice.toLocaleString()} × {item.quantity}
                       </Text>
                     </View>
                     <Text weight="semibold">
-                      ₱{item.subtotal.toLocaleString()}
+                      PHP {item.subtotal.toLocaleString()}
                     </Text>
                   </View>
                 ))}
@@ -466,7 +466,7 @@ export function BookingCreateScreen() {
                   <View className="mt-1 flex-row items-center justify-between">
                     <Text weight="semibold">Total</Text>
                     <Text variant="h3" weight="bold" tone="primary">
-                      ₱{cart.subtotal.toLocaleString()}
+                      PHP {cart.subtotal.toLocaleString()}
                     </Text>
                   </View>
                 </View>

@@ -26,7 +26,7 @@ import { ErrorState } from "@/components/shared/error-state";
 
 type CatalogDetailParamList = {
   CatalogProductDetail: { productId: string };
-  OrderCreate: { initialStep?: "products" | "cart" | "review" } | undefined;
+  OrderCreate: { initialStep?: "products" | "quantity" | "review" | "submit" } | undefined;
 };
 
 function SpecRow({ label, value }: { label: string; value: string }) {
@@ -129,7 +129,7 @@ export function CatalogProductDetailScreen() {
               </Text>
               <View className="mt-3 flex-row items-center gap-3">
                 <Text variant="h3" weight="bold" tone="primary">
-                  ₱{product.sellingPrice.toLocaleString()}
+                  PHP {product.sellingPrice.toLocaleString()}
                 </Text>
                 <Text variant="small" tone="muted">
                   / {product.unit}
@@ -227,7 +227,7 @@ export function CatalogProductDetailScreen() {
                       leftIcon={<ShoppingCart size={16} color={colors.text} />}
                       onPress={() =>
                         navigation.navigate("OrderCreate", {
-                          initialStep: "cart",
+                          initialStep: "quantity",
                         })
                       }
                     />

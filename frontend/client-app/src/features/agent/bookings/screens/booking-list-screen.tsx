@@ -155,7 +155,7 @@ export function BookingListScreen() {
                   {item.bookingDate}
                 </Text>
                 <Text weight="semibold" tone="primary">
-                  ₱{item.totalAmount.toLocaleString()}
+                  PHP {item.totalAmount.toLocaleString()}
                 </Text>
               </View>
             </Card>

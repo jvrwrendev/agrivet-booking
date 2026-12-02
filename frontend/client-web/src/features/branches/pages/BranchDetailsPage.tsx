@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Building2, CircleDollarSign, Pencil, ShoppingCart, Trash2 } from "lucide-react";
+import { Building2, Pencil, PhilippinePeso, ShoppingCart, Trash2 } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { DescriptionList } from "@/components/common/DescriptionList";
@@ -106,35 +106,26 @@ export function BranchDetailsPage() {
 
       <EntityStatsGrid loading={bookingsLoading} stats={[
         { label: "Total Bookings", value: summary.total, icon: <ShoppingCart className="h-5 w-5" /> },
-        { label: "Total Revenue", value: formatCurrency(summary.completedAmount), icon: <CircleDollarSign className="h-5 w-5" />, hint: "Completed bookings" },
+        { label: "Total Revenue", value: formatCurrency(summary.completedAmount), icon: <PhilippinePeso className="h-5 w-5" />, hint: "Completed bookings" },
       ]} />
 
       <EntityDetailTabs tabs={TABS} value={tab} onChange={setTab} />
 
       {tab === "overview" && (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
-          <EntityInfoCard title="Branch information">
-            <DescriptionList columns={2} items={[
-              { label: "Branch name", value: branch.name },
-              { label: "Branch code", value: branch.code },
-              { label: "Manager", value: branch.manager || "—" },
-              { label: "Email", value: branch.email || "—" },
-              { label: "Contact number", value: branch.contactNumber || "—" },
-              { label: "Operational status", value: humanize(branch.status) },
-              { label: "Complete address", value: branch.address || "—" },
-              { label: "Established", value: formatDate(branch.createdAt) },
-            ]} />
-          </EntityInfoCard>
-          <EntityInfoCard title="Inventory overview">
-            <DescriptionList columns={1} items={[
-              { label: "Products", value: branch.totalProducts },
-              { label: "Stock units", value: branch.totalStock },
-              { label: "Transactions loaded", value: transactions.length },
-            ]} />
-          </EntityInfoCard>
-        </div>
+        <EntityInfoCard title="Branch information">
+          <DescriptionList columns={2} items={[
+            { label: "Branch name", value: branch.name },
+            { label: "Branch code", value: branch.code },
+            { label: "Manager", value: branch.manager || "—" },
+            { label: "Email", value: branch.email || "—" },
+            { label: "Contact number", value: branch.contactNumber || "—" },
+            { label: "Operational status", value: humanize(branch.status) },
+            { label: "Complete address", value: branch.address || "—" },
+            { label: "Established", value: formatDate(branch.createdAt) },
+          ]} />
+        </EntityInfoCard>
       )}
-      {tab === "bookings" && <BookingRecordsTable bookings={bookings} loading={bookingsLoading} error={bookingsError} onRetry={loadBookings} showCustomer showAgent />}
+      {tab === "bookings" && <BookingRecordsTable bookings={bookings} loading={bookingsLoading} error={bookingsError} onRetry={loadBookings} showCustomer={false} />}
       {tab === "transactions" && <InventoryTransactionsTable transactions={transactions} loading={transactionsLoading} error={transactionsError} onRetry={loadTransactions} />}
 
       <BranchEditDialog branch={editing ? branch : null} onOpenChange={setEditing} />

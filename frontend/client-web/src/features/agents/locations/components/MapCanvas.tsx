@@ -23,6 +23,7 @@ export interface MapMarker {
   lastUpdated: string | null;
   place: string;
   isLive?: boolean;
+  color?: string;
 }
 
 interface MapCanvasProps {
@@ -58,6 +59,19 @@ function MapController({
   const map = useMap();
   const prevSelectedId = useRef<string | null>(null);
   const prevCoords = useRef<string | null>(null);
+
+  useEffect(() => {
+    const invalidate = () => map.invalidateSize();
+    invalidate();
+    const t1 = window.setTimeout(invalidate, 0);
+    const t2 = window.setTimeout(invalidate, 250);
+    window.addEventListener("resize", invalidate);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.removeEventListener("resize", invalidate);
+    };
+  }, [map]);
 
   const selected = markers.find((m) => m.id === selectedId) ?? null;
   const selectedCoords = selected ? `${selected.latitude},${selected.longitude}` : null;
@@ -166,7 +180,7 @@ export default function MapCanvas({
         {markers.map((marker) => {
           const isSelected = marker.id === selectedId;
           const meta = LOCATION_STATUS_META[marker.status];
-          const color = meta.marker;
+          const color = marker.color ?? meta.marker;
 
           return (
             <Fragment key={marker.id}>

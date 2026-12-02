@@ -12,6 +12,8 @@ interface SuccessDialogProps {
   description?: string;
   referenceLabel?: string;
   reference?: string | null;
+  statusLabel?: string;
+  status?: string | null;
   confirmLabel?: string;
   onConfirm: () => void;
 }
@@ -22,6 +24,8 @@ export function SuccessDialog({
   description,
   referenceLabel = "Reference number",
   reference,
+  statusLabel = "Status",
+  status,
   confirmLabel = "Done",
   onConfirm,
 }: SuccessDialogProps) {
@@ -68,6 +72,16 @@ export function SuccessDialog({
                 >
                   {reference}
                 </Text>
+                {status ? (
+                  <View className="mt-2 flex-row items-center gap-2">
+                    <Text variant="small" tone="muted">
+                      {statusLabel}:
+                    </Text>
+                    <Text variant="small" weight="semibold" tone="primary">
+                      {status}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
             ) : null}
           </View>

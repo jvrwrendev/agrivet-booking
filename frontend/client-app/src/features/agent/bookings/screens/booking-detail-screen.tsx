@@ -173,12 +173,12 @@ export function BookingDetailScreen() {
                   <View className="flex-1">
                     <Text weight="medium">{item.productName}</Text>
                     <Text variant="small" tone="muted">
-                      {item.sku} • ₱{item.unitPrice.toLocaleString()} ×{" "}
+                      {item.sku} • PHP {item.unitPrice.toLocaleString()} ×{" "}
                       {item.quantity}
                     </Text>
                   </View>
                   <Text weight="semibold">
-                    ₱{item.subtotal.toLocaleString()}
+                    PHP {item.subtotal.toLocaleString()}
                   </Text>
                 </View>
               ))}
@@ -190,7 +190,7 @@ export function BookingDetailScreen() {
                 <View className="mt-1 flex-row justify-between">
                   <Text weight="semibold">Total</Text>
                   <Text variant="h3" weight="bold" tone="primary">
-                    ₱{booking.totalAmount.toLocaleString()}
+                    PHP {booking.totalAmount.toLocaleString()}
                   </Text>
                 </View>
               </View>

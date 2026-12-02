@@ -108,10 +108,10 @@ export function FavoritesScreen() {
                   numberOfLines={1}
                   className="mt-0.5"
                 >
-                  {item.sku} · ₱{item.unitPrice.toLocaleString()} each
+                  {item.sku} · PHP {item.unitPrice.toLocaleString()} each
                 </Text>
                 <Text weight="bold" tone="primary" className="mt-1 text-sm">
-                  ₱{item.subtotal.toLocaleString()}
+                  PHP {item.subtotal.toLocaleString()}
                 </Text>
               </View>
               <View className="items-center gap-2">
@@ -163,7 +163,7 @@ export function FavoritesScreen() {
               {cart.totalQuantity} item{cart.totalQuantity === 1 ? "" : "s"}
             </Text>
             <Text weight="bold" className="text-base">
-              ₱{cart.subtotal.toLocaleString()}
+              PHP {cart.subtotal.toLocaleString()}
             </Text>
           </View>
           <Button
@@ -172,7 +172,7 @@ export function FavoritesScreen() {
             fullWidth
             leftIcon={<ShoppingCart size={16} color={colors.white} />}
             onPress={() =>
-              navigation.navigate("OrderCreate", { initialStep: "cart" })
+              navigation.navigate("OrderCreate", { initialStep: "quantity" })
             }
           />
         </View>

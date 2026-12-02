@@ -10,7 +10,7 @@ export function formatCurrency(value: number): string {
   const formatted = new Intl.NumberFormat("en-PH", {
     maximumFractionDigits: 0,
   }).format(value);
-  return `₱${formatted}`;
+  return `PHP ${formatted}`;
 }
 
 export function formatNumber(value: number): string {

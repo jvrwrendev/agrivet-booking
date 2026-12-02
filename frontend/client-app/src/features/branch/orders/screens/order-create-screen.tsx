@@ -6,10 +6,19 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AlertCircle, Search, ShoppingCart, Trash2 } from "lucide-react-native";
+import {
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
+  Minus,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react-native";
 import {
   useNavigation,
   useRoute,
@@ -22,16 +31,18 @@ import { listProducts } from "@/services/product.service";
 import { createBranchOrder } from "@/services/branch-order.service";
 import { getBranchById } from "@/services/directory.service";
 import type { Product } from "@/types/product";
+import type { BranchOrderStatus } from "@/types/branch-order";
 import { Text } from "@/components/ui/text";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { QuantitySelector } from "@/components/shared/quantity-selector";
 import { LoadingState } from "@/components/shared/loading-state";
 import { ErrorState } from "@/components/shared/error-state";
+import { EmptyState } from "@/components/shared/empty-state";
 import { ProductImage } from "@/components/shared/product-image";
 import { ProductDetailsSheet } from "@/components/shared/product-details-sheet";
 import { SuccessDialog } from "@/components/shared/success-dialog";
+import { ConfirmationDialog } from "@/components/shared/confirmation-dialog";
 import { ProductCard } from "@/components/shared/product-card";
 import { CategoryFilterButton } from "@/components/shared/category-filter";
 import {
@@ -39,16 +50,92 @@ import {
   type WizardStep,
 } from "@/components/shared/wizard-header";
 import type { BranchStackParamList } from "@/app/navigation/types";
+import { formatCurrency } from "@/lib/utils";
 
-type Step = "products" | "cart" | "review";
+type Step = "products" | "quantity" | "review" | "submit";
 
 const STEPS: WizardStep<Step>[] = [
-  { key: "products", label: "Products" },
-  { key: "cart", label: "Cart" },
-  { key: "review", label: "Review" },
+  { key: "products", label: "Select Products" },
+  { key: "quantity", label: "Enter Quantity" },
+  { key: "review", label: "Review Order" },
+  { key: "submit", label: "Submit" },
 ];
 
-const STEP_ORDER: Step[] = ["products", "cart", "review"];
+const STEP_ORDER: Step[] = ["products", "quantity", "review", "submit"];
+
+function formatStatus(status: BranchOrderStatus): string {
+  return status
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function QuantityField({
+  value,
+  max,
+  onChange,
+}: {
+  value: number;
+  max: number;
+  onChange: (next: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  const [prevValue, setPrevValue] = useState(value);
+  if (prevValue !== value) {
+    setPrevValue(value);
+    setDraft(String(value));
+  }
+
+  const clamp = (n: number) => Math.max(1, Math.min(max, n));
+
+  const commit = () => {
+    const parsed = Number.parseInt(draft, 10);
+    if (Number.isNaN(parsed)) {
+      setDraft(String(value));
+      return;
+    }
+    const next = clamp(parsed);
+    setDraft(String(next));
+    if (next !== value) onChange(next);
+  };
+
+  return (
+    <View className="flex-row items-center overflow-hidden rounded-full border border-primary/20 bg-primary-light">
+      <Pressable
+        onPress={() => onChange(clamp(value - 1))}
+        disabled={value <= 1}
+        hitSlop={4}
+        accessibilityRole="button"
+        accessibilityLabel="Decrease quantity"
+        className="h-11 w-11 items-center justify-center active:bg-white/60"
+      >
+        <Minus size={17} color={value <= 1 ? colors.textSecondary : colors.primary} />
+      </Pressable>
+      <TextInput
+        value={draft}
+        onChangeText={(text) => setDraft(text.replace(/[^\d]/g, ""))}
+        onBlur={commit}
+        onSubmitEditing={commit}
+        keyboardType="number-pad"
+        inputMode="numeric"
+        maxLength={7}
+        selectTextOnFocus
+        className="h-11 min-w-12 flex-1 px-1 text-center text-base font-semibold text-primary"
+        accessibilityLabel="Quantity"
+      />
+      <Pressable
+        onPress={() => onChange(clamp(value + 1))}
+        disabled={value >= max}
+        hitSlop={4}
+        accessibilityRole="button"
+        accessibilityLabel="Increase quantity"
+        className="h-11 w-11 items-center justify-center active:bg-white/60"
+      >
+        <Plus size={17} color={value >= max ? colors.textSecondary : colors.primary} />
+      </Pressable>
+    </View>
+  );
+}
 
 export function OrderCreateScreen() {
   const navigation =
@@ -58,11 +145,16 @@ export function OrderCreateScreen() {
   const cart = useOrderCart();
 
   const [step, setStep] = useState<Step>(() => {
-    const initial = route.params?.initialStep;
-    return initial === "cart" || initial === "review" ? initial : "products";
+    const initial = route.params?.initialStep as string | undefined;
+    if (initial === "quantity" || initial === "cart") return "quantity";
+    if (initial === "review") return "review";
+    if (initial === "submit") return "submit";
+    return "products";
   });
   const [products, setProducts] = useState<Product[]>([]);
   const [branchName, setBranchName] = useState<string>("Branch");
+  const [branchContact, setBranchContact] = useState<string | null>(null);
+  const [branchAddress, setBranchAddress] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [productQuery, setProductQuery] = useState("");
@@ -70,10 +162,10 @@ export function OrderCreateScreen() {
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmedReference, setConfirmedReference] = useState<string | null>(
-    null
-  );
+  const [confirmedReference, setConfirmedReference] = useState<string | null>(null);
+  const [confirmedStatus, setConfirmedStatus] = useState<string | null>(null);
 
   const branchId = user?.branchId ?? "";
 
@@ -86,6 +178,8 @@ export function OrderCreateScreen() {
       ]);
       setProducts(p);
       setBranchName(branch?.name ?? user?.fullName ?? "Branch");
+      setBranchContact(branch?.contactNumber ?? user?.contactNumber ?? null);
+      setBranchAddress(branch?.address ?? user?.address ?? null);
     } catch {
       setLoadError("Failed to load products.");
     } finally {
@@ -94,27 +188,38 @@ export function OrderCreateScreen() {
   };
 
   useEffect(() => {
-    void (async () => {
-      await load();
-    })();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- async load sets state after await
+    void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const onBack = () => {
-    const index = STEP_ORDER.indexOf(step);
-    if (index > 0) {
-      setStep(STEP_ORDER[index - 1]);
-    } else {
-      navigation.goBack();
-    }
-  };
+  const stockByProductId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const p of products) map.set(p.id, p.stockQuantity);
+    return map;
+  }, [products]);
+
+  const imageFor = (productId: string) =>
+    products.find((p) => p.id === productId)?.image;
+
+  const stockFor = (productId: string): number | undefined =>
+    stockByProductId.get(productId);
+
+  const quantityIssues = useMemo(() => {
+    if (loading) return [];
+    return cart.items.filter((item) => {
+      const stock = stockByProductId.get(item.productId);
+      if (stock === undefined) return true;
+      return stock <= 0 || item.quantity > stock;
+    });
+  }, [cart.items, stockByProductId, loading]);
 
   const categories = useMemo(
     () =>
       Array.from(new Set(products.map((p) => p.categoryName)))
         .filter(Boolean)
         .sort(),
-    [products]
+    [products],
   );
 
   const filteredProducts = useMemo(() => {
@@ -134,20 +239,57 @@ export function OrderCreateScreen() {
     ? (cart.items.find((i) => i.productId === detailProduct.id)?.quantity ?? 0)
     : 0;
 
-  const imageFor = (productId: string) =>
-    products.find((p) => p.id === productId)?.image;
+  const goTo = (next: Step) => {
+    setError(null);
+    setStep(next);
+  };
+
+  const onBack = () => {
+    const index = STEP_ORDER.indexOf(step);
+    if (index > 0) {
+      goTo(STEP_ORDER[index - 1]);
+    } else {
+      navigation.goBack();
+    }
+  };
+
+  const onContinue = () => {
+    if (step === "products") return goTo("quantity");
+    if (step === "quantity") {
+      if (cart.items.length === 0) {
+        setError("Select at least one product before continuing.");
+        return;
+      }
+      if (quantityIssues.length > 0) {
+        setError("Adjust quantities to match available stock before continuing.");
+        return;
+      }
+      return goTo("review");
+    }
+    if (step === "review") return goTo("submit");
+  };
 
   const onAddFromDetails = (product: Product, quantity: number) => {
-    cart.addItem(product, quantity);
+    const max = Math.max(0, product.stockQuantity);
+    const existing = cart.items.find((i) => i.productId === product.id)?.quantity ?? 0;
+    const next = Math.min(max, existing + Math.max(1, quantity));
+    if (next <= 0) return;
+    if (existing > 0) cart.setQuantity(product.id, next);
+    else cart.addItem(product, next);
     setDetailProduct(null);
   };
 
-  const onConfirm = async () => {
+  const submitOrder = async () => {
     if (submitting || cart.items.length === 0) return;
+    if (quantityIssues.length > 0) {
+      setError("Adjust quantities to match available stock before submitting.");
+      setConfirmSubmit(false);
+      goTo("quantity");
+      return;
+    }
     if (!branchId) {
-      setError(
-        "Your account is not linked to a branch. Contact an administrator."
-      );
+      setError("Your account is not linked to a branch. Contact an administrator.");
+      setConfirmSubmit(false);
       return;
     }
     setSubmitting(true);
@@ -159,17 +301,55 @@ export function OrderCreateScreen() {
         notes: notes.trim() || undefined,
       });
       cart.clear();
+      setConfirmSubmit(false);
       setConfirmedReference(order.reference);
+      setConfirmedStatus(formatStatus(order.status));
     } catch (submitError) {
       setError(
         submitError instanceof Error && submitError.message
           ? submitError.message
-          : "Failed to create order. Please try again."
+          : "Failed to submit branch order. Please try again.",
       );
+      setConfirmSubmit(false);
     } finally {
       setSubmitting(false);
     }
   };
+
+  const bottomBar = (primaryLabel: string, primaryAction: () => void, opts?: { primaryDisabled?: boolean; primaryLoading?: boolean }) => (
+    <View className="border-t border-border bg-card px-6 py-4">
+      {error ? (
+        <View className="mb-3 flex-row items-start gap-2.5 rounded-md border border-danger/30 bg-danger/5 px-3 py-2.5">
+          <AlertCircle size={14} color={colors.error} style={{ marginTop: 2 }} />
+          <Text variant="small" tone="danger" className="flex-1">
+            {error}
+          </Text>
+        </View>
+      ) : null}
+      <View className="flex-row gap-3">
+        <Button
+          label="Back"
+          variant="outline"
+          size="control"
+          className="flex-1"
+          fullWidth
+          leftIcon={<ChevronLeft size={18} color={colors.text} />}
+          onPress={onBack}
+          disabled={submitting}
+        />
+        <Button
+          label={primaryLabel}
+          size="control"
+          className="flex-1"
+          fullWidth
+          rightIcon={!opts?.primaryLoading ? <ChevronRight size={18} color={colors.white} /> : undefined}
+          onPress={primaryAction}
+          disabled={opts?.primaryDisabled || submitting}
+          loading={opts?.primaryLoading}
+        />
+      </View>
+    </View>
+  );
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-secondary">
@@ -178,205 +358,240 @@ export function OrderCreateScreen() {
         className="flex-1"
       >
         <WizardHeader
-          title="Create Order"
+          title="Create Branch Order"
           steps={STEPS}
           activeStep={step}
           onBack={onBack}
         />
 
         {step === "products" ? (
-          <View className="flex-1 px-6 pt-4">
-            <View className="flex-row gap-2">
-              <Input
-                size="control"
-                containerClassName="flex-1"
-                value={productQuery}
-                onChangeText={setProductQuery}
-                placeholder="Search products"
-                autoCapitalize="none"
-                leftIcon={<Search size={18} color={colors.textSecondary} />}
-              />
-              <CategoryFilterButton
-                categories={categories}
-                value={category}
-                onChange={setCategory}
-              />
-            </View>
-            {loading ? (
-              <LoadingState label="Loading products..." />
-            ) : loadError ? (
-              <ErrorState
-                description={loadError}
-                onRetry={() => {
-                  setLoading(true);
-                  void load();
-                }}
-              />
-            ) : (
-              <FlatList
-                data={filteredProducts}
-                keyExtractor={(p) => p.id}
-                className="mt-4"
-                numColumns={2}
-                columnWrapperStyle={{ gap: 12 }}
-                contentContainerStyle={{ gap: 12, paddingBottom: 8 }}
-                ListEmptyComponent={
-                  <View className="mt-8 items-center">
-                    <Text tone="muted">
-                      {category !== "all"
-                        ? `No products in ${category}.`
-                        : "No products found."}
-                    </Text>
-                  </View>
-                }
-                renderItem={({ item }) => (
-                  <ProductCard
-                    product={item}
-                    hideQuantityControls
-                    inCart={
-                      cart.items.find((i) => i.productId === item.id)
-                        ?.quantity ?? 0
-                    }
-                    onIncrement={() => cart.addItem(item, 1)}
-                    onDecrement={() =>
-                      cart.setQuantity(
-                        item.id,
-                        (cart.items.find((i) => i.productId === item.id)
-                          ?.quantity ?? 0) - 1
-                      )
-                    }
-                    onInfo={() => setDetailProduct(item)}
-                  />
-                )}
-              />
-            )}
-            {cart.items.length > 0 ? (
-              <View className="py-4">
-                <Button
-                  label={`View cart (${cart.totalQuantity})`}
+          <View className="flex-1">
+            <View className="flex-1 px-6 pt-4">
+              <View className="flex-row gap-2">
+                <Input
                   size="control"
-                  fullWidth
-                  leftIcon={<ShoppingCart size={18} color={colors.white} />}
-                  onPress={() => setStep("cart")}
+                  containerClassName="flex-1"
+                  value={productQuery}
+                  onChangeText={setProductQuery}
+                  placeholder="Search products"
+                  autoCapitalize="none"
+                  leftIcon={<Search size={18} color={colors.textSecondary} />}
+                />
+                <CategoryFilterButton
+                  categories={categories}
+                  value={category}
+                  onChange={setCategory}
                 />
               </View>
-            ) : null}
+
+              {loading ? (
+                <LoadingState label="Loading products..." />
+              ) : loadError ? (
+                <ErrorState
+                  description={loadError}
+                  onRetry={() => {
+                    setLoading(true);
+                    void load();
+                  }}
+                />
+              ) : (
+                <FlatList
+                  data={filteredProducts}
+                  keyExtractor={(p) => p.id}
+                  className="mt-4"
+                  numColumns={2}
+                  columnWrapperStyle={{ gap: 12 }}
+                  contentContainerStyle={{ gap: 12, paddingBottom: 16 }}
+                  keyboardShouldPersistTaps="handled"
+                  ListEmptyComponent={
+                    <EmptyState
+                      title="No products found"
+                      description={
+                        category !== "all"
+                          ? `No products available in ${category}.`
+                          : "Try adjusting your search."
+                      }
+                    />
+                  }
+                  renderItem={({ item }) => {
+                    const inCart =
+                      cart.items.find((i) => i.productId === item.id)?.quantity ?? 0;
+                    return (
+                      <ProductCard
+                        product={item}
+                        hideQuantityControls
+                        inCart={inCart}
+                        onIncrement={() => {
+                          if (inCart > 0) {
+                            cart.removeItem(item.id);
+                            return;
+                          }
+                          if (item.stockQuantity <= 0) return;
+                          cart.addItem(item, 1);
+                        }}
+                        onDecrement={() => cart.setQuantity(item.id, inCart - 1)}
+                        onInfo={() => setDetailProduct(item)}
+                      />
+                    );
+                  }}
+                />
+              )}
+            </View>
+
+            {bottomBar(
+              cart.items.length > 0 ? `Continue (${cart.totalQuantity})` : "Continue",
+              onContinue,
+              { primaryDisabled: cart.items.length === 0 },
+            )}
           </View>
         ) : null}
 
-        {step === "cart" ? (
-          <View className="flex-1 px-6 pt-4">
-            <FlatList
-              data={cart.items}
-              keyExtractor={(i) => i.productId}
-              ListEmptyComponent={
-                <View className="mt-12 items-center">
-                  <Text tone="muted">Your cart is empty.</Text>
-                  <Pressable
-                    onPress={() => setStep("products")}
-                    className="mt-4"
-                    hitSlop={8}
-                  >
-                    <Text weight="medium" tone="primary">
-                      Browse products
-                    </Text>
-                  </Pressable>
-                </View>
-              }
-              renderItem={({ item }) => (
-                <Card className="mb-2">
-                  <View className="flex-row items-center justify-between gap-3">
-                    <ProductImage
-                      source={imageFor(item.productId)}
-                      className="h-14 w-14 rounded-lg border border-border"
-                      iconSize={18}
-                    />
-                    <View className="flex-1">
-                      <Text weight="semibold">{item.productName}</Text>
-                      <Text variant="small" tone="muted" className="mt-0.5">
-                        ₱{item.unitPrice.toLocaleString()} × {item.quantity}
+        {step === "quantity" ? (
+          <View className="flex-1">
+            <View className="flex-1 px-6 pt-4">
+              {cart.items.length === 0 ? (
+                <EmptyState
+                  title="No products selected"
+                  description="Go back and select products to include in this branch order."
+                  actionLabel="Select products"
+                  onAction={() => goTo("products")}
+                />
+              ) : (
+                <FlatList
+                  data={cart.items}
+                  keyExtractor={(i) => i.productId}
+                  contentContainerStyle={{ paddingBottom: 16 }}
+                  keyboardShouldPersistTaps="handled"
+                  ListHeaderComponent={
+                    <View className="mb-3 rounded-xl border border-border bg-card px-4 py-3">
+                      <Text variant="small" tone="muted">
+                        Selected items
                       </Text>
-                      <Text weight="semibold" tone="primary" className="mt-1">
-                        ₱{item.subtotal.toLocaleString()}
+                      <Text weight="semibold">
+                        {cart.totalQuantity} item{cart.totalQuantity === 1 ? "" : "s"} · {formatCurrency(cart.subtotal)}
                       </Text>
                     </View>
-                    <Pressable
-                      onPress={() => cart.removeItem(item.productId)}
-                      hitSlop={8}
-                      accessibilityRole="button"
-                      accessibilityLabel="Remove item"
-                    >
-                      <Trash2 size={18} color={colors.error} />
-                    </Pressable>
-                  </View>
-                  <View className="mt-3 w-36">
-                    <QuantitySelector
-                      value={item.quantity}
-                      onChange={(v) => cart.setQuantity(item.productId, v)}
-                    />
-                  </View>
-                </Card>
+                  }
+                  renderItem={({ item }) => {
+                    const stock = stockFor(item.productId);
+                    const invalid = stock === undefined || stock <= 0 || item.quantity > stock;
+                    return (
+                      <Card className="mb-3">
+                        <View className="flex-row items-start gap-3">
+                          <ProductImage
+                            source={imageFor(item.productId)}
+                            className="h-16 w-16 rounded-lg border border-border"
+                            iconSize={20}
+                          />
+                          <View className="flex-1">
+                            <Text weight="semibold">{item.productName}</Text>
+                            <Text variant="small" tone="muted" className="mt-0.5">
+                              {formatCurrency(item.unitPrice)} per unit
+                            </Text>
+                            <Text
+                              variant="small"
+                              tone={stock === undefined || stock <= 0 ? "danger" : stock <= 5 ? "warning" : "muted"}
+                              className="mt-0.5"
+                            >
+                              {stock === undefined
+                                ? "Stock unavailable"
+                                : stock <= 0
+                                  ? "Out of stock"
+                                  : `${stock} available`}
+                            </Text>
+                          </View>
+                          <Pressable
+                            onPress={() => cart.removeItem(item.productId)}
+                            hitSlop={8}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Remove ${item.productName}`}
+                            className="h-9 w-9 items-center justify-center rounded-full active:bg-danger/10"
+                          >
+                            <Trash2 size={18} color={colors.error} />
+                          </Pressable>
+                        </View>
+
+                        <View className="mt-3 flex-row items-center justify-between gap-3">
+                          <View className="w-44">
+                            <QuantityField
+                              value={item.quantity}
+                              max={Math.max(1, stock ?? item.quantity)}
+                              onChange={(v) => cart.setQuantity(item.productId, v)}
+                            />
+                          </View>
+                          <View className="items-end">
+                            <Text variant="small" tone="muted">
+                              Subtotal
+                            </Text>
+                            <Text weight="bold" tone="primary">
+                              {formatCurrency(item.subtotal)}
+                            </Text>
+                          </View>
+                        </View>
+
+                        {invalid ? (
+                          <Text variant="small" tone="danger" className="mt-2">
+                            {stock === undefined
+                              ? "Product stock information is unavailable. Please refresh and try again."
+                              : stock <= 0
+                                ? "This product is out of stock. Remove it to continue."
+                                : `Quantity exceeds available stock (${stock}).`}
+                          </Text>
+                        ) : null}
+                      </Card>
+                    );
+                  }}
+                />
               )}
-            />
-            <View className="gap-3 py-4">
-              <View className="flex-row items-center justify-between">
-                <Text tone="muted">Subtotal</Text>
-                <Text weight="bold">₱{cart.subtotal.toLocaleString()}</Text>
-              </View>
-              <Button
-                label="Review order"
-                size="control"
-                fullWidth
-                disabled={cart.items.length === 0}
-                onPress={() => setStep("review")}
-              />
-              <Button
-                label="Add more products"
-                variant="outline"
-                size="control"
-                fullWidth
-                onPress={() => setStep("products")}
-              />
             </View>
+
+            {bottomBar("Review order", onContinue, {
+              primaryDisabled: cart.items.length === 0,
+            })}
           </View>
         ) : null}
 
         {step === "review" ? (
           <View className="flex-1">
-            <ScrollView className="flex-1 px-6 pt-4">
+            <ScrollView className="flex-1 px-6 pt-4" contentContainerStyle={{ paddingBottom: 16 }}>
               <Card>
                 <Text variant="label" tone="muted">
-                  BRANCH ORDER
+                  BRANCH INFORMATION
                 </Text>
                 <Text weight="semibold" className="mt-1">
                   {branchName}
                 </Text>
                 <Text variant="small" tone="muted" className="mt-0.5">
-                  Placed by {user?.fullName ?? "Branch staff"}
+                  {user?.fullName ?? "Branch staff"}
                 </Text>
-                <Text variant="small" tone="muted" className="mt-0.5">
-                  {new Date().toLocaleDateString()}
-                </Text>
+                {branchContact ? (
+                  <Text variant="small" tone="muted" className="mt-0.5">
+                    {branchContact}
+                  </Text>
+                ) : null}
+                {branchAddress ? (
+                  <Text variant="small" tone="muted" className="mt-0.5">
+                    {branchAddress}
+                  </Text>
+                ) : null}
               </Card>
 
               <Card className="mt-4">
                 <Text variant="label" tone="muted">
-                  ITEMS
+                  ORDER ITEMS
                 </Text>
                 {cart.items.map((item) => (
                   <View
                     key={item.productId}
-                    className="mt-3 flex-row items-center justify-between gap-3"
+                    className="mt-3 flex-row items-start justify-between gap-3 border-b border-border pb-3 last:border-b-0 last:pb-0"
                   >
                     <View className="flex-1">
                       <Text weight="medium">{item.productName}</Text>
                       <Text variant="small" tone="muted">
-                        ₱{item.unitPrice.toLocaleString()} × {item.quantity}
+                        {formatCurrency(item.unitPrice)} × {item.quantity}
                       </Text>
                     </View>
-                    <Text weight="semibold">
-                      ₱{item.subtotal.toLocaleString()}
-                    </Text>
+                    <Text weight="semibold">{formatCurrency(item.subtotal)}</Text>
                   </View>
                 ))}
                 <View className="mt-4 border-t border-border pt-3">
@@ -385,9 +600,9 @@ export function OrderCreateScreen() {
                     <Text weight="semibold">{cart.totalQuantity}</Text>
                   </View>
                   <View className="mt-1 flex-row items-center justify-between">
-                    <Text weight="semibold">Total</Text>
+                    <Text weight="semibold">Total amount</Text>
                     <Text variant="h3" weight="bold" tone="primary">
-                      ₱{cart.subtotal.toLocaleString()}
+                      {formatCurrency(cart.subtotal)}
                     </Text>
                   </View>
                 </View>
@@ -399,45 +614,88 @@ export function OrderCreateScreen() {
                   label="Notes (optional)"
                   value={notes}
                   onChangeText={setNotes}
-                  placeholder="Restock notes..."
+                  placeholder="Add restock notes or instructions..."
                 />
               </View>
-
-              {error ? (
-                <View className="mt-4 flex-row items-start gap-2.5 rounded-md border border-danger/30 bg-danger/5 px-3 py-2.5">
-                  <AlertCircle
-                    size={14}
-                    color={colors.error}
-                    style={{ marginTop: 2 }}
-                  />
-                  <Text variant="small" tone="danger" className="flex-1">
-                    {error}
-                  </Text>
-                </View>
-              ) : null}
             </ScrollView>
-            <View className="gap-3 px-6 py-4">
-              <Button
-                label="Confirm order"
-                size="control"
-                fullWidth
-                loading={submitting}
-                disabled={cart.items.length === 0}
-                onPress={() => {
-                  void onConfirm();
-                }}
-              />
-              <Button
-                label="Discard"
-                variant="outline"
-                size="control"
-                fullWidth
-                onPress={() => {
-                  cart.clear();
-                  navigation.goBack();
-                }}
-              />
-            </View>
+
+            {bottomBar("Continue to submit", onContinue, {
+              primaryDisabled: cart.items.length === 0,
+            })}
+          </View>
+        ) : null}
+
+        {step === "submit" ? (
+          <View className="flex-1">
+            <ScrollView className="flex-1 px-6 pt-4" contentContainerStyle={{ paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
+              <Card>
+                <Text variant="label" tone="muted">
+                  SUBMIT BRANCH ORDER
+                </Text>
+                <Text weight="semibold" className="mt-1">
+                  {branchName}
+                </Text>
+                <Text variant="small" tone="muted" className="mt-1">
+                  Review the final order summary below. When you submit, the order will be sent to administrators for processing.
+                </Text>
+              </Card>
+
+              <Card className="mt-4">
+                <Text variant="label" tone="muted">
+                  ORDER SUMMARY
+                </Text>
+                {cart.items.map((item) => (
+                  <View
+                    key={item.productId}
+                    className="mt-3 flex-row items-center justify-between gap-3"
+                  >
+                    <View className="flex-1">
+                      <Text weight="medium">{item.productName}</Text>
+                      <Text variant="small" tone="muted">
+                        {item.quantity} × {formatCurrency(item.unitPrice)}
+                      </Text>
+                    </View>
+                    <Text weight="semibold">{formatCurrency(item.subtotal)}</Text>
+                  </View>
+                ))}
+                <View className="mt-4 border-t border-border pt-3">
+                  <View className="flex-row items-center justify-between">
+                    <Text tone="muted">Items</Text>
+                    <Text weight="medium">{cart.items.length}</Text>
+                  </View>
+                  <View className="mt-1 flex-row items-center justify-between">
+                    <Text tone="muted">Total quantity</Text>
+                    <Text weight="medium">{cart.totalQuantity}</Text>
+                  </View>
+                  <View className="mt-1 flex-row items-center justify-between">
+                    <Text weight="semibold">Total amount</Text>
+                    <Text variant="h3" weight="bold" tone="primary">
+                      {formatCurrency(cart.subtotal)}
+                    </Text>
+                  </View>
+                </View>
+              </Card>
+
+              {notes.trim() ? (
+                <Card className="mt-4">
+                  <Text variant="label" tone="muted">
+                    NOTES
+                  </Text>
+                  <Text className="mt-1">{notes.trim()}</Text>
+                </Card>
+              ) : null}
+
+              <View className="mt-4 rounded-xl border border-primary/20 bg-primary-light px-4 py-3">
+                <Text variant="small" weight="medium" tone="primary">
+                  This order will be placed as Pending and associated with your authenticated branch account.
+                </Text>
+              </View>
+            </ScrollView>
+
+            {bottomBar("Submit order", () => setConfirmSubmit(true), {
+              primaryDisabled: cart.items.length === 0 || submitting,
+              primaryLoading: submitting,
+            })}
           </View>
         ) : null}
       </KeyboardAvoidingView>
@@ -449,14 +707,32 @@ export function OrderCreateScreen() {
         onAdd={onAddFromDetails}
       />
 
+      <ConfirmationDialog
+        visible={confirmSubmit}
+        title="Submit branch order?"
+        description="Your branch order will be submitted for administrator review. Please confirm that the products and quantities are correct."
+        confirmLabel={submitting ? "Submitting..." : "Submit Order"}
+        cancelLabel="Cancel"
+        onConfirm={() => {
+          void submitOrder();
+        }}
+        onCancel={() => {
+          if (!submitting) setConfirmSubmit(false);
+        }}
+      />
+
       <SuccessDialog
         visible={confirmedReference !== null}
-        title="Order confirmed"
-        description="Your order has been placed successfully. You can track its status in Orders."
+        title="Branch order submitted"
+        description="Your order has been submitted successfully and is now pending review."
         reference={confirmedReference}
+        statusLabel="Current status"
+        status={confirmedStatus}
+        confirmLabel="Go to Order History"
         onConfirm={() => {
           setConfirmedReference(null);
-          navigation.goBack();
+          setConfirmedStatus(null);
+          navigation.navigate("BranchTabs", { screen: "Orders" });
         }}
       />
     </SafeAreaView>

@@ -85,7 +85,7 @@ function SheetContent({
 
       <View className="mt-3 flex-row items-end gap-1.5">
         <Text variant="h2" weight="bold" tone="primary">
-          ₱{product.sellingPrice.toLocaleString()}
+          PHP {product.sellingPrice.toLocaleString()}
         </Text>
         <Text variant="small" tone="muted" className="mb-1">
           / {product.unit}

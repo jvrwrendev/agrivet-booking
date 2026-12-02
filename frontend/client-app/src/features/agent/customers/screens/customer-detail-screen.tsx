@@ -318,7 +318,7 @@ export function CustomerDetailScreen() {
                   Total Purchases
                 </Text>
                 <Text variant="h2" weight="bold" className="mt-1">
-                  ₱{customer.totalPurchases.toLocaleString()}
+                  PHP {customer.totalPurchases.toLocaleString()}
                 </Text>
               </Card>
             </View>

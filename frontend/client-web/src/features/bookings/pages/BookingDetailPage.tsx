@@ -1,14 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   CalendarDays,
   CheckCircle2,
+  Clock3,
   History,
   MapPin,
+  Package,
+  PhilippinePeso,
   Phone,
+  ReceiptText,
   RefreshCw,
   ShieldAlert,
+  Tag,
   Trash2,
   Truck,
   User,
@@ -19,27 +24,34 @@ import { toast } from "sonner";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PageHeader } from "@/components/common/PageHeader";
-import { ActivityTimeline } from "@/components/common/ActivityTimeline";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { StatusBadge } from "@/components/common/StatusBadge";
-import { getStatusVariant, humanize } from "@/lib/status";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
-import { OrderItemsTable } from "@/components/common/OrderItemsTable";
-import { DetailRow } from "@/components/common/DescriptionList";
 import { NotFound } from "@/components/common/NotFound";
 import { ErrorState } from "@/components/common/ErrorState";
+import { StatisticsCard } from "@/components/common/StatisticsCard";
+import { EmptyState } from "@/components/common/EmptyState";
 
 import { useBookingsStore } from "../hooks/useBookingsStore";
 import { useBookingLookups } from "../hooks/useBookingLookups";
 import { AssignmentDialog } from "../components/AssignmentDialog";
 import { deleteBooking as deleteBookingRequest } from "../services/bookings.service";
+import { useProductsStore } from "@/features/products/hooks/useProductsStore";
 import { ApiError } from "@/lib/api-client";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
+import { getStatusVariant, humanize } from "@/lib/status";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/hooks/useAuth";
-import { TERMINAL_STATUSES } from "@/types/booking";
+import { BOOKING_STATUS_FLOW, TERMINAL_STATUSES } from "@/types/booking";
 import type { Booking, BookingStatus } from "@/types/booking";
 
 interface ActionButton {
@@ -49,23 +61,17 @@ interface ActionButton {
   icon?: React.ComponentType<{ className?: string }>;
 }
 
+const STEPPER_FLOW: BookingStatus[] = BOOKING_STATUS_FLOW;
+
 export function BookingDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const {
-    getBooking,
-    loadBooking,
-    removeBooking,
-    loading,
-    error,
-    setStatus,
-    assignBooking,
-    reassignBooking,
-  } = useBookingsStore();
+  const { getBooking, loadBooking, removeBooking, loading, error, setStatus, assignBooking, reassignBooking } = useBookingsStore();
   const { can, role, isSuperAdmin } = usePermissions();
   const isAdminUser = role === "ADMIN" || role === "SUPER_ADMIN";
   const { user } = useAuth();
   const { admins } = useBookingLookups(isAdminUser);
+  const { products } = useProductsStore();
 
   const booking = id ? getBooking(id) : undefined;
   const [assignmentOpen, setAssignmentOpen] = useState(false);
@@ -85,9 +91,7 @@ export function BookingDetailPage() {
     setLoadError(null);
     void loadBooking(id)
       .then((result) => {
-        if (!cancelled && !result) {
-          setLoadError("Could not load booking. Please try again.");
-        }
+        if (!cancelled && !result) setLoadError("Could not load booking. Please try again.");
       })
       .finally(() => {
         if (!cancelled) setLoadAttempted(true);
@@ -95,10 +99,14 @@ export function BookingDetailPage() {
     return () => {
       cancelled = true;
     };
-    // getBooking intentionally omitted: the id is the load trigger and the
-    // store cache is checked at effect time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, loadBooking]);
+
+  const productImageById = useMemo(() => {
+    const map = new Map<string, string | undefined>();
+    for (const p of products) map.set(p.id, p.image);
+    return map;
+  }, [products]);
 
   if (!booking) {
     const waiting = loading || !loadAttempted;
@@ -106,20 +114,9 @@ export function BookingDetailPage() {
     return (
       <div className="space-y-4">
         <Button asChild variant="ghost" size="sm" className="-ml-2">
-          <Link to="/bookings">
-            <ArrowLeft className="h-4 w-4" aria-hidden />
-            Back to bookings
-          </Link>
+          <Link to="/bookings"><ArrowLeft className="h-4 w-4" aria-hidden />Back to bookings</Link>
         </Button>
-        {waiting ? (
-          <div className="space-y-4">
-            <Skeleton className="h-10 w-64" />
-            <div className="grid gap-4 lg:grid-cols-3">
-              <Skeleton className="h-64 lg:col-span-2" />
-              <Skeleton className="h-64" />
-            </div>
-          </div>
-        ) : displayError ? (
+        {waiting ? <BookingDetailSkeleton /> : displayError ? (
           <ErrorState
             title="Could not load booking"
             message={displayError}
@@ -129,21 +126,14 @@ export function BookingDetailPage() {
               if (id) {
                 void loadBooking(id)
                   .then((result) => {
-                    if (!result) {
-                      setLoadError("Could not load booking. Please try again.");
-                    }
+                    if (!result) setLoadError("Could not load booking. Please try again.");
                   })
                   .finally(() => setLoadAttempted(true));
               }
             }}
           />
         ) : (
-          <NotFound
-            title="Booking not found"
-            message="The booking you are looking for does not exist."
-            backHref="/bookings"
-            backLabel="Back to bookings"
-          />
+          <NotFound title="Booking not found" message="The booking you are looking for does not exist." backHref="/bookings" backLabel="Back to bookings" />
         )}
       </div>
     );
@@ -151,46 +141,30 @@ export function BookingDetailPage() {
 
   const timeline = buildTimeline(booking);
   const canUpdate = can("bookings.update");
-  const isAssignedToMe =
-    !!user?.id && booking.assignedAdminId === user.id;
+  const isAssignedToMe = !!user?.id && booking.assignedAdminId === user.id;
   const canProcessBooking = isAssignedToMe || isSuperAdmin;
   const isTerminal = TERMINAL_STATUSES.includes(booking.status);
 
-  const actionButtons = buildActionButtons(
-    booking,
-    {
-      canProcess: canUpdate && canProcessBooking,
-    },
-    {
-      onAccept: () => setStatus(booking.id, "admin_accepted"),
-      onReview: () => setStatus(booking.id, "review_order"),
-      onProcess: () => setStatus(booking.id, "processing"),
-      onReady: () => setStatus(booking.id, "ready"),
-      onReadyForDelivery: () => setStatus(booking.id, "ready_for_delivery"),
-    }
-  );
+  const actionButtons = buildActionButtons(booking, { canProcess: canUpdate && canProcessBooking }, {
+    onAccept: () => void setStatus(booking.id, "admin_accepted"),
+    onReview: () => void setStatus(booking.id, "review_order"),
+    onProcess: () => void setStatus(booking.id, "processing"),
+    onReady: () => void setStatus(booking.id, "ready"),
+    onReadyForDelivery: () => void setStatus(booking.id, "ready_for_delivery"),
+  });
 
-  const canDelete =
-    can("bookings.delete") &&
-    ["pending", "accepted", "assigned", "admin_accepted", "cancelled", "rejected"].includes(
-      booking.status,
-    );
+  const canDelete = can("bookings.delete") && ["pending", "accepted", "assigned", "admin_accepted", "cancelled", "rejected"].includes(booking.status);
 
   const handleDelete = async () => {
     setDeleting(true);
     try {
       await deleteBookingRequest(booking.id);
       removeBooking(booking.id);
-      toast.success("Booking deleted", {
-        description: `${booking.reference} was removed.`,
-      });
+      toast.success("Booking deleted", { description: `${booking.reference} was removed.` });
       navigate("/bookings");
     } catch (err) {
       toast.error("Could not delete booking", {
-        description:
-          err instanceof ApiError
-            ? err.message
-            : "The booking was not deleted. Please try again.",
+        description: err instanceof ApiError ? err.message : "The booking was not deleted. Please try again.",
       });
     } finally {
       setDeleting(false);
@@ -198,269 +172,201 @@ export function BookingDetailPage() {
     }
   };
 
-  const headerActions = (
-    <div className="flex flex-wrap items-center justify-end gap-2">
-      {actionButtons.map((btn) => (
-        <Button
-          key={btn.label}
-          size="sm"
-          variant={btn.variant ?? "default"}
-          onClick={btn.onClick}
-        >
-          {btn.icon ? <btn.icon className="h-4 w-4" /> : null}
-          {btn.label}
-        </Button>
-      ))}
-      {isAdminUser &&
-        !isTerminal &&
-        booking.status === "pending" && (
-          <>
-            <Button size="sm" onClick={() => setStatus(booking.id, "accepted")}>
-              <CheckCircle2 className="h-4 w-4" />
-              Accept
-            </Button>
-            <Button
-              size="sm"
-              variant="destructive"
-              onClick={() => setRejectOpen(true)}
-            >
-              <XCircle className="h-4 w-4" />
-              Reject
-            </Button>
-          </>
-        )}
-      {canUpdate &&
-        !isTerminal &&
-        (isSuperAdmin || isAssignedToMe) && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setCancelOpen(true)}
-          >
-            <XCircle className="h-4 w-4" />
-            Cancel
-          </Button>
-        )}
-      {canDelete && (
-        <Button
-          size="sm"
-          variant="destructive"
-          onClick={() => setDeleteOpen(true)}
-          disabled={deleting}
-        >
-          <Trash2 className="h-4 w-4" />
-          {deleting ? "Deleting..." : "Delete"}
-        </Button>
-      )}
-      {isAdminUser &&
-        !isTerminal &&
-        booking.status === "accepted" &&
-        !booking.assignedAdminId && (
-          <Button size="sm" onClick={() => setAssignmentOpen(true)}>
-            <UserCheck className="h-4 w-4" />
-            Assign Booking
-          </Button>
-        )}
-      {isAdminUser &&
-        !isTerminal &&
-        booking.assignedAdminId && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setAssignmentOpen(true)}
-          >
-            <RefreshCw className="h-4 w-4" />
-            Re-Assign
-          </Button>
-        )}
-    </div>
-  );
-
   return (
-    <div className="space-y-6">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="-ml-3"
-        onClick={() => navigate("/bookings")}
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to bookings
-      </Button>
+    <div className="space-y-5">
+      <Breadcrumb items={[{ label: "Operations" }, { label: "Bookings", href: "/bookings" }, { label: booking.reference }]} />
 
-      <PageHeader
-        title={booking.reference}
-        description={`${booking.customerName} · ${booking.items.length} item(s)`}
-        breadcrumbs={[
-          { label: "Operations" },
-          { label: "Bookings", href: "/bookings" },
-          { label: booking.reference },
-        ]}
-        actions={
-          <div className="flex flex-col items-end gap-2">
-            <StatusBadge
-              variant={getStatusVariant(booking.status)}
-              label={humanize(booking.status)}
-            />
-            {headerActions}
+      <div className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5 lg:flex-row lg:items-start lg:justify-between">
+        <div className="space-y-3">
+          <Button variant="ghost" size="sm" className="-ml-3 h-8 px-2" onClick={() => navigate("/bookings")}>
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            Back
+          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">{booking.reference}</h1>
+            <StatusBadge variant={getStatusVariant(booking.status)} label={humanize(booking.status)} />
           </div>
-        }
-      />
+          <p className="text-sm text-muted-foreground">
+            {booking.customerName} · {booking.branchName} · Booked {formatDate(booking.bookingDate)}
+          </p>
+        </div>
 
-      {!isSuperAdmin &&
-        booking.assignedAdminId &&
-        !isAssignedToMe &&
-        !["completed", "cancelled", "rejected"].includes(booking.status) && (
-          <div className="flex items-start gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-            <div>
-              This booking is assigned to{" "}
-              <span className="font-medium text-foreground">
-                {booking.assignedAdminName}
-              </span>
-              . You can view its details but cannot process it.
-            </div>
+        <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+          {actionButtons.map((btn) => (
+            <Button key={btn.label} size="sm" variant={btn.variant ?? "default"} onClick={btn.onClick}>
+              {btn.icon ? <btn.icon className="h-4 w-4" aria-hidden /> : null}
+              {btn.label}
+            </Button>
+          ))}
+          {isAdminUser && !isTerminal && booking.status === "pending" && (
+            <>
+              <Button size="sm" onClick={() => void setStatus(booking.id, "accepted")}><CheckCircle2 className="h-4 w-4" aria-hidden />Accept</Button>
+              <Button size="sm" variant="destructive" onClick={() => setRejectOpen(true)}><XCircle className="h-4 w-4" aria-hidden />Reject</Button>
+            </>
+          )}
+          {canUpdate && !isTerminal && (isSuperAdmin || isAssignedToMe) && (
+            <Button size="sm" variant="outline" onClick={() => setCancelOpen(true)}><XCircle className="h-4 w-4" aria-hidden />Cancel</Button>
+          )}
+          {isAdminUser && !isTerminal && booking.status === "accepted" && !booking.assignedAdminId && (
+            <Button size="sm" onClick={() => setAssignmentOpen(true)}><UserCheck className="h-4 w-4" aria-hidden />Assign Booking</Button>
+          )}
+          {isAdminUser && !isTerminal && booking.assignedAdminId && (
+            <Button size="sm" variant="outline" onClick={() => setAssignmentOpen(true)}><RefreshCw className="h-4 w-4" aria-hidden />Re-Assign</Button>
+          )}
+          {canDelete && (
+            <Button size="sm" variant="destructive" onClick={() => setDeleteOpen(true)} disabled={deleting}>
+              <Trash2 className="h-4 w-4" aria-hidden />
+              {deleting ? "Deleting..." : "Delete"}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {!isSuperAdmin && booking.assignedAdminId && !isAssignedToMe && !["completed", "cancelled", "rejected"].includes(booking.status) && (
+        <div className="flex items-start gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <div>
+            This booking is assigned to <span className="font-medium text-foreground">{booking.assignedAdminName}</span>. You can view its details but cannot process it.
           </div>
-        )}
+        </div>
+      )}
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Ordered Items</CardTitle>
-            <div className="text-xs text-muted-foreground">
-              {booking.totalQuantity} units
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <OrderItemsTable
-              items={booking.items.map((item) => ({
-                key: item.id,
-                productName: item.productName,
-                sku: item.sku,
-                quantity: item.quantity,
-                unitPrice: item.unitPrice,
-                subtotal: item.subtotal,
-              }))}
-            />
-            <Separator />
-            <div className="ml-auto max-w-xs space-y-2">
-              <DetailRow label="Subtotal" value={formatCurrency(booking.subtotal)} />
-              <DetailRow
-                label="Discounts"
-                value={`-${formatCurrency(booking.discount)}`}
-              />
-              <Separator />
-              <DetailRow
-                label="Total"
-                value={formatCurrency(booking.totalAmount)}
-                emphasis
-              />
-            </div>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <StatisticsCard label="Total Items" value={booking.totalQuantity} icon={<Package className="h-4 w-4" aria-hidden />} />
+        <StatisticsCard label="Subtotal" value={formatCurrency(booking.subtotal)} icon={<ReceiptText className="h-4 w-4" aria-hidden />} />
+        <StatisticsCard label="Discounts" value={formatCurrency(booking.discount)} icon={<Tag className="h-4 w-4" aria-hidden />} />
+        <StatisticsCard label="Total Amount" value={formatCurrency(booking.totalAmount)} icon={<PhilippinePeso className="h-4 w-4" aria-hidden />} />
+      </div>
 
+      <BookingProgressStepper status={booking.status} />
+
+      <div className="grid gap-4 lg:grid-cols-[65fr_35fr]">
         <div className="space-y-4">
           <Card>
-            <CardHeader>
-              <CardTitle>Customer</CardTitle>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Booked Products</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <InfoLine icon={User} label={booking.customerName} />
-              <InfoLine
-                icon={Phone}
-                label={booking.customerContact || "No contact number"}
-              />
-              <InfoLine
-                icon={MapPin}
-                label={booking.customerAddress || "No address provided"}
-              />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Agent</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <InfoLine icon={User} label={booking.agentName} />
-              <InfoLine
-                icon={UserCheck}
-                label={
-                  booking.agentId
-                    ? `Agent ID: ${booking.agentId}`
-                    : "Agent ID not recorded"
-                }
-              />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Booking</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <InfoLine
-                icon={CalendarDays}
-                label={`Booked: ${formatDate(booking.bookingDate)}`}
-              />
-              <InfoLine
-                icon={Truck}
-                label={`Pickup: ${formatDate(booking.pickupDate)}`}
-              />
-              <InfoLine
-                icon={UserCheck}
-                label={
-                  booking.assignedAdminName
-                    ? `Assigned Admin: ${booking.assignedAdminName}`
-                    : "Assigned Admin: —"
-                }
-              />
-              {booking.notes && (
+            <CardContent className="pt-0">
+              {booking.items.length === 0 ? (
+                <EmptyState title="No items" description="This booking has no product items." className="py-8" />
+              ) : (
                 <>
-                  <Separator />
-                  <div>
-                    <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                      Notes
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead scope="col">Product</TableHead>
+                          <TableHead scope="col">SKU</TableHead>
+                          <TableHead scope="col" className="text-right">Qty</TableHead>
+                          <TableHead scope="col" className="text-right">Unit Price</TableHead>
+                          <TableHead scope="col" className="text-right">Subtotal</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {booking.items.map((item) => {
+                          const image = productImageById.get(item.productId);
+                          return (
+                            <TableRow key={item.id}>
+                              <TableCell>
+                                <div className="flex items-center gap-3">
+                                  <div className="h-10 w-10 shrink-0 overflow-hidden rounded-md border bg-muted/40">
+                                    {image ? (
+                                      <img src={image} alt="" className="h-full w-full object-cover" loading="lazy" />
+                                    ) : (
+                                      <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                                        <Package className="h-4 w-4" aria-hidden />
+                                      </div>
+                                    )}
+                                  </div>
+                                  <span className="font-medium text-foreground">{item.productName}</span>
+                                </div>
+                              </TableCell>
+                              <TableCell className="text-muted-foreground">{item.sku || "—"}</TableCell>
+                              <TableCell className="text-right tabular-nums">{item.quantity}</TableCell>
+                              <TableCell className="text-right tabular-nums">{formatCurrency(item.unitPrice)}</TableCell>
+                              <TableCell className="text-right tabular-nums font-medium">{formatCurrency(item.subtotal)}</TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  <div className="mt-4 flex justify-end">
+                    <div className="w-full max-w-xs space-y-2 rounded-lg border bg-muted/20 p-3 text-sm">
+                      <SummaryLine label="Subtotal" value={formatCurrency(booking.subtotal)} />
+                      <SummaryLine label="Discounts" value={`-${formatCurrency(booking.discount)}`} />
+                      <div className="border-t pt-2">
+                        <div className="flex items-center justify-between font-semibold text-foreground">
+                          <span>Total Amount</span>
+                          <span className="text-primary-dark tabular-nums">{formatCurrency(booking.totalAmount)}</span>
+                        </div>
+                      </div>
                     </div>
-                    <p className="mt-1 text-sm">{booking.notes}</p>
                   </div>
                 </>
               )}
             </CardContent>
           </Card>
-        </div>
-      </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Activity Timeline</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ActivityTimeline events={timeline} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Booking Summary</CardTitle>
-            <History className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <SummaryLine label="Reference" value={booking.reference} />
-            <SummaryLine label="Status" value={humanize(booking.status)} />
-            <SummaryLine
-              label="Assigned Admin"
-              value={booking.assignedAdminName ?? "—"}
-            />
-            <SummaryLine
-              label="Created"
-              value={formatDateTime(booking.createdAt)}
-            />
-            <SummaryLine
-              label="Last Updated"
-              value={formatDateTime(booking.updatedAt)}
-            />
-            <Separator />
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <History className="h-4 w-4 text-muted-foreground" aria-hidden />
+                Activity Log
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-0">
+              {timeline.length === 0 ? (
+                <EmptyState title="No activity yet" description="Booking activity will appear here." className="py-8" />
+              ) : (
+                <ol className="space-y-4">
+                  {timeline.map((event, idx) => (
+                    <li key={event.id} className="relative flex gap-3">
+                      <div className="flex flex-col items-center">
+                        <span className={`mt-1 h-2.5 w-2.5 rounded-full ${event.active ? "bg-primary" : "bg-border"}`} />
+                        {idx < timeline.length - 1 ? <span className="mt-1 w-px flex-1 bg-border" /> : null}
+                      </div>
+                      <div className="min-w-0 flex-1 pb-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-sm font-medium text-foreground">{event.title}</p>
+                          <span className="text-xs text-muted-foreground">{event.timestamp || "—"}</span>
+                        </div>
+                        {event.description ? <p className="mt-0.5 text-xs text-muted-foreground">{event.description}</p> : null}
+                        <p className="mt-0.5 text-xs text-muted-foreground">By {event.by || "System"}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="space-y-4">
+          <InfoCard title="Customer Information" icon={<User className="h-4 w-4 text-muted-foreground" aria-hidden />}>
+            <InfoRow icon={<User className="h-4 w-4" aria-hidden />} label="Name" value={booking.customerName} />
+            <InfoRow icon={<Phone className="h-4 w-4" aria-hidden />} label="Contact" value={booking.customerContact || "No contact number"} />
+            <InfoRow icon={<MapPin className="h-4 w-4" aria-hidden />} label="Address" value={booking.customerAddress || "No address provided"} />
+          </InfoCard>
+
+          <InfoCard title="Agent Information" icon={<UserCheck className="h-4 w-4 text-muted-foreground" aria-hidden />}>
+            <InfoRow icon={<User className="h-4 w-4" aria-hidden />} label="Agent" value={booking.agentName} />
+            <InfoRow icon={<UserCheck className="h-4 w-4" aria-hidden />} label="Agent ID" value={booking.agentId || "Not recorded"} />
+          </InfoCard>
+
+          <InfoCard title="Booking Information" icon={<CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden />}>
+            <InfoRow icon={<CalendarDays className="h-4 w-4" aria-hidden />} label="Booking date" value={formatDate(booking.bookingDate)} />
+            <InfoRow icon={<Truck className="h-4 w-4" aria-hidden />} label="Pickup date" value={formatDate(booking.pickupDate)} />
+            <InfoRow icon={<UserCheck className="h-4 w-4" aria-hidden />} label="Assigned admin" value={booking.assignedAdminName ?? "Unassigned"} />
+            <InfoRow icon={<Clock3 className="h-4 w-4" aria-hidden />} label="Last updated" value={formatDateTime(booking.updatedAt)} />
+            {booking.notes ? (
+              <div className="rounded-md border bg-muted/20 p-3">
+                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Notes</p>
+                <p className="mt-1 text-sm text-foreground">{booking.notes}</p>
+              </div>
+            ) : null}
+          </InfoCard>
+        </div>
       </div>
 
       <ConfirmDialog
@@ -471,7 +377,7 @@ export function BookingDetailPage() {
         confirmText="Reject"
         destructive
         onConfirm={() => {
-          setStatus(booking.id, "rejected");
+          void setStatus(booking.id, "rejected");
           setRejectOpen(false);
         }}
       />
@@ -484,7 +390,7 @@ export function BookingDetailPage() {
         confirmText="Cancel booking"
         destructive
         onConfirm={() => {
-          setStatus(booking.id, "cancelled");
+          void setStatus(booking.id, "cancelled");
           setCancelOpen(false);
         }}
       />
@@ -499,32 +405,101 @@ export function BookingDetailPage() {
         onConfirm={() => void handleDelete()}
       />
 
-      {user &&
-        isAdminUser &&
-        !isTerminal &&
-        (booking.status === "accepted" || booking.assignedAdminId) && (
-          <AssignmentDialog
-            open={assignmentOpen}
-            onOpenChange={setAssignmentOpen}
-            target={{
-              reference: booking.reference,
-              details: `${booking.customerName} · ${booking.branchName}`,
-              assignedAdminId: booking.assignedAdminId,
-              assignedAdminName: booking.assignedAdminName,
-              assignedByName: booking.assignedByName,
-              assignmentDate: booking.assignmentDate,
-            }}
-            admins={admins}
-            currentUser={user}
-            onAssign={(admin, by) => {
-              if (booking.assignedAdminId) {
-                void reassignBooking(booking.id, admin, by);
-              } else {
-                void assignBooking(booking.id, admin, by);
-              }
-            }}
-          />
-        )}
+      {user && isAdminUser && !isTerminal && (booking.status === "accepted" || booking.assignedAdminId) && (
+        <AssignmentDialog
+          open={assignmentOpen}
+          onOpenChange={setAssignmentOpen}
+          target={{
+            reference: booking.reference,
+            details: `${booking.customerName} · ${booking.branchName}`,
+            assignedAdminId: booking.assignedAdminId,
+            assignedAdminName: booking.assignedAdminName,
+            assignedByName: booking.assignedByName,
+            assignmentDate: booking.assignmentDate,
+          }}
+          admins={admins}
+          currentUser={user}
+          onAssign={(admin, by) => {
+            if (booking.assignedAdminId) void reassignBooking(booking.id, admin, by);
+            else void assignBooking(booking.id, admin, by);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function BookingProgressStepper({ status }: { status: BookingStatus }) {
+  const isTerminalOffFlow = status === "cancelled" || status === "rejected";
+  const currentIdx = STEPPER_FLOW.indexOf(status);
+  const completedIdx = status === "completed" ? STEPPER_FLOW.length - 1 : currentIdx;
+
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base">Booking Progress</CardTitle>
+      </CardHeader>
+      <CardContent className="pt-0">
+        <div className="overflow-x-auto">
+          <ol className="flex min-w-[720px] items-start gap-2">
+            {STEPPER_FLOW.map((step, idx) => {
+              const done = !isTerminalOffFlow && completedIdx >= idx;
+              const current = !isTerminalOffFlow && currentIdx === idx;
+              return (
+                <li key={step} className="flex min-w-0 flex-1 flex-col items-center text-center">
+                  <div className="flex w-full items-center">
+                    <div className={`h-px flex-1 ${idx === 0 ? "bg-transparent" : done || current ? "bg-primary/40" : "bg-border"}`} />
+                    <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${done ? "border-primary bg-primary text-primary-foreground" : current ? "border-primary bg-primary-light text-primary-dark" : "border-border bg-card text-muted-foreground"}`}>
+                      {done ? <CheckCircle2 className="h-4 w-4" aria-hidden /> : idx + 1}
+                    </div>
+                    <div className={`h-px flex-1 ${idx === STEPPER_FLOW.length - 1 ? "bg-transparent" : done ? "bg-primary/40" : "bg-border"}`} />
+                  </div>
+                  <span className={`mt-2 text-[11px] leading-tight ${current ? "font-semibold text-primary-dark" : done ? "text-foreground" : "text-muted-foreground"}`}>
+                    {humanize(step)}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+        {isTerminalOffFlow ? (
+          <div className="mt-3 rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+            This booking is {humanize(status).toLowerCase()}.
+          </div>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function InfoCard({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-base">{icon}{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3 pt-0">{children}</CardContent>
+    </Card>
+  );
+}
+
+function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+  return (
+    <div className="flex items-start gap-3">
+      <span className="mt-0.5 shrink-0 text-muted-foreground">{icon}</span>
+      <div className="min-w-0">
+        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
+        <p className="text-sm text-foreground break-words">{value}</p>
+      </div>
+    </div>
+  );
+}
+
+function SummaryLine({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-medium tabular-nums text-foreground">{value}</span>
     </div>
   );
 }
@@ -532,69 +507,30 @@ export function BookingDetailPage() {
 function buildActionButtons(
   booking: Booking,
   perms: { canProcess: boolean },
-  handlers: {
-    onAccept: () => void;
-    onReview: () => void;
-    onProcess: () => void;
-    onReady: () => void;
-    onReadyForDelivery: () => void;
-  }
+  handlers: { onAccept: () => void; onReview: () => void; onProcess: () => void; onReady: () => void; onReadyForDelivery: () => void },
 ): ActionButton[] {
   const buttons: ActionButton[] = [];
-  const { status } = booking;
   if (!perms.canProcess) return buttons;
-
-  switch (status) {
+  switch (booking.status) {
     case "assigned":
-      buttons.push({
-        label: "Accept Order",
-        icon: CheckCircle2,
-        onClick: handlers.onAccept,
-      });
+      buttons.push({ label: "Accept Order", icon: CheckCircle2, onClick: handlers.onAccept });
       break;
-
     case "admin_accepted":
     case "confirmed":
-      buttons.push({
-        label: "Review Order",
-        icon: CheckCircle2,
-        onClick: handlers.onReview,
-      });
+      buttons.push({ label: "Review Order", icon: CheckCircle2, onClick: handlers.onReview });
       break;
-
     case "review_order":
-      buttons.push({
-        label: "Process Order",
-        icon: CheckCircle2,
-        onClick: handlers.onProcess,
-      });
+      buttons.push({ label: "Process Order", icon: CheckCircle2, onClick: handlers.onProcess });
       break;
-
     case "processing":
-      buttons.push({
-        label: "Mark as Ready",
-        icon: CheckCircle2,
-        onClick: handlers.onReady,
-      });
+      buttons.push({ label: "Mark as Ready", icon: CheckCircle2, onClick: handlers.onReady });
       break;
-
     case "ready":
-      buttons.push({
-        label: "Ready for Delivery",
-        icon: CheckCircle2,
-        onClick: handlers.onReadyForDelivery,
-      });
+      buttons.push({ label: "Ready for Delivery", icon: CheckCircle2, onClick: handlers.onReadyForDelivery });
       break;
-
-    case "pending":
-    case "accepted":
-    case "ready_for_delivery":
-    case "cancelled":
-    case "rejected":
     default:
       break;
   }
-
   return buttons;
 }
 
@@ -603,57 +539,25 @@ function buildTimeline(booking: Booking) {
     return booking.statusHistory.map((entry, index) => ({
       id: entry.id,
       title: entry.label || humanize(entry.to),
-      description:
-        entry.from && entry.from !== entry.to
-          ? `From ${humanize(entry.from)} to ${humanize(entry.to)}`
-          : "",
+      description: entry.from && entry.from !== entry.to ? `From ${humanize(entry.from)} to ${humanize(entry.to)}` : "",
       timestamp: formatDateTime(entry.timestamp),
       by: entry.by,
-      active:
-        index === booking.statusHistory!.length - 1 ||
-        entry.to === booking.status,
+      active: index === booking.statusHistory!.length - 1 || entry.to === booking.status,
     }));
   }
 
-  const sequence: BookingStatus[] = [
-    "pending",
-    "accepted",
-    "assigned",
-    "admin_accepted",
-    "review_order",
-    "processing",
-    "ready",
-    "ready_for_delivery",
-    "completed",
-  ];
+  const sequence: BookingStatus[] = ["pending", "accepted", "assigned", "admin_accepted", "review_order", "processing", "ready", "ready_for_delivery", "completed"];
   const currentIdx = sequence.indexOf(booking.status);
-  const events: {
-    id: string;
-    title: string;
-    description: string;
-    timestamp: string;
-    by: string;
-    active?: boolean;
-  }[] = [];
+  const events: { id: string; title: string; description: string; timestamp: string; by: string; active?: boolean }[] = [];
 
-  events.push({
-    id: `${booking.id}-created`,
-    title: "Booking Created",
-    description: `${booking.reference} was placed by the customer.`,
-    timestamp: formatDateTime(booking.createdAt),
-    by: "System",
-  });
+  events.push({ id: `${booking.id}-created`, title: "Booking Created", description: `${booking.reference} was placed by the customer.`, timestamp: formatDateTime(booking.createdAt), by: "System" });
 
   if (booking.assignmentDate || booking.assignedAdminName) {
     events.push({
       id: `${booking.id}-assigned`,
       title: `Assigned to ${booking.assignedAdminName ?? "Admin"}`,
-      description: booking.assignedByName
-        ? `Assigned by ${booking.assignedByName} for review and processing.`
-        : "Booking was assigned to an admin for processing.",
-      timestamp: booking.assignmentDate
-        ? formatDateTime(booking.assignmentDate)
-        : "",
+      description: booking.assignedByName ? `Assigned by ${booking.assignedByName} for review and processing.` : "Booking was assigned to an admin for processing.",
+      timestamp: booking.assignmentDate ? formatDateTime(booking.assignmentDate) : "",
       by: booking.assignedByName ?? "Super Admin",
       active: booking.status === "assigned",
     });
@@ -665,9 +569,7 @@ function buildTimeline(booking: Booking) {
     events.push({
       id: `${booking.id}-${status}`,
       title: humanize(status),
-      description: isCurrent
-        ? `Booking is currently ${humanize(status).toLowerCase()}.`
-        : "",
+      description: isCurrent ? `Booking is currently ${humanize(status).toLowerCase()}.` : "",
       timestamp: isCurrent ? formatDateTime(booking.createdAt) : "",
       by: isCurrent ? (booking.assignedAdminId ? "Admin" : "Super Admin") : "",
       active: isCurrent,
@@ -675,49 +577,26 @@ function buildTimeline(booking: Booking) {
   });
 
   if (booking.status === "cancelled") {
-    events.push({
-      id: `${booking.id}-cancelled`,
-      title: "Cancelled",
-      description: "Booking was cancelled.",
-      timestamp: formatDateTime(booking.createdAt),
-      by: "Admin",
-      active: true,
-    });
+    events.push({ id: `${booking.id}-cancelled`, title: "Cancelled", description: "Booking was cancelled.", timestamp: formatDateTime(booking.createdAt), by: "Admin", active: true });
   }
   if (booking.status === "rejected") {
-    events.push({
-      id: `${booking.id}-rejected`,
-      title: "Rejected",
-      description: "Booking was rejected.",
-      timestamp: formatDateTime(booking.createdAt),
-      by: "Admin",
-      active: true,
-    });
+    events.push({ id: `${booking.id}-rejected`, title: "Rejected", description: "Booking was rejected.", timestamp: formatDateTime(booking.createdAt), by: "Admin", active: true });
   }
   return events;
 }
 
-function InfoLine({
-  icon: Icon,
-  label,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-}) {
+function BookingDetailSkeleton() {
   return (
-    <div className="flex items-start gap-2 text-sm">
-      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-      <span>{label}</span>
+    <div className="space-y-5">
+      <Skeleton className="h-28 w-full rounded-xl" />
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+      </div>
+      <Skeleton className="h-28 w-full rounded-xl" />
+      <div className="grid gap-4 lg:grid-cols-[65fr_35fr]">
+        <Skeleton className="h-96 rounded-xl" />
+        <Skeleton className="h-96 rounded-xl" />
+      </div>
     </div>
   );
 }
-
-function SummaryLine({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between text-sm">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-medium">{value}</span>
-    </div>
-  );
-}
-

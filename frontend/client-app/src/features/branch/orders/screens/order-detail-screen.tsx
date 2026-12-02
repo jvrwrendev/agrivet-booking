@@ -137,12 +137,12 @@ export function OrderDetailScreen() {
                   <View className="flex-1">
                     <Text weight="medium">{item.productName}</Text>
                     <Text variant="small" tone="muted">
-                      {item.sku} · ₱{item.unitPrice.toLocaleString()} ×{" "}
+                      {item.sku} · PHP {item.unitPrice.toLocaleString()} ×{" "}
                       {item.quantity}
                     </Text>
                   </View>
                   <Text weight="semibold">
-                    ₱{item.subtotal.toLocaleString()}
+                    PHP {item.subtotal.toLocaleString()}
                   </Text>
                 </View>
               ))}
@@ -150,21 +150,21 @@ export function OrderDetailScreen() {
                 <View className="flex-row justify-between">
                   <Text tone="muted">Subtotal</Text>
                   <Text weight="semibold">
-                    ₱{order.subtotal.toLocaleString()}
+                    PHP {order.subtotal.toLocaleString()}
                   </Text>
                 </View>
                 {order.discount > 0 ? (
                   <View className="mt-1 flex-row justify-between">
                     <Text tone="muted">Discount</Text>
                     <Text weight="medium" tone="danger">
-                      −₱{order.discount.toLocaleString()}
+                      −PHP {order.discount.toLocaleString()}
                     </Text>
                   </View>
                 ) : null}
                 <View className="mt-1 flex-row justify-between">
                   <Text weight="semibold">Total</Text>
                   <Text variant="h3" weight="bold" tone="primary">
-                    ₱{order.totalAmount.toLocaleString()}
+                    PHP {order.totalAmount.toLocaleString()}
                   </Text>
                 </View>
               </View>

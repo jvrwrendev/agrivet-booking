@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { CheckCircle2, CircleDollarSign, Clock3, Pencil, ShoppingCart, Trash2, TrendingUp, Users } from "lucide-react";
+import { CheckCircle2, Clock3, Pencil, PhilippinePeso, ShoppingCart, Trash2, TrendingUp, Users } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "@/components/common/DataTable";
@@ -132,7 +132,7 @@ export function AgentDetailsPage() {
         { label: "Total Bookings", value: summary.total, icon: <ShoppingCart className="h-5 w-5" /> },
         { label: "Pending Bookings", value: summary.pending, icon: <Clock3 className="h-5 w-5" /> },
         { label: "Completed Bookings", value: summary.completed, icon: <CheckCircle2 className="h-5 w-5" /> },
-        { label: "Total Sales", value: formatCurrency(summary.completedAmount), icon: <CircleDollarSign className="h-5 w-5" /> },
+        { label: "Total Sales", value: formatCurrency(summary.completedAmount), icon: <PhilippinePeso className="h-5 w-5" /> },
         { label: "Completion Rate", value: `${completionRate}%`, icon: <TrendingUp className="h-5 w-5" /> },
       ]} />
 
@@ -163,7 +163,7 @@ export function AgentDetailsPage() {
         </div>
       )}
       {tab === "customers" && <CustomerRecordsTable customers={agentCustomers} loading={customersLoading} error={customersError} onRetry={refreshCustomers} />}
-      {tab === "bookings" && <BookingRecordsTable bookings={bookings} loading={bookingsLoading} error={bookingsError} onRetry={loadBookings} showCustomer showBranch />}
+      {tab === "bookings" && <BookingRecordsTable bookings={bookings} loading={bookingsLoading} error={bookingsError} onRetry={loadBookings} showCustomer />}
       {tab === "sales" && (
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-3">
@@ -171,7 +171,7 @@ export function AgentDetailsPage() {
             <EntityInfoCard title="Completed sales"><p className="text-2xl font-semibold">{formatCurrency(summary.completedAmount)}</p></EntityInfoCard>
             <EntityInfoCard title="Completion rate"><p className="text-2xl font-semibold">{completionRate}%</p></EntityInfoCard>
           </div>
-          <BookingRecordsTable bookings={bookings.filter((b) => b.status === "completed")} loading={bookingsLoading} error={bookingsError} onRetry={loadBookings} showCustomer showBranch />
+          <BookingRecordsTable bookings={bookings.filter((b) => b.status === "completed")} loading={bookingsLoading} error={bookingsError} onRetry={loadBookings} showCustomer />
         </div>
       )}
       {tab === "locations" && <DataTable data={history} columns={historyColumns} rowKey={(p) => p.id} loading={locationLoading} error={locationError} onRetry={loadLocations} searchPlaceholder="Search location history..." searchKeys={["locationLabel"]} pageSize={10} />}
