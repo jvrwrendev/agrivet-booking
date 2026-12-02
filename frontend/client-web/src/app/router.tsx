@@ -45,7 +45,6 @@ import { BranchDetailsPage } from "@/features/branches/pages/BranchDetailsPage";
 import { BranchesProvider } from "@/features/branches/hooks/useBranchesStore";
 
 import { UsersListPage } from "@/features/users/pages/UsersListPage";
-import { UserEditPage } from "@/features/users/pages/UserEditPage";
 import { UsersProvider } from "@/features/users/hooks/useUsersStore";
 import { ReportsPage } from "@/features/reports/pages/ReportsPage";
 import { AuditLogsPage } from "@/features/audit-logs/pages/AuditLogsPage";
@@ -297,14 +296,6 @@ export const router = createBrowserRouter([
         element: (
           <PermissionRoute permission="users.view">
             <UsersListPage />
-          </PermissionRoute>
-        ),
-      },
-      {
-        path: "users/:id/edit",
-        element: (
-          <PermissionRoute permission="users.manage">
-            <UserEditPage />
           </PermissionRoute>
         ),
       },

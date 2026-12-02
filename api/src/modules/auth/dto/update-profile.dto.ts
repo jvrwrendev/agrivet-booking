@@ -30,8 +30,11 @@ export const updateProfileDto = z
     avatar: z
       .string()
       .trim()
-      .url("Avatar must be a valid URL")
-      .max(500)
+      .max(7_000_000, "Avatar image is too large")
+      .refine(
+        (value) => value.startsWith("data:image/") || /^https?:\/\//.test(value),
+        "Avatar must be a valid image URL",
+      )
       .nullable()
       .optional(),
   })

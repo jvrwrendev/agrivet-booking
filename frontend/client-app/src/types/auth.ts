@@ -47,6 +47,7 @@ export interface RegisterCredentials {
   addressParts: AddressParts;
   password: string;
   confirmPassword: string;
+  avatar?: string;
 }
 
 export interface UpdateProfileInput {

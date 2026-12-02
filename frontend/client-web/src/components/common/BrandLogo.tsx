@@ -1,5 +1,6 @@
-import logoUrl from "@/assets/logo/main-logo.webp";
+import defaultLogoUrl from "@/assets/logo/main-logo.webp";
 import { cn } from "@/lib/utils";
+import { useBranding } from "@/features/settings/hooks/useBranding";
 
 interface BrandLogoProps {
   className?: string;
@@ -7,14 +8,17 @@ interface BrandLogoProps {
 }
 
 /**
- * Brand mark. The source asset is an opaque JPEG, so the wrapper always clips to
- * a rounded box — the square corners and the image's own background never bleed
- * into the surrounding surface. Size it from the call site (`h-8 w-8`, etc.).
+ * Brand mark. Uses the configured business logo when available, otherwise the
+ * default Agrivet logo. `object-contain` keeps the full logo visible.
  */
 export function BrandLogo({
   className,
-  alt = "Agrivet Supply Co.",
+  alt,
 }: BrandLogoProps) {
+  const { branding } = useBranding();
+  const logoSrc = branding.logo || defaultLogoUrl;
+  const logoAlt = alt ?? branding.businessName ?? "Agrivet Supply Co.";
+
   return (
     <span
       className={cn(
@@ -22,7 +26,7 @@ export function BrandLogo({
         className
       )}
     >
-      <img src={logoUrl} alt={alt} className="h-full w-full object-cover" />
+      <img src={logoSrc} alt={logoAlt} className="h-full w-full object-contain" />
     </span>
   );
 }

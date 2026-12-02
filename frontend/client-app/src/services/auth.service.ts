@@ -92,6 +92,7 @@ export async function registerRequest(
         role: credentials.role,
         contactNumber: credentials.contactNumber.trim() || undefined,
         addressParts: credentials.addressParts,
+        avatar: credentials.avatar || undefined,
       },
     });
     return { success: true, user: toAuthUser(data.user) };

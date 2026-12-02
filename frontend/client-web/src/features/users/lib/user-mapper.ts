@@ -34,6 +34,8 @@ export function toAuthUser(dto: PublicUserDto): AuthUser {
     role: dto.role as AuthUser["role"],
     status: STATUS_TO_UI[dto.status],
     createdAt: dto.createdAt,
+    avatar: dto.avatar ?? undefined,
+    contactNumber: dto.contactNumber ?? undefined,
   };
 }
 

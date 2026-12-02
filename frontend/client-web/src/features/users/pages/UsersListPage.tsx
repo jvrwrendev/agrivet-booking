@@ -1,13 +1,12 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { KeyRound, Mail, MoreHorizontal, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Eye, KeyRound, Mail, MoreHorizontal, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable, type DataTableColumn } from "@/components/common/DataTable";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -40,6 +39,8 @@ import {
 import type { AuthUser } from "@/types/auth";
 import { useUsersStore } from "../hooks/useUsersStore";
 import { UserAddDialog } from "../components/UserAddDialog";
+import { UserEditDialog } from "../components/UserEditDialog";
+import { UserDetailsDialog } from "../components/UserDetailsDialog";
 import { ROLE_LABELS } from "@/lib/permissions";
 import { formatStatus } from "../lib/user-mapper";
 import { formatDate, initials } from "@/lib/utils";
@@ -71,6 +72,8 @@ export function UsersListPage() {
   } = useUsersStore();
 
   const [addOpen, setAddOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<AuthUser | null>(null);
+  const [viewTarget, setViewTarget] = useState<AuthUser | null>(null);
   const [passwordTarget, setPasswordTarget] = useState<AuthUser | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AuthUser | null>(null);
 
@@ -91,6 +94,7 @@ export function UsersListPage() {
       cell: (u) => (
         <div className="flex items-center gap-2.5">
           <Avatar className="h-8 w-8">
+            <AvatarImage src={u.avatar} alt={u.fullName} />
             <AvatarFallback className="text-xs">{initials(u.fullName)}</AvatarFallback>
           </Avatar>
           <div>
@@ -157,11 +161,13 @@ export function UsersListPage() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link to={`/users/${u.id}/edit`}>
-                <Pencil className="h-4 w-4" aria-hidden />
-                Edit
-              </Link>
+            <DropdownMenuItem onSelect={() => setViewTarget(u)}>
+              <Eye className="h-4 w-4" aria-hidden />
+              View details
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setEditTarget(u)}>
+              <Pencil className="h-4 w-4" aria-hidden />
+              Edit
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setPasswordTarget(u)}>
               <KeyRound className="h-4 w-4" aria-hidden />
@@ -265,6 +271,16 @@ export function UsersListPage() {
       />
 
       <UserAddDialog open={addOpen} onOpenChange={setAddOpen} />
+      <UserEditDialog
+        open={!!editTarget}
+        onOpenChange={(open) => !open && setEditTarget(null)}
+        user={editTarget}
+      />
+      <UserDetailsDialog
+        open={!!viewTarget}
+        onOpenChange={(open) => !open && setViewTarget(null)}
+        user={viewTarget}
+      />
 
       <SetPasswordDialog
         user={passwordTarget}

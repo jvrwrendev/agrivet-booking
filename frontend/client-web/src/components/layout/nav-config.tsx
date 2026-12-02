@@ -1,6 +1,6 @@
 import {
   LayoutDashboard,
-  ShoppingCart,
+  Archive,
   Boxes,
   Package,
   Tags,
@@ -53,13 +53,6 @@ export const navGroups: NavGroup[] = [
     label: "Operations",
     items: [
       {
-        title: "Bookings",
-        href: "/bookings",
-        icon: ShoppingCart,
-        permission: "bookings.view",
-        end: true,
-      },
-      {
         title: "Orders",
         href: "/orders",
         icon: ClipboardList,
@@ -96,6 +89,13 @@ export const navGroups: NavGroup[] = [
         href: "/suppliers",
         icon: Building2,
         permission: "suppliers.view",
+      },
+      {
+        title: "Archive",
+        href: "/bookings",
+        icon: Archive,
+        permission: "bookings.view",
+        end: true,
       },
     ],
   },

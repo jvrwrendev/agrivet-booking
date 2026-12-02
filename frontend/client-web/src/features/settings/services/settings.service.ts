@@ -60,7 +60,7 @@ export async function updateSettingsSection(
 ) {
   const res = await request<{ settings: SettingsSnapshot }>("/settings", {
     method: "PATCH",
-    body: JSON.stringify({ section, values, version }),
+    body: { section, values, version },
   });
   return res.settings;
 }

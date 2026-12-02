@@ -102,6 +102,7 @@ const PUBLIC_PATHS = [
   "/api/v1/auth/logout",
   "/api/v1/auth/verify-email",
   "/api/v1/auth/verify-email/resend",
+  "/api/v1/settings/branding",
 ] as const;
 
 export function unless(

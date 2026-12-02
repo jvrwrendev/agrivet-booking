@@ -56,19 +56,7 @@ export function BookingsListPage() {
   const canAssign = can("bookings.assign");
   const isSuperAdmin = canAssign;
 
-  const {
-    bookings,
-    total,
-    loading,
-    error,
-    refresh,
-    searchInput,
-    setSearchInput,
-    page,
-    setPage,
-    pageSize,
-    setPageSize,
-  } = useBookingList(
+  const active = useBookingList(
     {
       status: statusFilter,
       branchId: branchFilter,
@@ -197,114 +185,80 @@ export function BookingsListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Bookings"
-        description={
-          isSuperAdmin
-            ? "Manage, assign, and track customer bookings across all branches."
-            : "View all bookings across all branches."
-        }
-        breadcrumbs={[{ label: "Operations" }, { label: "Bookings" }]}
+        title="Orders"
+        description="View and manage agent orders and branch orders."
+        breadcrumbs={[{ label: "Operations" }, { label: "Orders" }]}
       />
 
       <Tabs defaultValue="bookings" className="space-y-4">
         <TabsList>
           <TabsTrigger value="bookings" className="gap-2">
             <ShoppingCart className="h-4 w-4" aria-hidden />
-            Bookings
+            Agent Orders
           </TabsTrigger>
           <TabsTrigger value="branch-orders" className="gap-2">
             <Store className="h-4 w-4" aria-hidden />
-            Completed Branch Orders
+            Branch Orders
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="bookings" className="space-y-4">
           <DataTable<Booking>
-            data={bookings}
+            data={active.bookings}
             columns={columns}
             searchPlaceholder="Search by reference, customer..."
             rowKey={(b) => b.id}
-            loading={loading}
-            error={error}
-            onRetry={refresh}
+            loading={active.loading}
+            error={active.error}
+            onRetry={active.refresh}
             serverMode={{
-              search: searchInput,
-              onSearchChange: setSearchInput,
-              page,
-              pageSize,
-              total,
-              onPageChange: setPage,
-              onPageSizeChange: setPageSize,
+              search: active.searchInput,
+              onSearchChange: active.setSearchInput,
+              page: active.page,
+              pageSize: active.pageSize,
+              total: active.total,
+              onPageChange: active.setPage,
+              onPageSizeChange: active.setPageSize,
             }}
             toolbar={
               <>
                 <Filter className="hidden h-4 w-4 text-muted-foreground sm:block" />
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger
-                    aria-label="Filter by status"
-                    className="h-10 w-full sm:w-[150px]"
-                  >
+                  <SelectTrigger aria-label="Filter by status" className="h-10 w-full sm:w-[150px]">
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All statuses</SelectItem>
-                    {ORDER_STATUS_OPTIONS.filter(
-                      (option) => option.value !== "all",
-                    ).map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
+                    {ORDER_STATUS_OPTIONS.filter((option) => option.value !== "all").map((option) => (
+                      <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
                 <Select value={branchFilter} onValueChange={setBranchFilter}>
-                  <SelectTrigger
-                    aria-label="Filter by branch"
-                    className="h-10 w-full sm:w-[170px]"
-                  >
+                  <SelectTrigger aria-label="Filter by branch" className="h-10 w-full sm:w-[170px]">
                     <SelectValue placeholder="Branch" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All branches</SelectItem>
                     {branches.map((branch) => (
-                      <SelectItem key={branch.id} value={branch.id}>
-                        {branch.name}
-                      </SelectItem>
+                      <SelectItem key={branch.id} value={branch.id}>{branch.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
                 <Select value={agentFilter} onValueChange={setAgentFilter}>
-                  <SelectTrigger
-                    aria-label="Filter by agent"
-                    className="h-10 w-full sm:w-[160px]"
-                  >
+                  <SelectTrigger aria-label="Filter by agent" className="h-10 w-full sm:w-[160px]">
                     <SelectValue placeholder="Agent" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All agents</SelectItem>
-                    {agents
-                      .filter((agent) => agent.agentId)
-                      .map((agent) => (
-                        <SelectItem
-                          key={agent.id}
-                          value={agent.agentId ?? agent.id}
-                        >
-                          {agent.name}
-                        </SelectItem>
-                      ))}
+                    {agents.filter((agent) => agent.agentId).map((agent) => (
+                      <SelectItem key={agent.id} value={agent.agentId ?? agent.id}>{agent.name}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 {isSuperAdmin && (
-                  <Select
-                    value={assignedFilter}
-                    onValueChange={(value) =>
-                      setAssignedFilter(value as AssignmentFilter)
-                    }
-                  >
-                    <SelectTrigger
-                      aria-label="Filter by assignment"
-                      className="h-10 w-full sm:w-[160px]"
-                    >
+                  <Select value={assignedFilter} onValueChange={(value) => setAssignedFilter(value as AssignmentFilter)}>
+                    <SelectTrigger aria-label="Filter by assignment" className="h-10 w-full sm:w-[160px]">
                       <SelectValue placeholder="Assignment" />
                     </SelectTrigger>
                     <SelectContent>
