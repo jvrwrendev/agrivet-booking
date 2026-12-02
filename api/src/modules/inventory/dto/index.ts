@@ -47,6 +47,8 @@ export const transactionListQueryDto = z.object({
   search: z.string().trim().max(255).optional(),
   productId: z.string().trim().max(100).optional(),
   branchId: z.string().trim().max(100).optional(),
+  referenceType: z.string().trim().max(40).optional(),
+  referenceIds: z.string().trim().max(5000).optional(),
   type: z.enum(TRANSACTION_TYPES).optional(),
   dateFrom: z.coerce.date().optional(),
   dateTo: z.coerce.date().optional(),

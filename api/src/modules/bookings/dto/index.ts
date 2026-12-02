@@ -24,6 +24,7 @@ const bookingFilterShape = {
   status: z.enum(BOOKING_STATUSES).optional(),
   branchId: z.string().trim().max(100).optional(),
   agentId: z.string().trim().max(100).optional(),
+  customerId: z.string().trim().max(100).optional(),
   assignedAdminId: z.string().trim().max(100).optional(),
   assignment: z.enum(["assigned", "unassigned"]).optional(),
   dateFrom: z.coerce.date().optional(),

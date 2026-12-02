@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { Building2, Eye, Mail, MoreHorizontal, Phone, Trash2 } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -24,25 +24,15 @@ import { getStatusVariant, humanize } from "@/lib/status";
 
 import type { Branch } from "@/types/branch";
 import { useBranchesStore } from "../hooks/useBranchesStore";
-import { BranchDetailDialog } from "../components/BranchDetailDialog";
 import { formatNumber } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 
 export function BranchesListPage() {
   const { can } = usePermissions();
   const { branches, loading, error, refresh, deleteBranch } = useBranchesStore();
-  const [searchParams] = useSearchParams();
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [viewing, setViewing] = useState<Branch | null>(null);
   const [deleting, setDeleting] = useState<Branch | null>(null);
   const [deletePending, setDeletePending] = useState(false);
-
-  useEffect(() => {
-    const id = searchParams.get("view");
-    if (!id) return;
-    const found = branches.find((b) => b.id === id);
-    if (found) setViewing(found);
-  }, [searchParams, branches]);
 
   const filtered = useMemo(
     () =>
@@ -63,13 +53,9 @@ export function BranchesListPage() {
             <Building2 className="h-4 w-4" />
           </div>
           <div>
-            <button
-              type="button"
-              onClick={() => setViewing(b)}
-              className="text-left text-sm font-medium hover:text-primary-dark"
-            >
+            <Link to={`/branches/${b.id}`} className="text-sm font-medium hover:text-primary-dark">
               {b.name}
-            </button>
+            </Link>
             <div className="font-mono text-xs text-muted-foreground">
               {b.code}
             </div>
@@ -145,9 +131,11 @@ export function BranchesListPage() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setViewing(b)}>
-              <Eye className="h-4 w-4" />
-              View details
+            <DropdownMenuItem asChild>
+              <Link to={`/branches/${b.id}`}>
+                <Eye className="h-4 w-4" />
+                View details
+              </Link>
             </DropdownMenuItem>
             {can("branches.manage") && (
               <DropdownMenuItem
@@ -195,11 +183,6 @@ export function BranchesListPage() {
         }
       />
 
-      <BranchDetailDialog
-        branch={viewing}
-        open={!!viewing}
-        onOpenChange={(o) => !o && setViewing(null)}
-      />
 
       <ConfirmDialog
         open={!!deleting}

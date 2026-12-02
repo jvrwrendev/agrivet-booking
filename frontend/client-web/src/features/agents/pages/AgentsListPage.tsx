@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { Eye, MoreHorizontal, Phone } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -25,22 +25,12 @@ import {
 import type { Agent } from "@/types/agent";
 import { useAgentsStore } from "../hooks/useAgentsStore";
 import { useBookingsStore } from "@/features/bookings/hooks/useBookingsStore";
-import { AgentDetailDialog } from "../components/AgentDetailDialog";
 import { formatDate, initials } from "@/lib/utils";
 
 export function AgentsListPage() {
   const { agents, loading, error, refresh } = useAgentsStore();
   const { bookings } = useBookingsStore();
-  const [searchParams] = useSearchParams();
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [viewing, setViewing] = useState<Agent | null>(null);
-
-  useEffect(() => {
-    const id = searchParams.get("view");
-    if (!id) return;
-    const found = agents.find((a) => a.id === id);
-    if (found) setViewing(found);
-  }, [searchParams, agents]);
 
   const filtered = useMemo(
     () =>
@@ -69,13 +59,9 @@ export function AgentsListPage() {
             <AvatarFallback>{initials(a.fullName)}</AvatarFallback>
           </Avatar>
           <div>
-            <button
-              type="button"
-              onClick={() => setViewing(a)}
-              className="text-left text-sm font-medium hover:text-primary-dark"
-            >
+            <Link to={`/agents/${a.id}`} className="text-sm font-medium hover:text-primary-dark">
               {a.fullName}
-            </button>
+            </Link>
             <div className="text-xs text-muted-foreground">{a.email}</div>
           </div>
         </div>
@@ -151,9 +137,11 @@ export function AgentsListPage() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setViewing(a)}>
-              <Eye className="h-4 w-4" />
-              View details
+            <DropdownMenuItem asChild>
+              <Link to={`/agents/${a.id}`}>
+                <Eye className="h-4 w-4" />
+                View details
+              </Link>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -193,11 +181,6 @@ export function AgentsListPage() {
         }
       />
 
-      <AgentDetailDialog
-        agent={viewing}
-        open={!!viewing}
-        onOpenChange={(o) => !o && setViewing(null)}
-      />
     </div>
   );
 }

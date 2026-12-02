@@ -514,6 +514,11 @@ export async function listTransactions(
   }
   if (query.productId) where.productId = query.productId;
   if (query.branchId) where.branchId = query.branchId;
+  if (query.referenceType) where.referenceType = query.referenceType;
+  if (query.referenceIds) {
+    const ids = query.referenceIds.split(",").map((id) => id.trim()).filter(Boolean);
+    where.referenceId = { in: ids };
+  }
   if (query.type) where.type = query.type;
   if (query.dateFrom || query.dateTo) {
     where.createdAt = {

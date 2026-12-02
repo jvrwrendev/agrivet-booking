@@ -480,6 +480,14 @@ export interface ListBookingsResponseDto {
   page: number;
   pageSize: number;
   totalPages: number;
+  summary: {
+    total: number;
+    pending: number;
+    completed: number;
+    cancelled: number;
+    totalAmount: number;
+    completedAmount: number;
+  };
 }
 
 export interface BookingItemPayloadDto {

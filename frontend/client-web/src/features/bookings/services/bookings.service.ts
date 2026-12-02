@@ -67,6 +67,7 @@ export interface ListBookingsParams {
   status?: string;
   branchId?: string;
   agentId?: string;
+  customerId?: string;
   assignedAdminId?: string;
   assignment?: "assigned" | "unassigned";
   dateFrom?: string;
@@ -134,6 +135,7 @@ export async function listBookings(
   page: number;
   pageSize: number;
   totalPages: number;
+  summary: ListBookingsResponseDto["summary"];
 }> {
   const result = await request<ListBookingsResponseDto>("/bookings", {
     query: {
@@ -150,6 +152,7 @@ export async function listBookings(
           : undefined,
       agentId:
         params.agentId && params.agentId !== "all" ? params.agentId : undefined,
+      customerId: params.customerId,
       assignedAdminId: params.assignedAdminId,
       assignment: params.assignment,
       dateFrom: params.dateFrom,

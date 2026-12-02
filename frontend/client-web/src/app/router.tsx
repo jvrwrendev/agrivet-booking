@@ -32,13 +32,16 @@ import { BranchOrderDetailPage } from "@/features/branch-orders/pages/BranchOrde
 import { BranchOrdersProvider } from "@/features/branch-orders/hooks/useBranchOrdersStore";
 
 import { CustomersListPage } from "@/features/customers/pages/CustomersListPage";
+import { CustomerDetailsPage } from "@/features/customers/pages/CustomerDetailsPage";
 import { CustomersProvider } from "@/features/customers/hooks/useCustomersStore";
 
 import { AgentsListPage } from "@/features/agents/pages/AgentsListPage";
+import { AgentDetailsPage } from "@/features/agents/pages/AgentDetailsPage";
 import { AgentLocationPage } from "@/features/agents/pages/AgentLocationPage";
 import { AgentsProvider } from "@/features/agents/hooks/useAgentsStore";
 
 import { BranchesListPage } from "@/features/branches/pages/BranchesPages";
+import { BranchDetailsPage } from "@/features/branches/pages/BranchDetailsPage";
 import { BranchesProvider } from "@/features/branches/hooks/useBranchesStore";
 
 import { UsersListPage } from "@/features/users/pages/UsersListPage";
@@ -241,6 +244,14 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: "customers/:id",
+        element: (
+          <PermissionRoute permission="customers.view">
+            <CustomerDetailsPage />
+          </PermissionRoute>
+        ),
+      },
+      {
         path: "agents",
         element: (
           <PermissionRoute permission="agents.view">
@@ -249,6 +260,7 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        // Must stay above agents/:id or "location" is captured as an id.
         path: "agents/location",
         element: (
           <PermissionRoute permission="agents.view">
@@ -257,10 +269,26 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: "agents/:id",
+        element: (
+          <PermissionRoute permission="agents.view">
+            <AgentDetailsPage />
+          </PermissionRoute>
+        ),
+      },
+      {
         path: "branches",
         element: (
           <PermissionRoute permission="branches.view">
             <BranchesListPage />
+          </PermissionRoute>
+        ),
+      },
+      {
+        path: "branches/:id",
+        element: (
+          <PermissionRoute permission="branches.view">
+            <BranchDetailsPage />
           </PermissionRoute>
         ),
       },

@@ -101,6 +101,14 @@ export interface ListBookingsResult {
   page: number;
   pageSize: number;
   totalPages: number;
+  summary: {
+    total: number;
+    pending: number;
+    completed: number;
+    cancelled: number;
+    totalAmount: number;
+    completedAmount: number;
+  };
 }
 
 const STATUS_LABELS: Record<BookingStatus, string> = {
@@ -492,6 +500,7 @@ export async function listBookings(
   if (query.status) where.status = query.status;
   if (query.branchId) where.branchId = query.branchId;
   if (query.agentId) where.agentId = query.agentId;
+  if (query.customerId) where.customerId = query.customerId;
   if (query.assignedAdminId) where.assignedAdminId = query.assignedAdminId;
   if (query.assignment === "assigned") where.assignedAdminId = { not: null };
   if (query.assignment === "unassigned") where.assignedAdminId = null;
@@ -516,7 +525,7 @@ export async function listBookings(
     [query.sortBy]: query.sortOrder,
   };
 
-  const [bookings, total] = await Promise.all([
+  const [bookings, total, statusGroups, totals, completedTotals] = await Promise.all([
     prisma.booking.findMany({
       where,
       include: BOOKING_INCLUDE,
@@ -525,7 +534,23 @@ export async function listBookings(
       take: query.pageSize,
     }),
     prisma.booking.count({ where }),
+    prisma.booking.groupBy({
+      by: ["status"],
+      where,
+      _count: { _all: true },
+    }),
+    prisma.booking.aggregate({ where, _sum: { totalAmount: true } }),
+    prisma.booking.aggregate({
+      where: { ...where, status: "COMPLETED" },
+      _sum: { totalAmount: true },
+    }),
   ]);
+
+  const countFor = (status: BookingStatus) =>
+    statusGroups.find((group) => group.status === status)?._count._all ?? 0;
+  const completed = countFor("COMPLETED");
+  const cancelled = countFor("CANCELLED");
+  const rejected = countFor("REJECTED");
 
   return {
     bookings: bookings.map(toBookingView),
@@ -533,6 +558,14 @@ export async function listBookings(
     page: query.page,
     pageSize: query.pageSize,
     totalPages: Math.ceil(total / query.pageSize),
+    summary: {
+      total,
+      pending: total - completed - cancelled - rejected,
+      completed,
+      cancelled,
+      totalAmount: Number(totals._sum.totalAmount ?? 0),
+      completedAmount: Number(completedTotals._sum.totalAmount ?? 0),
+    },
   };
 }
 

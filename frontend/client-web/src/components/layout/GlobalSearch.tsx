@@ -70,7 +70,7 @@ export function GlobalSearch() {
         id: c.id,
         title: c.fullName,
         subtitle: c.contactNumber,
-        href: `/customers?view=${c.id}`,
+        href: `/customers/${c.id}`,
         icon: Users,
       }));
 
