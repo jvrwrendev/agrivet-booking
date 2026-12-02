@@ -40,9 +40,9 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
     return (
       <div className="flex min-h-[320px] items-center justify-center p-6">
-        <div className="w-full max-w-lg rounded-lg border bg-background p-6 shadow-sm">
+        <div className="w-full max-w-lg rounded-lg border bg-card p-6">
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-destructive/10 text-destructive">
+            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
               <AlertTriangle className="h-4 w-4" aria-hidden />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
@@ -53,7 +53,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
                 An unexpected error prevented this page from loading. You can try again or reload the application.
               </p>
               {isDev ? (
-                <pre className="mt-3 overflow-auto rounded-md bg-muted p-3 text-xs text-foreground">
+                <pre className="mt-3 overflow-auto rounded-lg bg-muted p-3 text-xs text-foreground">
                   {message}
                 </pre>
               ) : null}

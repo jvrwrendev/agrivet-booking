@@ -225,7 +225,7 @@ export function AgentOrderDetailPage() {
       />
 
       {booking.assignedAdminId && !isAssignedToMe && !isSuperAdmin && (
-        <div className="flex items-start gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+        <div className="flex items-start gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
             This order is assigned to{" "}
@@ -238,7 +238,7 @@ export function AgentOrderDetailPage() {
       )}
 
       {isAdminUser && isTerminal && (
-        <div className="flex items-start gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+        <div className="flex items-start gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
             This order is{" "}

@@ -82,19 +82,6 @@ export const stockAdjustmentDto = z.object({
   reason: z.string().trim().min(1, "A reason is required").max(500),
 });
 
-export const stockTransferDto = z
-  .object({
-    productId: z.string().min(1, "Product is required").max(100),
-    fromBranchId: z.string().min(1, "Source branch is required").max(100),
-    toBranchId: z.string().min(1, "Destination branch is required").max(100),
-    quantity: z.coerce.number().int().positive("Quantity must be greater than zero").max(9_999_999),
-    reason: z.string().trim().max(500).optional(),
-  })
-  .refine((data) => data.fromBranchId !== data.toBranchId, {
-    message: "Source and destination branches must differ",
-    path: ["toBranchId"],
-  });
-
 export const orderReferenceParamsDto = z.object({
   referenceType: z.enum(["booking", "branch_order"]),
   referenceId: z.string().min(1, "Reference id is required").max(120),
@@ -121,6 +108,5 @@ export type TransactionListQueryDto = z.infer<typeof transactionListQueryDto>;
 export type StockInDto = z.infer<typeof stockInDto>;
 export type StockOutDto = z.infer<typeof stockOutDto>;
 export type StockAdjustmentDto = z.infer<typeof stockAdjustmentDto>;
-export type StockTransferDto = z.infer<typeof stockTransferDto>;
 export type OrderReferenceParamsDto = z.infer<typeof orderReferenceParamsDto>;
 export type OrderStockItemsDto = z.infer<typeof orderStockItemsDto>;

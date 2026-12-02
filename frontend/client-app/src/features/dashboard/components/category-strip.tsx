@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Shapes } from "lucide-react-native";
@@ -45,7 +46,7 @@ export function CategoryStrip({
   if (categories.length === 0) {
     return (
       <EmptyState
-        icon={<Shapes size={24} color="#64748B" />}
+        icon={<Shapes size={24} color={colors.textSecondary} />}
         title="No categories available"
         description="Categories will appear here once the catalog has been organised."
       />

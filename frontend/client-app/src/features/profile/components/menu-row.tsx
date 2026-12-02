@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React from "react";
 import { Pressable, View } from "react-native";
 import { ChevronRight, type LucideIcon } from "lucide-react-native";
@@ -27,7 +28,7 @@ export function MenuRow({
       accessibilityLabel={label}
       className="flex-row items-center gap-3 py-3.5 active:opacity-70"
     >
-      <Icon size={17} color={danger ? "#DC2626" : "#64748B"} />
+      <Icon size={17} color={danger ? colors.error : colors.textSecondary} />
       <View className="flex-1">
         <Text weight="medium" tone={danger ? "danger" : "default"}>
           {label}
@@ -38,7 +39,7 @@ export function MenuRow({
           </Text>
         ) : null}
       </View>
-      <ChevronRight size={16} color="#94A3B8" />
+      <ChevronRight size={16} color={colors.textSecondary} />
     </Pressable>
   );
 }

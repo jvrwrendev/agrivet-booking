@@ -235,7 +235,7 @@ export function UsersListPage() {
           <>
             <Select value={filters.role} onValueChange={setRoleFilter}>
               <SelectTrigger
-                className="h-9 w-full sm:w-[150px]"
+                className="h-10 w-full sm:w-[150px]"
                 aria-label="Filter by role"
               >
                 <SelectValue placeholder="Role" />
@@ -248,7 +248,7 @@ export function UsersListPage() {
             </Select>
             <Select value={filters.status} onValueChange={setStatusFilter}>
               <SelectTrigger
-                className="h-9 w-full sm:w-[140px]"
+                className="h-10 w-full sm:w-[140px]"
                 aria-label="Filter by status"
               >
                 <SelectValue placeholder="Status" />

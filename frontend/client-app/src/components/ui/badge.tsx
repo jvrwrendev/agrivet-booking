@@ -4,13 +4,7 @@ import { cn } from "@/lib/utils";
 import { Text } from "./text";
 
 type Tone =
-  | "default"
-  | "primary"
-  | "success"
-  | "warning"
-  | "danger"
-  | "muted"
-  | "info";
+  "default" | "primary" | "success" | "warning" | "danger" | "muted" | "info";
 
 interface BadgeProps {
   label: string;
@@ -31,13 +25,13 @@ const toneClass: Record<
   },
   primary: {
     solid: "bg-primary",
-    subtle: "bg-primary/10",
+    subtle: "bg-primary-light",
     outline: "border border-primary/30 bg-transparent",
     text: "text-primary",
   },
   success: {
     solid: "bg-success",
-    subtle: "bg-success/10",
+    subtle: "bg-primary-light",
     outline: "border border-success/30 bg-transparent",
     text: "text-success",
   },
@@ -81,18 +75,20 @@ export function Badge({
         ? t.outline
         : t.subtle;
   const textTone =
-    variant === "solid" && (tone === "primary" || tone === "danger")
-      ? "text-white"
-      : t.text;
+    variant === "solid" && tone !== "muted" ? "text-white" : t.text;
   return (
     <View
       className={cn(
         "self-start rounded-full px-2.5 py-1",
         variantStyle,
-        className,
+        className
       )}
     >
-      <Text variant="label" weight="semibold" className={cn(textTone)}>
+      <Text
+        variant="small"
+        weight="semibold"
+        className={cn("text-[11px]", textTone)}
+      >
         {label}
       </Text>
     </View>

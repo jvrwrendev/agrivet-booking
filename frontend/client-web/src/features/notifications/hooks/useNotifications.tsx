@@ -101,7 +101,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     setLoading(true);
     Promise.all([
-      listInventoryAlerts(undefined, 20).catch(() => [] as InventoryItem[]),
+      listInventoryAlerts(20).catch(() => [] as InventoryItem[]),
       listBookings({ status: "pending", pageSize: 5 })
         .then((result) => result.bookings)
         .catch(() => [] as Booking[]),

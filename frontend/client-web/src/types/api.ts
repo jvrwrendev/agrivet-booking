@@ -329,8 +329,6 @@ export interface InventoryItemDto {
   sku: string;
   categoryId: string | null;
   categoryName: string;
-  branchId: string;
-  branchName: string;
   currentStock: number;
   reservedStock: number;
   availableStock: number;
@@ -393,14 +391,6 @@ export interface InventoryBranchDto {
 export interface StockMovementPayloadDto {
   productId: string;
   branchId?: string;
-  quantity: number;
-  reason?: string;
-}
-
-export interface TransferStockPayloadDto {
-  productId: string;
-  fromBranchId: string;
-  toBranchId: string;
   quantity: number;
   reason?: string;
 }

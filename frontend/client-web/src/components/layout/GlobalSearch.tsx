@@ -70,7 +70,7 @@ export function GlobalSearch() {
         id: c.id,
         title: c.fullName,
         subtitle: c.contactNumber,
-        href: `/customers/${c.id}`,
+        href: `/customers?view=${c.id}`,
         icon: Users,
       }));
 
@@ -109,7 +109,7 @@ export function GlobalSearch() {
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          className="h-9 w-full max-w-sm justify-start gap-2 font-normal text-muted-foreground"
+          className="h-10 w-full max-w-sm justify-start gap-2 font-normal text-muted-foreground"
         >
           <Search className="h-4 w-4" aria-hidden />
           <span className="hidden flex-1 text-left sm:inline">
@@ -158,7 +158,7 @@ export function GlobalSearch() {
                         type="button"
                         onClick={() => handleSelect(result.href)}
                         className={cn(
-                          "flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition-colors",
+                          "flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors",
                           "hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                         )}
                       >

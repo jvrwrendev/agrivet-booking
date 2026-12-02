@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React from "react";
 import { Modal, View, Pressable } from "react-native";
 import { Check } from "lucide-react-native";
@@ -37,22 +38,26 @@ export function SuccessDialog({
       >
         <Pressable
           onPress={() => {}}
-          className="w-full max-w-md rounded-lg border border-border bg-background"
+          className="w-full max-w-md rounded-2xl border border-border bg-card"
         >
           <View className="items-center p-5">
-            <View className="h-14 w-14 items-center justify-center rounded-full border border-success/30 bg-success/10">
-              <Check size={28} color="#16A34A" strokeWidth={2.5} />
+            <View className="h-14 w-14 items-center justify-center rounded-full border border-success/30 bg-primary-light">
+              <Check size={28} color={colors.primary} strokeWidth={2.5} />
             </View>
             <Text variant="h3" weight="semibold" className="mt-3 text-center">
               {title}
             </Text>
             {description ? (
-              <Text variant="small" tone="muted" className="mt-1.5 text-center leading-5">
+              <Text
+                variant="small"
+                tone="muted"
+                className="mt-1.5 text-center leading-5"
+              >
                 {description}
               </Text>
             ) : null}
             {reference ? (
-              <View className="mt-4 w-full items-center rounded-md border border-border bg-secondary px-3 py-2.5">
+              <View className="mt-4 w-full items-center rounded-xl border border-border bg-secondary px-3 py-2.5">
                 <Text variant="label" tone="muted">
                   {referenceLabel}
                 </Text>

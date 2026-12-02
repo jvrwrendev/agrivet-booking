@@ -1,4 +1,11 @@
 import React, { useEffect, useState } from "react";
+import { useFonts } from "expo-font";
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+} from "@expo-google-fonts/inter";
 import { NavigationContainer, type Theme } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useAuth } from "@/hooks/use-auth";
@@ -13,24 +20,25 @@ import { VerificationFailureScreen } from "@/features/auth/screens/verification-
 import { AgentNavigator } from "./agent-navigator";
 import { BranchNavigator } from "./branch-navigator";
 import type { RootStackParamList } from "./types";
+import { colors, fontFamily } from "@/theme";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const navTheme: Theme = {
   dark: false,
   colors: {
-    primary: "#16A34A",
-    background: "#FFFFFF",
-    card: "#FFFFFF",
-    text: "#0F172A",
-    border: "#E5E7EB",
-    notification: "#DC2626",
+    primary: colors.primary,
+    background: colors.background,
+    card: colors.card,
+    text: colors.text,
+    border: colors.border,
+    notification: colors.error,
   },
   fonts: {
-    regular: { fontFamily: "System", fontWeight: "400" },
-    medium: { fontFamily: "System", fontWeight: "500" },
-    bold: { fontFamily: "System", fontWeight: "700" },
-    heavy: { fontFamily: "System", fontWeight: "800" },
+    regular: { fontFamily: fontFamily.regular, fontWeight: "400" },
+    medium: { fontFamily: fontFamily.medium, fontWeight: "500" },
+    bold: { fontFamily: fontFamily.semibold, fontWeight: "600" },
+    heavy: { fontFamily: fontFamily.bold, fontWeight: "700" },
   },
 };
 
@@ -39,13 +47,19 @@ const SPLASH_MIN_MS = 1600;
 export function RootNavigator() {
   const { user, isLoading, isAuthenticated, loggedOut } = useAuth();
   const [splashDone, setSplashDone] = useState(false);
+  const [fontsLoaded] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
 
   useEffect(() => {
     const t = setTimeout(() => setSplashDone(true), SPLASH_MIN_MS);
     return () => clearTimeout(t);
   }, []);
 
-  if (!splashDone || isLoading) {
+  if (!splashDone || !fontsLoaded || isLoading) {
     return <SplashScreen />;
   }
 

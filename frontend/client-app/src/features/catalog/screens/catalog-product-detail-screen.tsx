@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React, { useCallback, useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -25,9 +26,7 @@ import { ErrorState } from "@/components/shared/error-state";
 
 type CatalogDetailParamList = {
   CatalogProductDetail: { productId: string };
-  OrderCreate:
-    | { initialStep?: "products" | "cart" | "review" }
-    | undefined;
+  OrderCreate: { initialStep?: "products" | "cart" | "review" } | undefined;
 };
 
 function SpecRow({ label, value }: { label: string; value: string }) {
@@ -75,12 +74,12 @@ export function CatalogProductDetailScreen() {
     })();
   }, [load]);
 
-  const inCart = product && cart
-    ? (cart.items.find((item) => item.productId === product.id)?.quantity ?? 0)
-    : 0;
-  const remaining = product
-    ? Math.max(product.stockQuantity - inCart, 0)
-    : 0;
+  const inCart =
+    product && cart
+      ? (cart.items.find((item) => item.productId === product.id)?.quantity ??
+        0)
+      : 0;
+  const remaining = product ? Math.max(product.stockQuantity - inCart, 0) : 0;
 
   const onAdd = () => {
     if (!product || !cart || remaining <= 0) return;
@@ -214,7 +213,7 @@ export function CatalogProductDetailScreen() {
                     disabled={remaining <= 0}
                     leftIcon={
                       added ? (
-                        <CheckCircle2 size={16} color="#FFFFFF" />
+                        <CheckCircle2 size={16} color={colors.white} />
                       ) : undefined
                     }
                     onPress={onAdd}
@@ -225,7 +224,7 @@ export function CatalogProductDetailScreen() {
                       variant="outline"
                       size="control"
                       fullWidth
-                      leftIcon={<ShoppingCart size={16} color="#0F172A" />}
+                      leftIcon={<ShoppingCart size={16} color={colors.text} />}
                       onPress={() =>
                         navigation.navigate("OrderCreate", {
                           initialStep: "cart",
@@ -237,7 +236,7 @@ export function CatalogProductDetailScreen() {
 
                 {added && cart.items.length > 0 ? (
                   <View className="mt-3 flex-row items-center justify-center gap-1.5">
-                    <CheckCircle2 size={14} color="#16A34A" />
+                    <CheckCircle2 size={14} color={colors.primary} />
                     <Text variant="small" tone="primary" weight="medium">
                       Added to your order cart
                     </Text>

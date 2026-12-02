@@ -43,7 +43,7 @@ export function FormPageLayout({
   const navigate = useNavigate();
 
   return (
-    <div className="-mx-4 -my-5 min-h-[calc(100vh-4rem)] bg-muted/30 md:-mx-6 md:-my-6">
+    <div className="-mx-4 -my-5 min-h-[calc(100vh-4rem)] bg-background md:-mx-6 md:-my-6">
       <div
         className={cn(
           "mx-auto flex min-h-[calc(100vh-4rem)] w-full flex-col px-4 py-8 sm:px-6 sm:py-10 lg:px-10",

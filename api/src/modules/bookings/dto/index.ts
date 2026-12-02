@@ -129,3 +129,9 @@ export type UpdateBookingDto = z.infer<typeof updateBookingDto>;
 export type UpdateBookingStatusDto = z.infer<typeof updateBookingStatusDto>;
 export type AssignBookingDto = z.infer<typeof assignBookingDto>;
 export type ApplyBookingDiscountDto = z.infer<typeof applyBookingDiscountDto>;
+
+export const recordBookingDepositDto = z.object({
+  amount: z.coerce.number().positive(),
+  reference: z.string().trim().max(120).optional(),
+});
+export type RecordBookingDepositDto = z.infer<typeof recordBookingDepositDto>;

@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { Eye, MapPin, MoreHorizontal, Pencil, Phone } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Eye, MapPin, MoreHorizontal, Phone } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable, type DataTableColumn } from "@/components/common/DataTable";
@@ -25,16 +25,24 @@ import {
 
 import type { Customer } from "@/types/customer";
 import { useCustomersStore } from "../hooks/useCustomersStore";
-import { CustomerEditDialog } from "../components/CustomerEditDialog";
+import { CustomerDetailDialog } from "../components/CustomerDetailDialog";
 import { formatCurrency, formatDate, initials } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 
 export function CustomersListPage() {
   const { can } = usePermissions();
   const { customers, toggleStatus, loading, error, refresh } = useCustomersStore();
+  const [searchParams] = useSearchParams();
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [statusTarget, setStatusTarget] = useState<Customer | null>(null);
-  const [editing, setEditing] = useState<Customer | null>(null);
+  const [viewing, setViewing] = useState<Customer | null>(null);
+
+  useEffect(() => {
+    const id = searchParams.get("view");
+    if (!id) return;
+    const found = customers.find((c) => c.id === id);
+    if (found) setViewing(found);
+  }, [searchParams, customers]);
 
   const filtered = useMemo(
     () =>
@@ -55,12 +63,13 @@ export function CustomersListPage() {
             <AvatarFallback>{initials(c.fullName)}</AvatarFallback>
           </Avatar>
           <div>
-            <Link
-              to={`/customers/${c.id}`}
-              className="text-sm font-medium hover:text-primary"
+            <button
+              type="button"
+              onClick={() => setViewing(c)}
+              className="text-left text-sm font-medium hover:text-primary-dark"
             >
               {c.fullName}
-            </Link>
+            </button>
             <div className="text-xs text-muted-foreground">
               {c.contactNumber || "No contact number"}
             </div>
@@ -86,8 +95,8 @@ export function CustomersListPage() {
       header: "Assigned Agent",
       cell: (c) => (
         <Link
-          to={`/agents/${c.assignedAgentId}`}
-          className="text-sm text-primary hover:underline"
+          to={`/agents?view=${c.assignedAgentId}`}
+          className="text-sm text-primary-dark hover:underline"
         >
           {c.assignedAgentName || "Unassigned"}
         </Link>
@@ -157,18 +166,10 @@ export function CustomersListPage() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link to={`/customers/${c.id}`}>
-                <Eye className="h-4 w-4" />
-                View details
-              </Link>
+            <DropdownMenuItem onSelect={() => setViewing(c)}>
+              <Eye className="h-4 w-4" />
+              View details
             </DropdownMenuItem>
-            {can("customers.manage") && (
-              <DropdownMenuItem onSelect={() => setEditing(c)}>
-                <Pencil className="h-4 w-4" aria-hidden />
-                Edit customer
-              </DropdownMenuItem>
-            )}
             {can("customers.manage") && (
               <DropdownMenuItem onSelect={() => setStatusTarget(c)}>
                 {c.status === "active" ? "Deactivate" : "Activate"}
@@ -200,7 +201,7 @@ export function CustomersListPage() {
         onRetry={refresh}
         toolbar={
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger aria-label="Filter by status" className="h-9 w-full sm:w-[140px]">
+            <SelectTrigger aria-label="Filter by status" className="h-10 w-full sm:w-[140px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -212,9 +213,10 @@ export function CustomersListPage() {
         }
       />
 
-      <CustomerEditDialog
-        customer={editing}
-        onOpenChange={(o) => !o && setEditing(null)}
+      <CustomerDetailDialog
+        customer={viewing}
+        open={!!viewing}
+        onOpenChange={(o) => !o && setViewing(null)}
       />
 
       <ConfirmDialog

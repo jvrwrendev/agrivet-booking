@@ -37,6 +37,20 @@ export function getCurrentUser(): Promise<{ user: PublicUserDto }> {
   return request<{ user: PublicUserDto }>("/auth/me");
 }
 
+/** `PATCH /api/v1/auth/profile` — update the signed-in user's profile. */
+export function updateProfile(payload: {
+  name?: string;
+  email?: string;
+  contactNumber?: string | null;
+  address?: string | null;
+  avatar?: string | null;
+}): Promise<{ user: PublicUserDto }> {
+  return request<{ user: PublicUserDto }>("/auth/profile", {
+    method: "PATCH",
+    body: payload,
+  });
+}
+
 /** `POST /api/v1/auth/change-password` — revokes every *other* session. */
 export function changePassword(
   payload: ChangePasswordPayloadDto

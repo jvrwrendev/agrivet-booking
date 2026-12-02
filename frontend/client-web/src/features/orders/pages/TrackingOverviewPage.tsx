@@ -114,7 +114,7 @@ function TrackingCard({
         <div className="flex items-start justify-between gap-2">
           <Link
             to={href}
-            className="font-mono text-sm font-semibold text-primary hover:underline"
+            className="font-mono text-sm font-semibold text-primary-dark hover:underline"
           >
             {reference}
           </Link>
@@ -125,7 +125,7 @@ function TrackingCard({
           {children}
         </div>
 
-        <div className="rounded-md border bg-muted/30 px-2.5 py-2">
+        <div className="rounded-lg border bg-muted/30 px-2.5 py-2">
           <JourneyProgress status={status} />
         </div>
 
@@ -249,7 +249,7 @@ export function TrackingOverviewPage() {
         actions={
           <Badge
             variant="outline"
-            className="gap-1.5 border-primary/40 bg-primary/5 text-primary"
+            className="gap-1.5 border-primary/40 bg-primary-light text-primary-dark"
           >
             <span className="h-2 w-2 rounded-full bg-primary" aria-hidden />
             Live
@@ -286,7 +286,7 @@ export function TrackingOverviewPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Filter className="hidden h-4 w-4 text-muted-foreground sm:block" />
           <Select value={activeStatus} onValueChange={setActiveStatus}>
-            <SelectTrigger aria-label="Filter by status" className="h-9 w-full sm:w-[160px]">
+            <SelectTrigger aria-label="Filter by status" className="h-10 w-full sm:w-[160px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>

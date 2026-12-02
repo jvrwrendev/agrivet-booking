@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React, { useRef, useState } from "react";
 import {
   Keyboard,
@@ -30,8 +31,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { cn, validateEmail } from "@/lib/utils";
 import type { RootStackParamList } from "@/app/navigation/types";
 
-const ICON_MUTED = "#6B7280";
-const ICON_PRIMARY = "#111827";
+const ICON_MUTED = colors.textSecondary;
+const ICON_PRIMARY = colors.text;
 
 const CONTENT_MAX_WIDTH = 440;
 
@@ -126,7 +127,9 @@ export function LoginScreen() {
             paddingBottom: 28,
           }}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+          keyboardDismissMode={
+            Platform.OS === "ios" ? "interactive" : "on-drag"
+          }
           bounces={false}
           showsVerticalScrollIndicator={false}
         >
@@ -148,11 +151,11 @@ export function LoginScreen() {
 
             <View className="my-auto py-4">
               <View className="mb-8">
-                <View className="mb-5 self-start rounded-2xl border border-border/60 bg-secondary/25 p-2.5 shadow-xs">
+                <View className="mb-5 self-start rounded-2xl border border-border/60 bg-secondary/25 p-2.5 ">
                   <BrandLogo size={48} />
                 </View>
                 <Text
-                  className="text-[28px] font-bold leading-9 tracking-tight text-foreground"
+                  className="text-2xl font-semibold leading-8 tracking-tight text-foreground"
                   accessibilityRole="header"
                 >
                   Welcome back
@@ -240,11 +243,7 @@ export function LoginScreen() {
                             strokeWidth={1.8}
                           />
                         ) : (
-                          <Eye
-                            size={18}
-                            color={ICON_MUTED}
-                            strokeWidth={1.8}
-                          />
+                          <Eye size={18} color={ICON_MUTED} strokeWidth={1.8} />
                         )}
                       </Pressable>
                     }
@@ -269,11 +268,11 @@ export function LoginScreen() {
                       "h-5 w-5 items-center justify-center rounded-[5px] border",
                       rememberMe
                         ? "border-primary bg-primary"
-                        : "border-field bg-background"
+                        : "border-field bg-card"
                     )}
                   >
                     {rememberMe ? (
-                      <Check size={14} color="#FFFFFF" strokeWidth={2.5} />
+                      <Check size={14} color={colors.white} strokeWidth={2.5} />
                     ) : null}
                   </View>
                   <Text className="text-[14px] font-medium text-foreground/90">
@@ -289,7 +288,7 @@ export function LoginScreen() {
                     <View className="flex-row items-start gap-3">
                       <AlertCircle
                         size={18}
-                        color="#DC2626"
+                        color={colors.error}
                         strokeWidth={2}
                         style={{ marginTop: 2 }}
                       />
@@ -308,7 +307,7 @@ export function LoginScreen() {
                               onPress={() => {
                                 void onResendVerification();
                               }}
-                              className="self-start bg-background"
+                              className="self-start bg-card"
                             />
                             {resendMessage ? (
                               <Text className="text-[13px] font-medium leading-5 text-success">
@@ -330,7 +329,7 @@ export function LoginScreen() {
                     <View className="flex-row items-start gap-3">
                       <Info
                         size={18}
-                        color="#4B5563"
+                        color={colors.textSecondary}
                         strokeWidth={2}
                         style={{ marginTop: 2 }}
                       />
@@ -351,7 +350,7 @@ export function LoginScreen() {
                   loading={submitting}
                   disabled={submitting}
                   fullWidth
-                  className="mt-1 shadow-xs"
+                  className="mt-1 "
                 />
               </View>
             </View>

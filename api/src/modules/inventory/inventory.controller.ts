@@ -11,7 +11,6 @@ import type {
   StockAdjustmentDto,
   StockInDto,
   StockOutDto,
-  StockTransferDto,
   TransactionListQueryDto,
 } from "./dto/index.js";
 
@@ -79,13 +78,6 @@ export const stockOutController = asyncHandler(
 export const adjustmentController = asyncHandler(
   async (req: InventoryRequest<StockAdjustmentDto>, res) => {
     const result = await inventoryService.adjustStock(req.body, actor(req));
-    return sendSuccess(res, result, 201);
-  },
-);
-
-export const transferController = asyncHandler(
-  async (req: InventoryRequest<StockTransferDto>, res) => {
-    const result = await inventoryService.transferStock(req.body, actor(req));
     return sendSuccess(res, result, 201);
   },
 );

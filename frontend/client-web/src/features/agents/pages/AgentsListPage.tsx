@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { Eye, MoreHorizontal, Pencil, Phone } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { Eye, MoreHorizontal, Phone } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable, type DataTableColumn } from "@/components/common/DataTable";
@@ -25,16 +25,22 @@ import {
 import type { Agent } from "@/types/agent";
 import { useAgentsStore } from "../hooks/useAgentsStore";
 import { useBookingsStore } from "@/features/bookings/hooks/useBookingsStore";
-import { AgentEditDialog } from "../components/AgentEditDialog";
+import { AgentDetailDialog } from "../components/AgentDetailDialog";
 import { formatDate, initials } from "@/lib/utils";
-import { usePermissions } from "@/hooks/usePermissions";
 
 export function AgentsListPage() {
-  const { can } = usePermissions();
   const { agents, loading, error, refresh } = useAgentsStore();
   const { bookings } = useBookingsStore();
+  const [searchParams] = useSearchParams();
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [editing, setEditing] = useState<Agent | null>(null);
+  const [viewing, setViewing] = useState<Agent | null>(null);
+
+  useEffect(() => {
+    const id = searchParams.get("view");
+    if (!id) return;
+    const found = agents.find((a) => a.id === id);
+    if (found) setViewing(found);
+  }, [searchParams, agents]);
 
   const filtered = useMemo(
     () =>
@@ -63,12 +69,13 @@ export function AgentsListPage() {
             <AvatarFallback>{initials(a.fullName)}</AvatarFallback>
           </Avatar>
           <div>
-            <Link
-              to={`/agents/${a.id}`}
-              className="text-sm font-medium hover:text-primary"
+            <button
+              type="button"
+              onClick={() => setViewing(a)}
+              className="text-left text-sm font-medium hover:text-primary-dark"
             >
               {a.fullName}
-            </Link>
+            </button>
             <div className="text-xs text-muted-foreground">{a.email}</div>
           </div>
         </div>
@@ -144,18 +151,10 @@ export function AgentsListPage() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link to={`/agents/${a.id}`}>
-                <Eye className="h-4 w-4" />
-                View details
-              </Link>
+            <DropdownMenuItem onSelect={() => setViewing(a)}>
+              <Eye className="h-4 w-4" />
+              View details
             </DropdownMenuItem>
-            {can("agents.manage") && (
-              <DropdownMenuItem onSelect={() => setEditing(a)}>
-                <Pencil className="h-4 w-4" aria-hidden />
-                Edit
-              </DropdownMenuItem>
-            )}
           </DropdownMenuContent>
         </DropdownMenu>
       ),
@@ -181,7 +180,7 @@ export function AgentsListPage() {
         onRetry={refresh}
         toolbar={
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger aria-label="Filter by status" className="h-9 w-full sm:w-[140px]">
+            <SelectTrigger aria-label="Filter by status" className="h-10 w-full sm:w-[140px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -194,9 +193,10 @@ export function AgentsListPage() {
         }
       />
 
-      <AgentEditDialog
-        agent={editing}
-        onOpenChange={(o) => !o && setEditing(null)}
+      <AgentDetailDialog
+        agent={viewing}
+        open={!!viewing}
+        onOpenChange={(o) => !o && setViewing(null)}
       />
     </div>
   );

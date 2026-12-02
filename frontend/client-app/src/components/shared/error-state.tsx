@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React from "react";
 import { AlertTriangle } from "lucide-react-native";
 import { View } from "react-native";
@@ -22,7 +23,7 @@ export function ErrorState({
       className={`items-center justify-center px-6 py-10 ${className ?? ""}`}
     >
       <View className="h-12 w-12 rounded-full bg-danger/10 items-center justify-center mb-3">
-        <AlertTriangle size={22} color="#DC2626" />
+        <AlertTriangle size={22} color={colors.error} />
       </View>
       <Text weight="semibold" className="text-center">
         {title}

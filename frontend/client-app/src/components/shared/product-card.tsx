@@ -1,11 +1,11 @@
+import { colors } from "@/theme";
 import React from "react";
 import { Pressable, View } from "react-native";
 import { Check, Info, Minus, Plus } from "lucide-react-native";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import type { Product } from "@/types/product";
 import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
-import { Badge } from "@/components/ui/badge";
 import { ProductImage } from "@/components/shared/product-image";
 import { FavoriteButton } from "@/components/shared/favorite-button";
 
@@ -29,11 +29,12 @@ export function ProductCard({
   hideQuantityControls = false,
 }: ProductCardProps) {
   const outOfStock = product.stockQuantity <= 0;
+  const lowStock = !outOfStock && product.stockQuantity <= 5;
   const atMax = !outOfStock && inCart >= product.stockQuantity;
   const canAdd = !outOfStock && !atMax;
 
   return (
-    <Card padded={false} className="flex-1 justify-between overflow-hidden">
+    <Card padded={false} className="flex-1 justify-between overflow-hidden rounded-2xl border border-border bg-card">
       <Pressable
         onPress={() => {
           if (!canAdd) return;
@@ -46,73 +47,99 @@ export function ProductCard({
             ? `${product.name} is out of stock`
             : `Add ${product.name} to cart`
         }
-        className={cn("active:opacity-80", outOfStock && "opacity-60")}
+        className={cn("active:opacity-90", outOfStock && "opacity-60")}
       >
-        <View>
+        <View className="relative bg-secondary">
           <ProductImage
             source={product.image}
-            className="h-28 w-full border-b border-border"
-            iconSize={26}
+            className="w-full border-b border-border"
+            style={{ aspectRatio: 1 }}
+            iconSize={28}
           />
-          <View className="absolute left-2 top-2">
-            {showFavorite ? <FavoriteButton productId={product.id} /> : null}
-          </View>
-          <Pressable
-            onPress={onInfo}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel={`View details for ${product.name}`}
-            className="absolute right-2 top-2 h-7 w-7 items-center justify-center rounded-full border border-border bg-background/90 active:bg-accent/10"
-          >
-            <Info size={13} color="#64748B" />
-          </Pressable>
+          {outOfStock ? (
+            <View className="absolute inset-0 items-center justify-center bg-card/55">
+              <View className="rounded-full border border-border bg-card px-2.5 py-1">
+                <Text className="text-[11px] font-semibold text-foreground">
+                  Out of stock
+                </Text>
+              </View>
+            </View>
+          ) : null}
         </View>
-        <View className="p-2.5">
+        <View className="p-3">
           <Text
-            weight="semibold"
+            numberOfLines={1}
+            className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground"
+          >
+            {product.categoryName || "Uncategorized"}
+          </Text>
+
+          <Text
             numberOfLines={2}
-            className="text-sm leading-5"
+            className="mt-1 min-h-[40px] text-[14px] font-semibold leading-5 text-foreground"
           >
             {product.name}
           </Text>
-          <Text variant="small" tone="muted" numberOfLines={1} className="mt-0.5">
-            {product.categoryName}
-          </Text>
-          <Text weight="semibold" tone="primary" className="mt-1.5 text-sm">
-            ₱{product.sellingPrice.toLocaleString()}
-            <Text variant="small" tone="muted">
-              {" "}
-              / {product.unit}
+
+          <View className="mt-2 flex-row items-end justify-between gap-2">
+            <View className="flex-1">
+              <Text className="text-[15px] font-bold text-primary">
+                {formatCurrency(product.sellingPrice)}
+              </Text>
+              <Text
+                numberOfLines={1}
+                className="mt-0.5 text-[12px] text-muted-foreground"
+              >
+                per {product.unit || "unit"}
+              </Text>
+            </View>
+            <Pressable
+              onPress={onInfo}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={`View details for ${product.name}`}
+              className="h-9 w-9 items-center justify-center rounded-full border border-border bg-card active:bg-accent"
+            >
+              <Info size={15} color={colors.textSecondary} />
+            </Pressable>
+          </View>
+
+          <View className="mt-2.5 border-t border-border pt-2.5">
+            <Text
+              numberOfLines={1}
+              className={cn(
+                "text-[12px] font-medium",
+                outOfStock
+                  ? "text-danger"
+                  : lowStock
+                    ? "text-warning"
+                    : "text-muted-foreground"
+              )}
+            >
+              {outOfStock
+                ? "Out of stock"
+                : `${product.stockQuantity} in stock`}
             </Text>
-          </Text>
-          <View className="mt-2">
-            <Badge
-              label={
-                outOfStock ? "Out of stock" : `${product.stockQuantity} in stock`
-              }
-              tone={outOfStock ? "danger" : "success"}
-            />
           </View>
         </View>
       </Pressable>
-      <View className="px-2.5 pb-2.5">
+      <View className="absolute right-2 top-2">
+        {showFavorite ? <FavoriteButton productId={product.id} /> : null}
+      </View>
+      <View className="px-3 pb-3">
         {hideQuantityControls ? (
           <View
             className={cn(
-              "h-9 flex-row items-center justify-center gap-1.5 overflow-hidden rounded-lg border",
+              "h-11 flex-row items-center justify-center gap-1.5 overflow-hidden rounded-full border",
               inCart > 0
-                ? "border-primary bg-primary/10"
-                : "border-border bg-background",
+                ? "border-primary/20 bg-primary-light"
+                : "border-border bg-card"
             )}
           >
             {inCart > 0 ? (
               <>
-                <Check size={14} color="#16A34A" strokeWidth={3} />
-                <Text
-                  variant="small"
-                  weight="semibold"
-                  tone="primary"
-                >
+                <Check size={14} color={colors.primary} strokeWidth={3} />
+                <Text variant="small" weight="semibold" tone="primary">
                   Added ({inCart})
                 </Text>
               </>
@@ -129,10 +156,10 @@ export function ProductCard({
         ) : (
           <View
             className={cn(
-              "flex-row items-center overflow-hidden rounded-lg border",
+              "flex-row items-center overflow-hidden rounded-full border",
               inCart > 0
-                ? "border-primary bg-primary/5"
-                : "border-border bg-background",
+                ? "border-primary/20 bg-primary-light"
+                : "border-border bg-card"
             )}
           >
             <Pressable
@@ -142,11 +169,14 @@ export function ProductCard({
               accessibilityRole="button"
               accessibilityLabel={`Remove one ${product.name} from cart`}
               className={cn(
-                "h-9 w-9 items-center justify-center active:bg-secondary",
-                inCart === 0 && "opacity-40",
+                "h-11 w-11 items-center justify-center active:bg-secondary",
+                inCart === 0 && "opacity-40"
               )}
             >
-              <Minus size={14} color={inCart === 0 ? "#CBD5E1" : "#0F172A"} />
+              <Minus
+                size={16}
+                color={inCart === 0 ? colors.textSecondary : colors.primary}
+              />
             </Pressable>
             <View className="flex-1 items-center justify-center">
               <Text
@@ -164,11 +194,14 @@ export function ProductCard({
               accessibilityRole="button"
               accessibilityLabel={`Add one ${product.name} to cart`}
               className={cn(
-                "h-9 w-9 items-center justify-center active:bg-secondary",
-                !canAdd && "opacity-40",
+                "h-11 w-11 items-center justify-center active:bg-secondary",
+                !canAdd && "opacity-40"
               )}
             >
-              <Plus size={14} color={canAdd ? "#0F172A" : "#CBD5E1"} />
+              <Plus
+                size={16}
+                color={canAdd ? colors.primary : colors.textSecondary}
+              />
             </Pressable>
           </View>
         )}

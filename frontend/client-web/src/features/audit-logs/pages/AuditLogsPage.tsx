@@ -1,211 +1,58 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable, type DataTableColumn } from "@/components/common/DataTable";
 import { StatusBadge } from "@/components/common/StatusBadge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-
-import { mockAuditLogs } from "@/data/mock-audit-logs";
+import { listAuditLogs } from "@/features/settings/services/settings.service";
 import type { AuditLog } from "@/types/audit";
-import { formatDateTime, relativeTime } from "@/lib/utils";
-import type { StatusVariant } from "@/lib/status";
-
-/**
- * Maps an audit action to a status colour so the badge treatment matches
- * the rest of the app.
- */
-function getActionVariant(action: string): StatusVariant {
-  if (action === "Delete" || action === "Reject") return "destructive";
-  if (action === "Create" || action === "Approve") return "success";
-  if (action === "Update" || action === "Edit") return "warning";
-  return "info";
-}
 
 export function AuditLogsPage() {
-  const [moduleFilter, setModuleFilter] = useState<string>("all");
-  const [actionFilter, setActionFilter] = useState<string>("all");
-  const [userFilter, setUserFilter] = useState<string>("all");
-  const [range, setRange] = useState<"all" | "today" | "7d" | "30d">("all");
+  const [data, setData] = useState<AuditLog[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const modules = useMemo(
-    () => Array.from(new Set(mockAuditLogs.map((l) => l.module))),
-    []
-  );
-  const actions = useMemo(
-    () => Array.from(new Set(mockAuditLogs.map((l) => l.action))),
-    []
-  );
-  const users = useMemo(
-    () => Array.from(new Set(mockAuditLogs.map((l) => l.userName))),
-    []
-  );
+  const load = async () => {
+    setLoading(true);
+    try {
+      const res = await listAuditLogs({ pageSize: "100" });
+      const items = (res.items ?? []).map((i: any) => ({
+        id: i.id,
+        actorId: i.actorId,
+        actorName: i.actorName,
+        action: i.action,
+        module: i.module,
+        entityType: i.entityType,
+        entityId: i.entityId,
+        description: i.description,
+        ipAddress: i.ipAddress,
+        userAgent: i.userAgent,
+        metadata: i.metadata,
+        timestamp: i.createdAt,
+      }));
+      setData(items);
+    } catch {
+      setData([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const filtered = useMemo(
-    () =>
-      mockAuditLogs.filter((l) => {
-        if (moduleFilter !== "all" && l.module !== moduleFilter) return false;
-        if (actionFilter !== "all" && l.action !== actionFilter) return false;
-        if (userFilter !== "all" && l.userName !== userFilter) return false;
-        if (range !== "all") {
-          const ageMs = Date.now() - new Date(l.timestamp).getTime();
-          const maxAgeMs =
-            range === "today"
-              ? 24 * 60 * 60 * 1000
-              : range === "7d"
-                ? 7 * 24 * 60 * 60 * 1000
-                : 30 * 24 * 60 * 60 * 1000;
-          if (ageMs > maxAgeMs) return false;
-        }
-        return true;
-      }),
-    [moduleFilter, actionFilter, userFilter, range]
-  );
+  useEffect(() => { load(); }, []);
 
   const columns: DataTableColumn<AuditLog>[] = [
-    {
-      id: "user",
-      header: "User",
-      cell: (l) => (
-        <div>
-          <div className="text-sm font-medium">{l.userName}</div>
-          <div className="text-xs text-muted-foreground">{l.userId}</div>
-        </div>
-      ),
-      sortable: true,
-      sortKey: "userName",
-    },
-    {
-      id: "action",
-      header: "Action",
-      cell: (l) => (
-        <StatusBadge
-          variant={getActionVariant(l.action)}
-          label={l.action}
-        />
-      ),
-      sortable: true,
-      sortKey: "action",
-    },
-    {
-      id: "module",
-      header: "Module",
-      cell: (l) => (
-        <span className="text-sm">{l.module}</span>
-      ),
-      className: "hidden md:table-cell",
-    },
-    {
-      id: "description",
-      header: "Description",
-      cell: (l) => (
-        <span
-          className="line-clamp-1 block max-w-[420px] text-sm text-foreground"
-          title={l.description}
-        >
-          {l.description}
-          <span className="sr-only">. {l.description}</span>
-        </span>
-      ),
-    },
-    {
-      id: "ip",
-      header: "IP Address",
-      cell: (l) => (
-        <span className="font-mono text-xs">{l.ipAddress}</span>
-      ),
-      className: "hidden lg:table-cell",
-    },
-    {
-      id: "timestamp",
-      header: "When",
-      cell: (l) => (
-        <div className="text-xs">
-          <div>{relativeTime(l.timestamp)}</div>
-          <div className="text-muted-foreground">
-            {formatDateTime(l.timestamp)}
-          </div>
-        </div>
-      ),
-      sortable: true,
-      sortKey: "timestamp",
-    },
+    { id: "user", header: "User", cell: (l) => <div><div className="text-sm font-medium">{l.actorName}</div><div className="text-xs text-muted-foreground">{l.actorId ?? "—"}</div></div>, sortable: true },
+    { id: "action", header: "Action", cell: (l) => <StatusBadge label={l.action} />, sortable: true },
+    { id: "module", header: "Module", cell: (l) => l.module, sortable: true },
+    { id: "description", header: "Description", cell: (l) => l.description, sortable: false },
+    { id: "ip", header: "IP", cell: (l) => l.ipAddress ?? "—", sortable: true },
+    { id: "timestamp", header: "Time", cell: (l) => new Date(l.timestamp).toLocaleString(), sortable: true },
   ];
+
+  if (loading) return <div className="text-sm text-muted-foreground">Loading…</div>;
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Audit Logs"
-        description="Track all administrative actions across the system."
-        breadcrumbs={[{ label: "Administration" }, { label: "Audit Logs" }]}
-      />
-
-      <DataTable<AuditLog>
-        data={filtered}
-        columns={columns}
-        searchPlaceholder="Search logs…"
-        searchKeys={["description", "userName", "ipAddress"]}
-        rowKey={(l) => l.id}
-        toolbar={
-          <>
-            <Select value={userFilter} onValueChange={setUserFilter}>
-              <SelectTrigger aria-label="Filter by user" className="h-9 w-full sm:w-[160px]">
-                <SelectValue placeholder="User" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All users</SelectItem>
-                {users.map((u) => (
-                  <SelectItem key={u} value={u}>
-                    {u}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={moduleFilter} onValueChange={setModuleFilter}>
-              <SelectTrigger aria-label="Filter by module" className="h-9 w-full sm:w-[150px]">
-                <SelectValue placeholder="Module" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All modules</SelectItem>
-                {modules.map((m) => (
-                  <SelectItem key={m} value={m}>
-                    {m}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={range} onValueChange={(v) => setRange(v as typeof range)}>
-              <SelectTrigger aria-label="Filter by date range" className="h-9 w-full sm:w-[140px]">
-                <SelectValue placeholder="Period" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All time</SelectItem>
-                <SelectItem value="today">Last 24 hours</SelectItem>
-                <SelectItem value="7d">Last 7 days</SelectItem>
-                <SelectItem value="30d">Last 30 days</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={actionFilter} onValueChange={setActionFilter}>
-              <SelectTrigger aria-label="Filter by action" className="h-9 w-full sm:w-[140px]">
-                <SelectValue placeholder="Action" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All actions</SelectItem>
-                {actions.map((a) => (
-                  <SelectItem key={a} value={a}>
-                    {a}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </>
-        }
-      />
+      <PageHeader title="Audit Logs" description="Actual user activities and configuration history." />
+      <DataTable data={data} columns={columns} rowKey={(r) => r.id} pageSize={20} />
     </div>
   );
 }

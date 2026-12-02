@@ -1,3 +1,5 @@
+const tokens = require("./src/theme/tokens.json");
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ["./App.tsx", "./src/**/*.{js,jsx,ts,tsx}"],
@@ -5,55 +7,56 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        border: "#E5E7EB",
-        input: "#E5E7EB",
+        border: tokens.colors.border,
+        input: tokens.colors.border,
         field: {
-          DEFAULT: "#9CA3AF",
-          hover: "#6B7280",
-          focus: "#4B5563",
+          DEFAULT: tokens.colors.border,
+          hover: tokens.colors.textSecondary,
+          focus: tokens.colors.primary,
         },
-        ring: "#0F172A",
-        background: "#FFFFFF",
-        foreground: "#0F172A",
+        ring: tokens.colors.primary,
+        background: tokens.colors.background,
+        foreground: tokens.colors.text,
         primary: {
-          DEFAULT: "#16A34A",
-          foreground: "#FFFFFF",
+          DEFAULT: tokens.colors.primary,
+          foreground: tokens.colors.white,
+          dark: tokens.colors.primaryDark,
+          light: tokens.colors.primaryLight,
         },
         secondary: {
-          DEFAULT: "#F1F5F9",
-          foreground: "#0F172A",
+          DEFAULT: tokens.colors.background,
+          foreground: tokens.colors.text,
         },
         destructive: {
-          DEFAULT: "#DC2626",
-          foreground: "#FFFFFF",
+          DEFAULT: tokens.colors.error,
+          foreground: tokens.colors.white,
         },
         muted: {
-          DEFAULT: "#F1F5F9",
-          foreground: "#64748B",
+          DEFAULT: tokens.colors.background,
+          foreground: tokens.colors.textSecondary,
         },
         accent: {
-          DEFAULT: "#F1F5F9",
-          foreground: "#0F172A",
+          DEFAULT: tokens.colors.primaryLight,
+          foreground: tokens.colors.primary,
         },
         card: {
-          DEFAULT: "#FFFFFF",
-          foreground: "#0F172A",
+          DEFAULT: tokens.colors.card,
+          foreground: tokens.colors.text,
         },
-        success: "#16A34A",
-        warning: "#D97706",
-        info: "#2563EB",
-        danger: "#DC2626",
+        success: tokens.colors.primary,
+        warning: tokens.colors.warning,
+        info: tokens.colors.info,
+        danger: tokens.colors.error,
       },
       fontFamily: {
-        sans: ["System"],
+        sans: ["Inter_400Regular"],
       },
       borderRadius: {
-        lg: 12,
-        md: 8,
-        sm: 6,
+        xl: tokens.radius.field,
+        "2xl": tokens.radius.card,
       },
       height: {
-        control: 50,
+        control: tokens.control.large,
       },
     },
   },

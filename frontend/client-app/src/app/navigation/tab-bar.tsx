@@ -1,6 +1,7 @@
 import React from "react";
 import { useWindowDimensions, View } from "react-native";
 import { cn } from "@/lib/utils";
+import { colors, fontFamily } from "@/theme";
 
 type IconComponent = React.ComponentType<{
   size: number;
@@ -18,50 +19,40 @@ export function TabIcon({ Icon, focused, color }: TabIconProps) {
   return (
     <View
       className={cn(
-        "h-8 w-16 items-center justify-center rounded-full",
-        focused && "bg-primary/10",
+        "h-8 w-14 items-center justify-center rounded-full",
+        focused && "bg-primary-light"
       )}
     >
-      <Icon
-        size={21}
-        color={color}
-        strokeWidth={focused ? 2.4 : 2}
-      />
+      <Icon size={21} color={color} strokeWidth={focused ? 2.4 : 2} />
     </View>
   );
 }
 
 export const tabScreenOptions = {
   headerShown: false,
-  tabBarActiveTintColor: "#16A34A",
-  tabBarInactiveTintColor: "#94A3B8",
+  tabBarActiveTintColor: colors.primary,
+  tabBarInactiveTintColor: colors.textSecondary,
   tabBarStyle: {
-    backgroundColor: "#FFFFFF",
-    borderTopWidth: 0,
+    backgroundColor: colors.card,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
     height: 72,
     paddingTop: 8,
     paddingBottom: 10,
-    shadowColor: "#0F172A",
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: -4 },
-    elevation: 16,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   tabBarLabelStyle: {
+    fontFamily: fontFamily.semibold,
     fontSize: 11,
     fontWeight: "600" as const,
     marginTop: 2,
   },
-  // Five tabs are tight on small phones; keep each label from being clipped.
   tabBarItemStyle: {
     paddingHorizontal: 2,
   },
 };
 
-/**
- * The five-tab layout only fits the full-sized labels on wider phones. Small
- * screens drop a couple of pixels so "Dashboard" and "Customers" stay legible.
- */
 export function useTabScreenOptions() {
   const { width } = useWindowDimensions();
 

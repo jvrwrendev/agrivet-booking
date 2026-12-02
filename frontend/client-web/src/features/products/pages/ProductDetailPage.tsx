@@ -82,7 +82,7 @@ export function ProductDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           Back to products
         </Button>
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
           <span>{error ?? "Could not load the product."}</span>
           <Button variant="outline" size="sm" onClick={() => void load()}>
             Retry

@@ -279,7 +279,6 @@ export async function createProduct(
     await tx.inventoryStock.create({
       data: {
         productId: created.id,
-        branchId,
         currentStock: input.stockQuantity,
         minimumStock: input.minimumStockLevel,
         status: stockStatus,
@@ -334,17 +333,8 @@ export async function updateProduct(
     let totalStock = current.stockQuantity;
 
     if (input.stockQuantity !== undefined && input.stockQuantity !== current.stockQuantity) {
-      const preferredBranch = input.branchId
-        ? await resolveBranchId(tx, input.branchId)
-        : (
-            await tx.inventoryStock.findFirst({
-              where: { productId: id, currentStock: { gt: 0 } },
-              orderBy: { currentStock: "desc" },
-              select: { branchId: true },
-            })
-          )?.branchId ?? (await resolveBranchId(tx));
-
-      const row = await ensureStockRow(tx, id, preferredBranch, newMinimum);
+      const row = await ensureStockRow(tx, id, newMinimum);
+      const auditBranchId = await resolveBranchId(tx, input.branchId);
       const delta = input.stockQuantity - current.stockQuantity;
 
       if (delta > 0) {
@@ -366,7 +356,7 @@ export async function updateProduct(
         });
         if (result.count === 0) {
           throw Errors.conflict(
-            "The current branch does not hold enough stock to apply this quantity. Use an inventory transfer or adjustment per branch.",
+            "Not enough stock is available to apply this quantity. Use a stock adjustment instead.",
           );
         }
         const updated = await tx.inventoryStock.findUniqueOrThrow({
@@ -385,7 +375,7 @@ export async function updateProduct(
       await tx.inventoryTransaction.create({
         data: {
           productId: id,
-          branchId: preferredBranch,
+          branchId: auditBranchId,
           type: "ADJUSTMENT",
           quantity: delta,
           previousStock: current.stockQuantity,

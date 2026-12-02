@@ -74,14 +74,14 @@ export function FormDialog({
     >
       <DialogContent
         className={cn(
-          "flex max-h-[92dvh] w-full flex-col gap-0 p-0 sm:max-w-2xl",
+          "flex max-h-[92dvh] w-[calc(100%-2rem)] flex-col gap-0 p-0 sm:max-w-2xl",
           className
         )}
       >
         <DialogHeader className="shrink-0 space-y-1 border-b px-6 py-4 pr-12">
           <DialogTitle className="flex items-center gap-2.5">
             {icon && (
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary-dark">
                 {icon}
               </span>
             )}

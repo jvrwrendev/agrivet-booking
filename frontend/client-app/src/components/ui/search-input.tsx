@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { TextInput, View } from "react-native";
 import { Search } from "lucide-react-native";
 import { cn } from "@/lib/utils";
+import { colors, fontFamily } from "@/theme";
 
 interface SearchInputProps {
   value: string;
@@ -21,20 +22,22 @@ export function SearchInput({
   return (
     <View
       className={cn(
-        "flex-row items-center h-11 rounded-md border bg-background px-3",
+        "h-12 flex-row items-center rounded-xl border bg-card px-3.5",
         focused
           ? "border-field-focus"
           : "border-field hover:border-field-hover",
-        className,
+        className
       )}
     >
-      <Search color="#64748B" size={16} />
+      <Search color={colors.textSecondary} size={18} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor="#94A3B8"
-        className="flex-1 ml-2 text-sm text-foreground"
+        placeholderTextColor={colors.textSecondary}
+        selectionColor={colors.primary}
+        className="ml-2.5 flex-1 text-sm text-foreground"
+        style={{ fontFamily: fontFamily.regular, paddingVertical: 0 }}
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"

@@ -19,7 +19,7 @@ const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLAttribut
   ({ className, ...props }, ref) => (
     <thead
       ref={ref}
-      className={cn("[&_tr]:border-b bg-muted/30", className)}
+      className={cn("[&_tr]:border-b bg-primary-light/60", className)}
       {...props}
     />
   )
@@ -56,7 +56,7 @@ const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTML
     <tr
       ref={ref}
       className={cn(
-        "border-b transition-colors hover:bg-muted/40 data-[state=selected]:bg-muted",
+        "border-b transition-colors hover:bg-primary-light/60 data-[state=selected]:bg-primary-light",
         className
       )}
       {...props}
@@ -70,7 +70,7 @@ const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<
     <th
       ref={ref}
       className={cn(
-        "h-10 px-3 text-left align-middle font-medium text-muted-foreground text-xs uppercase tracking-wide [&:has([role=checkbox])]:pr-0",
+        "h-10 px-3 text-left align-middle font-medium text-primary-dark text-xs uppercase tracking-wide [&:has([role=checkbox])]:pr-0",
         className
       )}
       {...props}

@@ -31,9 +31,6 @@ const BRANCH_SELECT = {
       address: true,
     },
   },
-  inventory: {
-    select: { currentStock: true },
-  },
 } satisfies Prisma.BranchSelect;
 
 type BranchRecord = Prisma.BranchGetPayload<{ select: typeof BRANCH_SELECT }>;
@@ -63,11 +60,6 @@ export interface ListBranchesResult {
 }
 
 function toBranchView(branch: BranchRecord): BranchView {
-  const totalStock = branch.inventory.reduce(
-    (total, row) => total + row.currentStock,
-    0,
-  );
-
   return {
     id: branch.id,
     name: branch.name,
@@ -78,8 +70,8 @@ function toBranchView(branch: BranchRecord): BranchView {
       branch.contactNumber ?? branch.account?.contactNumber ?? "",
     address: branch.address ?? branch.account?.address ?? "",
     addressParts: branch.addressParts as AddressPartsDto | null,
-    totalProducts: branch.inventory.length,
-    totalStock,
+    totalProducts: 0,
+    totalStock: 0,
     status: branch.status === "ACTIVE" ? "active" : "inactive",
     createdAt: branch.createdAt,
     updatedAt: branch.updatedAt,

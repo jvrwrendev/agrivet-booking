@@ -1,7 +1,15 @@
+import { colors } from "@/theme";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Plus, CalendarCheck, Clock, Users, ClipboardList } from "lucide-react-native";
+import { StatusBar } from "expo-status-bar";
+import {
+  Plus,
+  CalendarCheck,
+  Clock,
+  Users,
+  ClipboardList,
+} from "lucide-react-native";
 import { useNavigation, type NavigationProp } from "@react-navigation/native";
 import { useAuth } from "@/hooks/use-auth";
 import { listBookingsForAgent } from "@/services/booking.service";
@@ -74,19 +82,19 @@ export function AgentDashboardScreen() {
       [...bookings]
         .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
         .slice(0, 5),
-    [bookings],
+    [bookings]
   );
 
   const todaysBookings = useMemo(() => {
     const today = new Date().toDateString();
     return bookings.filter(
-      (b) => new Date(b.bookingDate || b.createdAt).toDateString() === today,
+      (b) => new Date(b.bookingDate || b.createdAt).toDateString() === today
     ).length;
   }, [bookings]);
 
   const pendingBookings = useMemo(
     () => bookings.filter((b) => b.status === "pending").length,
-    [bookings],
+    [bookings]
   );
 
   const statCards = [
@@ -94,25 +102,25 @@ export function AgentDashboardScreen() {
       label: "Today's Bookings",
       value: todaysBookings,
       tone: "primary" as const,
-      icon: <CalendarCheck size={16} color="#16A34A" />,
+      icon: <CalendarCheck size={16} color={colors.primary} />,
     },
     {
       label: "Pending",
       value: pendingBookings,
       tone: "warning" as const,
-      icon: <Clock size={16} color="#D97706" />,
+      icon: <Clock size={16} color={colors.warning} />,
     },
     {
       label: "Customers",
       value: customerCount,
       tone: "info" as const,
-      icon: <Users size={16} color="#2563EB" />,
+      icon: <Users size={16} color={colors.info} />,
     },
     {
       label: "Total Bookings",
       value: bookings.length,
       tone: "default" as const,
-      icon: <ClipboardList size={16} color="#0F172A" />,
+      icon: <ClipboardList size={16} color={colors.text} />,
     },
   ];
 
@@ -166,7 +174,7 @@ export function AgentDashboardScreen() {
       return b.items.some(
         (i) =>
           i.productName.toLowerCase().includes(q) ||
-          i.sku.toLowerCase().includes(q),
+          i.sku.toLowerCase().includes(q)
       );
     });
   }, [bookings, query]);
@@ -181,12 +189,14 @@ export function AgentDashboardScreen() {
         navigation.navigate("Bookings");
       }
     },
-    [navigation],
+    [navigation]
   );
 
   return (
-    <SafeAreaView edges={["top"]} className="flex-1 bg-background">
+    <SafeAreaView edges={["top"]} className="flex-1 bg-primary-dark">
+      <StatusBar style="light" />
       <FlatList
+        className="bg-background"
         data={displayedBookings}
         keyExtractor={(b) => b.id}
         contentContainerStyle={{ padding: 16, paddingBottom: 24 }}
@@ -194,7 +204,7 @@ export function AgentDashboardScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#16A34A"
+            tintColor={colors.primary}
           />
         }
         ListHeaderComponent={
@@ -202,13 +212,17 @@ export function AgentDashboardScreen() {
             <ModuleHeader
               eyebrow="Welcome back"
               title={user?.fullName ?? "Agent"}
+              subtitle="Manage your customers and bookings."
+              avatarName={user?.fullName ?? "Agent"}
+              tone="dark"
               action={
                 <NotificationBell
                   items={notifications}
                   onPressItem={onPressNotification}
+                  tone="dark"
                 />
               }
-              className="mb-2"
+              className="mb-5"
             />
             <View className="mb-5">
               <LocationTrackingIndicator />
@@ -239,7 +253,7 @@ export function AgentDashboardScreen() {
               <Button
                 label="New Booking"
                 size="md"
-                leftIcon={<Plus size={16} color="#FFFFFF" />}
+                leftIcon={<Plus size={16} color={colors.white} />}
                 onPress={() => navigation.navigate("BookingCreate")}
               />
             </View>

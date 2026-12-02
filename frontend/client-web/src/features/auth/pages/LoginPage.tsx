@@ -1,13 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import {
-  Boxes,
-  ClipboardList,
-  Lock,
-  Mail,
-  MapPinned,
-  Users,
-} from "lucide-react";
+import { Lock, Mail } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -37,13 +30,6 @@ interface FieldErrors {
  * remembers the email address for the next visit — never the password.
  */
 const REMEMBERED_EMAIL_KEY = "agrivet-remembered-email";
-
-const CAPABILITIES = [
-  { icon: ClipboardList, label: "Bookings", detail: "Branch and agent orders" },
-  { icon: Boxes, label: "Inventory", detail: "Stock levels and alerts" },
-  { icon: Users, label: "Customers", detail: "Accounts and purchase history" },
-  { icon: MapPinned, label: "Live tracking", detail: "Field agent locations" },
-];
 
 function readRememberedEmail(): string | null {
   try {
@@ -136,60 +122,8 @@ export function LoginPage() {
   };
 
   return (
-    <div className="grid h-dvh w-screen overflow-hidden xl:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
-      {/* Brand panel */}
-      <aside className="relative hidden h-full w-full overflow-hidden bg-primary text-primary-foreground xl:flex xl:flex-col xl:justify-between xl:p-14 2xl:p-16">
-        <div className="flex items-center gap-2.5">
-          <BrandLogo className="h-9 w-9" />
-          <span className="text-sm font-semibold tracking-tight">
-            {BUSINESS_NAME}
-          </span>
-        </div>
-
-        <div className="max-w-lg space-y-8">
-          <div className="space-y-4">
-            <p className="text-xs font-medium uppercase tracking-[0.16em] text-primary-foreground/60">
-              Booking &amp; Inventory
-            </p>
-            <h1 className="text-balance text-3xl font-semibold leading-[1.15] tracking-tight 2xl:text-4xl">
-              Run your agrivet supply operation from one place.
-            </h1>
-            <p className="max-w-md text-sm leading-relaxed text-primary-foreground/70">
-              Bookings, stock, branches and agents — in a single, dependable
-              workspace built for fast-moving agrivet businesses.
-            </p>
-          </div>
-
-          <ul className="grid max-w-md grid-cols-2 gap-x-8">
-            {CAPABILITIES.map(({ icon: Icon, label, detail }) => (
-              <li
-                key={label}
-                className="flex items-start gap-2.5 border-t border-primary-foreground/15 py-3"
-              >
-                <Icon
-                  className="mt-0.5 h-4 w-4 shrink-0 text-primary-foreground/55"
-                  aria-hidden
-                />
-                <div className="min-w-0">
-                  <p className="text-sm font-medium leading-tight">{label}</p>
-                  <p className="mt-0.5 text-xs leading-snug text-primary-foreground/55">
-                    {detail}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 border-t border-primary-foreground/15 pt-6 text-xs text-primary-foreground/55">
-          <span>{BUSINESS_NAME}</span>
-          <span>Booking &amp; Inventory Platform</span>
-        </div>
-      </aside>
-
-      {/* Form panel */}
-      <div className="flex h-full w-full items-center justify-center overflow-y-auto bg-muted/40 px-4 py-10 md:px-6 xl:px-5">
-        <div className="w-full max-w-md rounded-lg border bg-card p-6 shadow-panel xl:p-7">
+    <div className="flex h-dvh w-screen items-center justify-center overflow-y-auto bg-background px-4 py-10 md:px-6">
+      <div className="w-full max-w-md rounded-lg border bg-card p-6 shadow-panel md:p-7">
           <div className="mb-8 flex items-center gap-2.5">
             <BrandLogo className="h-9 w-9" />
             <div className="min-w-0 leading-tight">
@@ -355,7 +289,6 @@ export function LoginPage() {
             </p>
           </div>
         </div>
-      </div>
     </div>
   );
 }

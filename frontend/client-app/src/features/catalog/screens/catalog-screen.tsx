@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React, {
   useCallback,
   useEffect,
@@ -76,7 +77,10 @@ function ProductGridSkeleton({ cardWidth }: { cardWidth: number }) {
       {Array.from({ length: 4 }).map((_, index) => (
         <View key={index} style={{ width: cardWidth }}>
           <Card padded={false} className="overflow-hidden border-border">
-            <Skeleton className="w-full rounded-none" style={{ aspectRatio: 1 }} />
+            <Skeleton
+              className="w-full rounded-none"
+              style={{ aspectRatio: 1 }}
+            />
             <View className="gap-2 p-3">
               <Skeleton className="h-3 w-16 rounded-sm" />
               <Skeleton className="h-4 w-full rounded-sm" />
@@ -210,7 +214,7 @@ export function CatalogScreen() {
         }
       }
     },
-    [categoryId, debouncedQuery, page],
+    [categoryId, debouncedQuery, page]
   );
 
   // Reload from the first page whenever filters change.
@@ -242,7 +246,7 @@ export function CatalogScreen() {
 
   const categoryNames = useMemo(
     () => categories.map((category) => category.name),
-    [categories],
+    [categories]
   );
 
   const selectedCategoryName =
@@ -280,7 +284,7 @@ export function CatalogScreen() {
     return (
       <Card
         padded={false}
-        className="overflow-hidden rounded-md border border-border bg-card"
+        className="overflow-hidden rounded-2xl border border-border bg-card"
       >
         <Pressable
           onPress={() =>
@@ -299,12 +303,9 @@ export function CatalogScreen() {
               style={{ aspectRatio: 1 }}
               iconSize={28}
             />
-            <View className="absolute right-2 top-2">
-              <FavoriteButton productId={product.id} />
-            </View>
             {outOfStock ? (
-              <View className="absolute inset-0 items-center justify-center bg-white/55">
-                <View className="rounded-sm border border-border bg-background px-2.5 py-1">
+              <View className="absolute inset-0 items-center justify-center bg-card/55">
+                <View className="rounded-full border border-border bg-card px-2.5 py-1">
                   <Text className="text-[11px] font-semibold text-foreground">
                     Out of stock
                   </Text>
@@ -340,7 +341,7 @@ export function CatalogScreen() {
                   per {product.unit || "unit"}
                 </Text>
               </View>
-              <ChevronRight size={16} color="#9CA3AF" />
+              <ChevronRight size={16} color={colors.textSecondary} />
             </View>
 
             <View className="mt-2.5 border-t border-border pt-2.5">
@@ -362,6 +363,9 @@ export function CatalogScreen() {
             </View>
           </View>
         </Pressable>
+        <View className="absolute right-2 top-2">
+          <FavoriteButton productId={product.id} />
+        </View>
       </Card>
     );
   };
@@ -375,8 +379,8 @@ export function CatalogScreen() {
     >
       <Card>
         <View className="flex-row items-center gap-3">
-          <View className="h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
-            <Package size={20} color="#16A34A" />
+          <View className="h-11 w-11 items-center justify-center rounded-full bg-primary-light">
+            <Package size={20} color={colors.primary} />
           </View>
           <View className="flex-1 pr-1">
             <Text weight="semibold" numberOfLines={1}>
@@ -397,7 +401,7 @@ export function CatalogScreen() {
               {category.productCount === 1 ? "product" : "products"}
             </Text>
           </View>
-          <ChevronRight size={18} color="#94A3B8" />
+          <ChevronRight size={18} color={colors.textSecondary} />
         </View>
       </Card>
     </Pressable>
@@ -410,7 +414,7 @@ export function CatalogScreen() {
         title="Catalog"
         subtitle="Browse products by category and view details."
         action={
-          <View className="rounded-md border border-border bg-secondary px-3 py-1.5">
+          <View className="rounded-full border border-border bg-card px-3 py-1.5">
             <Text className="text-[12px] font-semibold text-foreground">
               {mode === "products"
                 ? `${total} ${total === 1 ? "Product" : "Products"}`
@@ -423,28 +427,28 @@ export function CatalogScreen() {
         className="mb-4"
       />
 
-      <View className="flex-row rounded-md border border-border bg-secondary p-1">
+      <View className="flex-row rounded-full border border-border bg-card p-1">
         <Pressable
           onPress={() => setMode("products")}
           accessibilityRole="tab"
           accessibilityState={{ selected: mode === "products" }}
           accessibilityLabel="Products"
           className={cn(
-            "h-10 flex-1 flex-row items-center justify-center gap-2 rounded-sm border",
+            "h-11 flex-1 flex-row items-center justify-center gap-2 rounded-full border",
             mode === "products"
-              ? "border-border bg-background"
+              ? "border-primary/20 bg-primary-light"
               : "border-transparent bg-transparent"
           )}
         >
           <LayoutGrid
             size={16}
-            color={mode === "products" ? "#16A34A" : "#64748B"}
+            color={mode === "products" ? colors.primary : colors.textSecondary}
             strokeWidth={1.8}
           />
           <Text
             className={cn(
               "text-[13px] font-semibold",
-              mode === "products" ? "text-foreground" : "text-muted-foreground"
+              mode === "products" ? "text-primary" : "text-muted-foreground"
             )}
           >
             Products
@@ -456,21 +460,23 @@ export function CatalogScreen() {
           accessibilityState={{ selected: mode === "categories" }}
           accessibilityLabel="Categories"
           className={cn(
-            "h-10 flex-1 flex-row items-center justify-center gap-2 rounded-sm border",
+            "h-11 flex-1 flex-row items-center justify-center gap-2 rounded-full border",
             mode === "categories"
-              ? "border-border bg-background"
+              ? "border-primary/20 bg-primary-light"
               : "border-transparent bg-transparent"
           )}
         >
           <Shapes
             size={16}
-            color={mode === "categories" ? "#16A34A" : "#64748B"}
+            color={
+              mode === "categories" ? colors.primary : colors.textSecondary
+            }
             strokeWidth={1.8}
           />
           <Text
             className={cn(
               "text-[13px] font-semibold",
-              mode === "categories" ? "text-foreground" : "text-muted-foreground"
+              mode === "categories" ? "text-primary" : "text-muted-foreground"
             )}
           >
             Categories
@@ -491,7 +497,13 @@ export function CatalogScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="search"
-              leftIcon={<Search size={18} color="#6B7280" strokeWidth={1.8} />}
+              leftIcon={
+                <Search
+                  size={18}
+                  color={colors.textSecondary}
+                  strokeWidth={1.8}
+                />
+              }
             />
             <CategoryFilterButton
               categories={categoryNames}
@@ -541,7 +553,7 @@ export function CatalogScreen() {
         />
       ) : (
         <EmptyState
-          icon={<Shapes size={24} color="#64748B" />}
+          icon={<Shapes size={24} color={colors.textSecondary} />}
           title="No categories yet"
           description="Categories will appear here once products are organised."
         />
@@ -557,7 +569,7 @@ export function CatalogScreen() {
 
     return (
       <EmptyState
-        icon={<Package size={24} color="#64748B" />}
+        icon={<Package size={24} color={colors.textSecondary} />}
         title="No products found"
         description={
           hasFilters
@@ -579,9 +591,7 @@ export function CatalogScreen() {
           item.kind === "product" ? item.product.id : item.category.id
         }
         numColumns={mode === "products" ? 2 : 1}
-        columnWrapperStyle={
-          mode === "products" ? { gap: GRID_GAP } : undefined
-        }
+        columnWrapperStyle={mode === "products" ? { gap: GRID_GAP } : undefined}
         contentContainerStyle={{
           padding: SCREEN_PADDING,
           paddingBottom: 28,
@@ -592,7 +602,7 @@ export function CatalogScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#16A34A"
+            tintColor={colors.primary}
           />
         }
         ListHeaderComponent={header}
@@ -601,7 +611,7 @@ export function CatalogScreen() {
           mode === "products" && products.length > 0 ? (
             <View className="items-center py-4">
               {loadingMore ? (
-                <ActivityIndicator color="#16A34A" />
+                <ActivityIndicator color={colors.primary} />
               ) : page >= totalPages ? (
                 <Text className="text-[12px] text-muted-foreground">
                   Showing all {total} {total === 1 ? "product" : "products"}
@@ -614,7 +624,9 @@ export function CatalogScreen() {
         onEndReachedThreshold={0.4}
         renderItem={({ item }) =>
           item.kind === "product" ? (
-            <View style={{ width: cardWidth }}>{renderProduct(item.product)}</View>
+            <View style={{ width: cardWidth }}>
+              {renderProduct(item.product)}
+            </View>
           ) : (
             renderCategory(item.category)
           )

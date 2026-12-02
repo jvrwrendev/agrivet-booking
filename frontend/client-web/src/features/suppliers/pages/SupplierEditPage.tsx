@@ -76,7 +76,7 @@ export function SupplierEditPage() {
         <Button variant="ghost" size="sm" onClick={() => navigate("/suppliers")}>
           Back to suppliers
         </Button>
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
           <span>{loadError ?? "Could not load the supplier."}</span>
           <Button variant="outline" size="sm" onClick={() => void load()}>
             Retry
@@ -145,7 +145,7 @@ export function SupplierEditPage() {
       }
     >
       {error && (
-        <div className="mb-6 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <div className="mb-6 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </div>
       )}

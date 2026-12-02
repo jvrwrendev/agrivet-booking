@@ -7,6 +7,7 @@ import {
   type TextStyle,
 } from "react-native";
 import { cn } from "@/lib/utils";
+import { colors, fontFamily } from "@/theme";
 import { Text } from "./text";
 
 interface InputProps extends TextInputProps {
@@ -23,8 +24,8 @@ interface InputProps extends TextInputProps {
 }
 
 const sizeClass: Record<NonNullable<InputProps["size"]>, string> = {
-  sm: "h-9",
-  md: "h-11",
+  sm: "h-10",
+  md: "h-12",
   control: "h-control",
 };
 
@@ -54,8 +55,8 @@ export function Input({
   return (
     <View className={cn("w-full", containerClassName)}>
       {label && (
-        <View className="flex-row items-center justify-between mb-1.5">
-          <Text variant="label" tone="muted">
+        <View className="mb-2 flex-row items-center justify-between">
+          <Text variant="label" weight="medium">
             {label}
           </Text>
           {labelAction}
@@ -63,17 +64,17 @@ export function Input({
       )}
       <View
         className={cn(
-          "flex-row items-center rounded-md border bg-background px-3",
+          "flex-row items-center rounded-xl border bg-card px-3.5",
           error
             ? "border-danger"
             : focused
               ? "border-field-focus"
               : "border-field hover:border-field-hover",
-          multiline ? "py-2" : sizeClass[size],
-          rest.editable === false && "opacity-60"
+          multiline ? "min-h-24 py-2" : sizeClass[size],
+          rest.editable === false && "bg-secondary opacity-70"
         )}
       >
-        {leftIcon && <View className="mr-2">{leftIcon}</View>}
+        {leftIcon && <View className="mr-2.5">{leftIcon}</View>}
         <TextInput
           {...rest}
           ref={inputRef}
@@ -87,26 +88,28 @@ export function Input({
             rest.onBlur?.(event);
           }}
           accessibilityState={{ disabled: rest.editable === false }}
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor={colors.textSecondary}
+          selectionColor={colors.primary}
           style={[
             {
               flex: 1,
+              fontFamily: fontFamily.regular,
               fontSize: sizeFontSize[size],
-              color: "#0F172A",
+              color: colors.text,
               paddingVertical: multiline ? 4 : 0,
             },
             style as TextStyle,
           ]}
           className={cn(inputClassName)}
         />
-        {rightIcon && <View className="ml-2">{rightIcon}</View>}
+        {rightIcon && <View className="ml-2.5">{rightIcon}</View>}
       </View>
       {error ? (
-        <Text variant="small" tone="danger" className="mt-1">
+        <Text variant="small" tone="danger" className="mt-1.5">
           {error}
         </Text>
       ) : hint ? (
-        <Text variant="small" tone="muted" className="mt-1">
+        <Text variant="small" tone="muted" className="mt-1.5">
           {hint}
         </Text>
       ) : null}

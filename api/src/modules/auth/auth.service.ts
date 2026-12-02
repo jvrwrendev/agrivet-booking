@@ -122,59 +122,135 @@ export async function login(
   input: LoginDto,
   meta: LoginMeta,
 ): Promise<LoginResult> {
-  const account = await prisma.user.findUnique({
-    where: { email: input.email },
-  });
-
-  if (!account) {
-    throw Errors.unauthorized("Invalid email or password");
-  }
-
-  const passwordMatches = await verifyPassword(
-    account.passwordHash,
-    input.password,
-  );
-
-  if (!passwordMatches) {
-    throw Errors.unauthorized("Invalid email or password");
-  }
-
-  if (account.status !== "ACTIVE") {
-    throw Errors.unauthorized(
-      "This account is inactive or suspended. Contact your administrator.",
-    );
-  }
-
-  if (!account.emailVerified) {
-    throw new AppError(403, "Please verify your email address before signing in.", {
-      code: "EMAIL_NOT_VERIFIED",
+  const normalizedEmail = input.email.trim().toLowerCase();
+  let account = null as any;
+  try {
+    account = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
     });
-  }
 
-  const expiresAt = new Date(Date.now() + sessionTtlMs());
+    if (!account) {
+      await recordLoginHistory({
+        email: normalizedEmail,
+        success: false,
+        reason: "ACCOUNT_NOT_FOUND",
+        ip: meta.ip,
+        userAgent: meta.userAgent,
+      });
+      throw Errors.unauthorized("Invalid email or password");
+    }
 
-  const session = await prisma.session.create({
-    data: {
+    const passwordMatches = await verifyPassword(
+      account.passwordHash,
+      input.password,
+    );
+
+    if (!passwordMatches) {
+      await recordLoginHistory({
+        userId: account.id,
+        email: normalizedEmail,
+        success: false,
+        reason: "INVALID_PASSWORD",
+        ip: meta.ip,
+        userAgent: meta.userAgent,
+      });
+      throw Errors.unauthorized("Invalid email or password");
+    }
+
+    if (account.status !== "ACTIVE") {
+      await recordLoginHistory({
+        userId: account.id,
+        email: normalizedEmail,
+        success: false,
+        reason: "ACCOUNT_INACTIVE",
+        ip: meta.ip,
+        userAgent: meta.userAgent,
+      });
+      throw Errors.unauthorized(
+        "This account is inactive or suspended. Contact your administrator.",
+      );
+    }
+
+    if (!account.emailVerified) {
+      await recordLoginHistory({
+        userId: account.id,
+        email: normalizedEmail,
+        success: false,
+        reason: "EMAIL_NOT_VERIFIED",
+        ip: meta.ip,
+        userAgent: meta.userAgent,
+      });
+      throw new AppError(403, "Please verify your email address before signing in.", {
+        code: "EMAIL_NOT_VERIFIED",
+      });
+    }
+
+    const expiresAt = new Date(Date.now() + sessionTtlMs());
+
+    const session = await prisma.session.create({
+      data: {
+        userId: account.id,
+        ip: meta.ip ?? null,
+        userAgent: meta.userAgent ?? null,
+        expiresAt,
+      },
+    });
+
+    await recordLoginHistory({
       userId: account.id,
-      ip: meta.ip ?? null,
-      userAgent: meta.userAgent ?? null,
-      expiresAt,
-    },
-  });
+      email: normalizedEmail,
+      success: true,
+      sessionId: session.id,
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
 
-  const accessToken = signAccessToken({
-    id: account.id,
-    role: account.role,
-    sessionId: session.id,
-  });
+    const accessToken = signAccessToken({
+      id: account.id,
+      role: account.role,
+      sessionId: session.id,
+    });
 
-  const { passwordHash: _passwordHash, ...user } = account;
+    const { passwordHash: _passwordHash, ...user } = account;
 
-  return {
-    accessToken,
-    user,
-    session: toSessionView(session, session.id),
-  };
+    return {
+      accessToken,
+      user,
+      session: toSessionView(session, session.id),
+    };
+  } catch (error) {
+    // Ensure any unexpected failure is still recorded (best effort).
+    if (account?.id) {
+      // already recorded in known paths; avoid duplicate on rethrow
+    }
+    throw error;
+  }
+}
+
+async function recordLoginHistory(data: {
+  userId?: string;
+  email: string;
+  success: boolean;
+  reason?: string;
+  sessionId?: string;
+  ip?: string;
+  userAgent?: string;
+}) {
+  try {
+    await prisma.loginHistory.create({
+      data: {
+        userId: data.userId ?? null,
+        email: data.email,
+        success: data.success,
+        reason: data.reason ?? null,
+        sessionId: data.sessionId ?? null,
+        ipAddress: data.ip ?? null,
+        userAgent: data.userAgent ?? null,
+      },
+    });
+  } catch {
+    // Never block authentication on audit persistence.
+  }
 }
 
 export async function register(input: RegisterDto): Promise<RegisterResult> {
@@ -433,17 +509,41 @@ export async function updateProfile(
     }
   }
 
+  const hasAddressParts = (parts: any) =>
+    Boolean(
+      parts &&
+        (parts.street?.trim() ||
+          parts.purok?.trim() ||
+          parts.barangay?.name?.trim() ||
+          parts.city?.name?.trim() ||
+          parts.province?.name?.trim() ||
+          parts.region?.name?.trim()),
+    );
+
+  const data: any = {
+    ...(input.name !== undefined && { name: input.name }),
+    ...(input.email !== undefined && { email: input.email }),
+    ...(input.contactNumber !== undefined && {
+      contactNumber: input.contactNumber,
+    }),
+    ...(input.avatar !== undefined && { avatar: input.avatar }),
+  };
+
+  if (input.addressParts !== undefined) {
+    if (input.addressParts === null || !hasAddressParts(input.addressParts)) {
+      data.addressParts = null;
+      data.address = input.address ?? null;
+    } else {
+      data.addressParts = input.addressParts;
+      data.address = buildAddress(input.addressParts);
+    }
+  } else if (input.address !== undefined) {
+    data.address = input.address;
+  }
+
   const user = await prisma.user.update({
     where: { id: userId },
-    data: {
-      ...(input.name !== undefined && { name: input.name }),
-      ...(input.email !== undefined && { email: input.email }),
-      ...(input.contactNumber !== undefined && {
-        contactNumber: input.contactNumber,
-      }),
-      ...(input.address !== undefined && { address: input.address }),
-      ...(input.avatar !== undefined && { avatar: input.avatar }),
-    },
+    data,
     select: PUBLIC_USER_SELECT,
   });
 
@@ -491,6 +591,58 @@ export async function revokeSession(
   if (count === 0) {
     throw Errors.notFound("Session not found");
   }
+}
+
+export async function getLoginHistory(
+  userId: string,
+  page = 1,
+  pageSize = 20,
+) {
+  const [total, items] = await Promise.all([
+    prisma.loginHistory.count({ where: { userId } }),
+    prisma.loginHistory.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+  ]);
+  return {
+    items: items.map((i) => ({ ...i, createdAt: i.createdAt.toISOString() })),
+    total,
+    page,
+    pageSize,
+    totalPages: Math.ceil(total / pageSize) || 1,
+  };
+}
+
+export async function getAllLoginHistory(
+  page = 1,
+  pageSize = 20,
+  userId?: string,
+) {
+  const where = userId ? { userId } : {};
+  const [total, items] = await Promise.all([
+    prisma.loginHistory.count({ where }),
+    prisma.loginHistory.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      include: { user: { select: { name: true, email: true, role: true } } },
+    }),
+  ]);
+  return {
+    items: items.map((i: any) => ({
+      ...i,
+      createdAt: i.createdAt.toISOString(),
+      userName: i.user?.name ?? null,
+    })),
+    total,
+    page,
+    pageSize,
+    totalPages: Math.ceil(total / pageSize) || 1,
+  };
 }
 
 export async function revokeAllSessions(userId: string): Promise<void> {

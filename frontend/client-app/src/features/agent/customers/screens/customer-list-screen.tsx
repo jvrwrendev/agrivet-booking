@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React, { useCallback, useState } from "react";
 import { FlatList, Pressable, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -46,7 +47,7 @@ export function CustomerListScreen() {
   useFocusEffect(
     useCallback(() => {
       void load();
-    }, [load]),
+    }, [load])
   );
 
   const onRefresh = useCallback(() => {
@@ -73,7 +74,7 @@ export function CustomerListScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#16A34A"
+            tintColor={colors.primary}
           />
         }
         ListHeaderComponent={
@@ -89,7 +90,7 @@ export function CustomerListScreen() {
                   accessibilityLabel="Add customer"
                   className="h-10 w-10 items-center justify-center rounded-full bg-primary active:opacity-80"
                 >
-                  <Plus size={20} color="#FFFFFF" />
+                  <Plus size={20} color={colors.white} />
                 </Pressable>
               }
             />
@@ -102,7 +103,7 @@ export function CustomerListScreen() {
                 placeholder="Search by name or contact number"
                 autoCapitalize="none"
                 autoCorrect={false}
-                leftIcon={<Search size={18} color="#64748B" />}
+                leftIcon={<Search size={18} color={colors.textSecondary} />}
               />
             </View>
           </View>
@@ -122,9 +123,7 @@ export function CustomerListScreen() {
               }
               actionLabel={query ? undefined : "Add Customer"}
               onAction={
-                query
-                  ? undefined
-                  : () => navigation.navigate("CustomerAdd")
+                query ? undefined : () => navigation.navigate("CustomerAdd")
               }
             />
           )
@@ -138,8 +137,8 @@ export function CustomerListScreen() {
           >
             <Card className="mb-2">
               <View className="flex-row items-center gap-3">
-                <View className="h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                  <UserRound size={18} color="#16A34A" />
+                <View className="h-10 w-10 items-center justify-center rounded-full bg-primary-light">
+                  <UserRound size={18} color={colors.primary} />
                 </View>
                 <View className="flex-1">
                   <Text weight="semibold">{item.fullName}</Text>

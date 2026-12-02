@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   AlertTriangle,
   ArrowDownCircle,
@@ -59,7 +59,7 @@ import { formatCurrency, formatDateTime, formatNumber } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 import { ApiError } from "@/lib/api-client";
 
-type StockAction = "stock_in" | "stock_out" | "adjustment" | "transfer";
+type StockAction = "stock_in" | "stock_out" | "adjustment";
 
 export function InventoryPage() {
   const { can } = usePermissions();
@@ -84,7 +84,6 @@ export function InventoryPage() {
     transactionFilters,
     setSearch,
     setCategoryFilter,
-    setBranchFilter,
     setStatusFilter,
     setPage,
     setPageSize,
@@ -98,7 +97,6 @@ export function InventoryPage() {
     stockIn,
     stockOut,
     adjustStock,
-    transferStock,
   } = useInventoryStore();
   const { options: categories } = useCategoriesStore();
 
@@ -107,18 +105,8 @@ export function InventoryPage() {
   const [activeItem, setActiveItem] = useState<InventoryItem | null>(null);
   const [quantity, setQuantity] = useState<string>("");
   const [reason, setReason] = useState("");
-  const [destinationBranchId, setDestinationBranchId] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-
-  const destinationBranches = useMemo(
-    () =>
-      branches.filter(
-        (branch) =>
-          branch.status === "active" && branch.id !== activeItem?.branchId,
-      ),
-    [branches, activeItem?.branchId],
-  );
 
   const inventoryColumns: DataTableColumn<InventoryItem>[] = [
     {
@@ -140,12 +128,6 @@ export function InventoryPage() {
       header: "Category",
       cell: (i) => <span className="text-sm">{i.categoryName}</span>,
       className: "hidden md:table-cell",
-    },
-    {
-      id: "branch",
-      header: "Branch",
-      cell: (i) => <span className="text-sm">{i.branchName}</span>,
-      className: "hidden lg:table-cell",
     },
     {
       id: "stock",
@@ -294,12 +276,6 @@ export function InventoryPage() {
     setQuantity("");
     setReason("");
     setActionError(null);
-    setDestinationBranchId(
-      branches.find(
-        (branch) =>
-          branch.status === "active" && branch.id !== item.branchId,
-      )?.id ?? "",
-    );
     setActionOpen(true);
   }
 
@@ -321,16 +297,6 @@ export function InventoryPage() {
       setActionError("Quantity must be greater than zero.");
       return;
     }
-    if (actionType === "transfer") {
-      if (!destinationBranchId) {
-        setActionError("Select a destination branch.");
-        return;
-      }
-      if (destinationBranchId === activeItem.branchId) {
-        setActionError("Source and destination branches must differ.");
-        return;
-      }
-    }
     if (actionType === "adjustment" && !reason.trim()) {
       setActionError("A reason is required for a stock adjustment.");
       return;
@@ -340,24 +306,11 @@ export function InventoryPage() {
     setActionError(null);
     try {
       if (actionType === "stock_in") {
-        await stockIn(activeItem.productId, activeItem.branchId, amount, reason);
+        await stockIn(activeItem.productId, amount, reason);
       } else if (actionType === "stock_out") {
-        await stockOut(activeItem.productId, activeItem.branchId, amount, reason);
-      } else if (actionType === "adjustment") {
-        await adjustStock(
-          activeItem.productId,
-          activeItem.branchId,
-          amount,
-          reason,
-        );
+        await stockOut(activeItem.productId, amount, reason);
       } else {
-        await transferStock(
-          activeItem.productId,
-          activeItem.branchId,
-          destinationBranchId,
-          amount,
-          reason,
-        );
+        await adjustStock(activeItem.productId, amount, reason);
       }
       setActionOpen(false);
     } catch (err) {
@@ -446,7 +399,7 @@ export function InventoryPage() {
           <CardContent className="space-y-2">
             {summary.alerts.slice(0, 3).map((alert) => (
               <div
-                key={`${alert.productId}-${alert.branchId}`}
+                key={alert.productId}
                 className="flex flex-wrap items-center justify-between gap-2 text-xs text-warning"
               >
                 <span className="font-medium">
@@ -485,7 +438,7 @@ export function InventoryPage() {
             loading={loading}
             error={error ?? summaryError}
             onRetry={() => void refresh()}
-            searchPlaceholder="Search by product, SKU, branch…"
+            searchPlaceholder="Search by product or SKU…"
             rowKey={(i) => i.id}
             serverMode={{
               search: filters.search,
@@ -500,8 +453,7 @@ export function InventoryPage() {
               <EmptyState
                 title={filters.search ||
                 filters.categoryId !== "all" ||
-                filters.branchId !== "all" ||
-                filters.status !== "all"
+                                filters.status !== "all"
                 ? "No stock records match your filters"
                 : "No stock records yet"}
                 description="Add a product to start tracking its inventory."
@@ -514,7 +466,7 @@ export function InventoryPage() {
                   value={filters.categoryId}
                   onValueChange={setCategoryFilter}
                 >
-                  <SelectTrigger aria-label="Filter by category" className="h-9 w-full sm:w-[150px]">
+                  <SelectTrigger aria-label="Filter by category" className="h-10 w-full sm:w-[150px]">
                     <SelectValue placeholder="Category" />
                   </SelectTrigger>
                   <SelectContent>
@@ -530,7 +482,7 @@ export function InventoryPage() {
                   value={filters.status}
                   onValueChange={setStatusFilter}
                 >
-                  <SelectTrigger aria-label="Filter by status" className="h-9 w-full sm:w-[150px]">
+                  <SelectTrigger aria-label="Filter by status" className="h-10 w-full sm:w-[150px]">
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -539,22 +491,6 @@ export function InventoryPage() {
                     <SelectItem value="low_stock">Low Stock</SelectItem>
                     <SelectItem value="critical">Critical</SelectItem>
                     <SelectItem value="out_of_stock">Out of Stock</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Select
-                  value={filters.branchId}
-                  onValueChange={setBranchFilter}
-                >
-                  <SelectTrigger aria-label="Filter by branch" className="h-9 w-full sm:w-[180px]">
-                    <SelectValue placeholder="Branch" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All branches</SelectItem>
-                    {branches.map((branch) => (
-                      <SelectItem key={branch.id} value={branch.id}>
-                        {branch.name}
-                      </SelectItem>
-                    ))}
                   </SelectContent>
                 </Select>
               </>
@@ -574,7 +510,7 @@ export function InventoryPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               {transactionError && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                   <span>{transactionError}</span>
                   <Button
                     variant="outline"
@@ -612,7 +548,7 @@ export function InventoryPage() {
                       value={transactionFilters.type}
                       onValueChange={setTransactionTypeFilter}
                     >
-                      <SelectTrigger aria-label="Filter by type" className="h-9 w-full sm:w-[170px]">
+                      <SelectTrigger aria-label="Filter by type" className="h-10 w-full sm:w-[170px]">
                         <SelectValue placeholder="Type" />
                       </SelectTrigger>
                       <SelectContent>
@@ -631,7 +567,7 @@ export function InventoryPage() {
                       value={transactionFilters.branchId}
                       onValueChange={setTransactionBranchFilter}
                     >
-                      <SelectTrigger aria-label="Filter by branch" className="h-9 w-full sm:w-[180px]">
+                      <SelectTrigger aria-label="Filter by branch" className="h-10 w-full sm:w-[180px]">
                         <SelectValue placeholder="Branch" />
                       </SelectTrigger>
                       <SelectContent>
@@ -663,10 +599,9 @@ export function InventoryPage() {
               {actionType === "stock_in" && "Stock In"}
               {actionType === "stock_out" && "Stock Out"}
               {actionType === "adjustment" && "Adjust Stock"}
-              {actionType === "transfer" && "Transfer Stock"}
-            </DialogTitle>
+                          </DialogTitle>
             <DialogDescription>
-              {activeItem?.productName} · {activeItem?.branchName}
+              {activeItem?.productName}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -681,7 +616,6 @@ export function InventoryPage() {
                   { value: "stock_in", label: "Stock In" },
                   { value: "stock_out", label: "Stock Out" },
                   { value: "adjustment", label: "Adjust" },
-                  { value: "transfer", label: "Transfer" },
                 ] as { value: StockAction; label: string }[]
               ).map((option) => (
                 <Button
@@ -701,26 +635,6 @@ export function InventoryPage() {
                 </Button>
               ))}
             </div>
-            {actionType === "transfer" && (
-              <div className="space-y-1.5">
-                <Label htmlFor="destination-branch">Destination branch</Label>
-                <Select
-                  value={destinationBranchId}
-                  onValueChange={setDestinationBranchId}
-                >
-                  <SelectTrigger id="destination-branch" className="h-9">
-                    <SelectValue placeholder="Select branch" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {destinationBranches.map((branch) => (
-                      <SelectItem key={branch.id} value={branch.id}>
-                        {branch.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
             <div className="space-y-1.5">
               <Label htmlFor="qty">
                 {actionType === "adjustment"
@@ -734,7 +648,7 @@ export function InventoryPage() {
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
                 disabled={submitting}
-                className="h-9"
+                className="h-10"
               />
               {activeItem && (
                 <p className="text-xs text-muted-foreground">

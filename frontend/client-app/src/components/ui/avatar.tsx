@@ -7,6 +7,7 @@ interface AvatarProps {
   name: string;
   size?: "sm" | "md" | "lg" | "xl";
   className?: string;
+  textClassName?: string;
   uri?: string;
 }
 
@@ -24,11 +25,17 @@ const textSize: Record<NonNullable<AvatarProps["size"]>, string> = {
   xl: "text-2xl",
 };
 
-export function Avatar({ name, size = "md", className, uri }: AvatarProps) {
+export function Avatar({
+  name,
+  size = "md",
+  className,
+  textClassName,
+  uri,
+}: AvatarProps) {
   const initials = name
     .split(" ")
     .filter(Boolean)
-    .map((p) => p[0])
+    .map((part) => part[0])
     .join("")
     .slice(0, 2)
     .toUpperCase();
@@ -47,12 +54,16 @@ export function Avatar({ name, size = "md", className, uri }: AvatarProps) {
   return (
     <View
       className={cn(
-        "rounded-full bg-primary/10 items-center justify-center",
+        "items-center justify-center rounded-full bg-primary-light",
         sizeClass[size],
         className
       )}
     >
-      <Text weight="semibold" tone="primary" className={textSize[size]}>
+      <Text
+        weight="semibold"
+        tone="primary"
+        className={cn(textSize[size], textClassName)}
+      >
         {initials || "?"}
       </Text>
     </View>

@@ -20,7 +20,7 @@ export function PageHeader({
         {breadcrumbs && breadcrumbs.length > 0 && (
           <Breadcrumb items={breadcrumbs} />
         )}
-        <h1 className="text-xl font-semibold tracking-tight md:text-2xl">
+        <h1 className="text-2xl font-semibold tracking-tight md:text-[28px]">
           {title}
         </h1>
         {description && (

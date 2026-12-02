@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * so every surface in the app reports problems the same way.
  */
 const alertVariants = cva(
-  "relative flex w-full gap-3 rounded-md border px-4 py-3 text-sm [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:translate-y-0.5",
+  "relative flex w-full gap-3 rounded-lg border px-4 py-3 text-sm [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:translate-y-0.5",
   {
     variants: {
       variant: {

@@ -7,12 +7,11 @@ import {
   type ViewStyle,
 } from "react-native";
 import { cn } from "@/lib/utils";
+import { colors } from "@/theme";
 import { Text } from "./text";
 
 type Variant = "primary" | "secondary" | "outline" | "ghost" | "destructive";
 type Size = "sm" | "md" | "lg" | "control";
-
-const MUTED_FOREGROUND = "#64748B";
 
 interface ButtonProps extends Omit<PressableProps, "children" | "style"> {
   label?: string;
@@ -29,50 +28,42 @@ interface ButtonProps extends Omit<PressableProps, "children" | "style"> {
 }
 
 const baseClass =
-  "flex-row items-center justify-center gap-2 rounded-md active:opacity-80 hover:opacity-90";
+  "flex-row items-center justify-center gap-2 rounded-full active:opacity-90";
 
 const variantClass: Record<Variant, string> = {
-  primary: "bg-primary",
-  secondary: "bg-secondary",
-  outline: "border border-input bg-background",
-  ghost: "bg-transparent",
-  destructive: "bg-destructive",
+  primary: "bg-primary active:bg-primary-dark",
+  secondary: "border border-border bg-card active:bg-primary-light",
+  outline: "border border-primary/30 bg-card active:bg-primary-light",
+  ghost: "bg-transparent active:bg-primary-light",
+  destructive: "bg-destructive active:opacity-85",
 };
 
 const variantTextClass: Record<Variant, string> = {
   primary: "text-primary-foreground",
-  secondary: "text-secondary-foreground",
-  outline: "text-foreground",
-  ghost: "text-foreground",
+  secondary: "text-primary",
+  outline: "text-primary",
+  ghost: "text-primary",
   destructive: "text-destructive-foreground",
 };
 
 const variantDisabledClass: Record<Variant, string> = {
   primary: "disabled:bg-secondary",
-  secondary: "disabled:bg-muted",
-  outline: "disabled:bg-secondary",
+  secondary: "disabled:bg-secondary",
+  outline: "disabled:bg-secondary disabled:border-border",
   ghost: "disabled:bg-secondary",
   destructive: "disabled:bg-secondary",
 };
 
-const variantDisabledTextClass: Record<Variant, string> = {
-  primary: "disabled:text-muted-foreground",
-  secondary: "disabled:text-muted-foreground",
-  outline: "disabled:text-muted-foreground",
-  ghost: "disabled:text-muted-foreground",
-  destructive: "disabled:text-muted-foreground",
-};
-
 const sizeClass: Record<Size, string> = {
-  sm: "h-9 px-3",
-  md: "h-11 px-4",
-  lg: "h-12 px-5",
-  control: "h-control px-5",
+  sm: "h-10 px-4",
+  md: "h-12 px-5",
+  lg: "h-[52px] px-6",
+  control: "h-control px-6",
 };
 
 const textSizeClass: Record<Size, string> = {
   sm: "text-sm",
-  md: "text-sm",
+  md: "text-[15px]",
   lg: "text-base",
   control: "text-[15px]",
 };
@@ -106,7 +97,7 @@ export function Button({
         baseClass,
         variantClass[variant],
         dimmed && variantDisabledClass[variant],
-        isBusy && "opacity-90",
+        isBusy && "opacity-80",
         sizeClass[size],
         fullWidth && "w-full",
         className
@@ -116,10 +107,10 @@ export function Button({
         <ActivityIndicator
           color={
             dimmed
-              ? MUTED_FOREGROUND
+              ? colors.textSecondary
               : variant === "primary" || variant === "destructive"
-                ? "#FFFFFF"
-                : "#0F172A"
+                ? colors.white
+                : colors.primary
           }
         />
       ) : (
@@ -130,7 +121,7 @@ export function Button({
               className={cn(
                 textSizeClass[size],
                 variantTextClass[variant],
-                dimmed && variantDisabledTextClass[variant],
+                dimmed && "text-muted-foreground",
                 "font-semibold",
                 textClassName
               )}

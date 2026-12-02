@@ -38,7 +38,7 @@ export function ConfirmationDialog({
       >
         <Pressable
           onPress={() => {}}
-          className="w-full max-w-md rounded-lg bg-background border border-border"
+          className="w-full max-w-md rounded-2xl border border-border bg-card"
         >
           <View className="p-5">
             <Text variant="h3" weight="semibold">

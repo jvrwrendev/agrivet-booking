@@ -13,6 +13,8 @@ import {
   withHistoryNote,
 } from "../../lib/order-history.js";
 import { prisma } from "../../lib/prisma.js";
+import { getSettings } from "../settings/settings.service.js";
+import { ensureStockRow, recordTransaction } from "../inventory/inventory.service.js";
 import {
   commitOrderStockInTransaction,
   releaseOrderStockInTransaction,
@@ -554,6 +556,11 @@ export async function createBooking(
     actor.role === "AGENT" ? (actor.agentId ?? null) : input.agentId || null;
   const agentName = actor.role === "AGENT" ? actor.name : input.agentName;
 
+  const settings = await getSettings();
+  const bookingSettings = settings.booking;
+  const inventorySettings = settings.inventory;
+  const initialStatus: BookingStatus = bookingSettings.autoConfirm ? "CONFIRMED" : "PENDING";
+
   try {
     const booking = await prisma.$transaction(async (tx) => {
       const branch = await resolveBranch(
@@ -565,7 +572,14 @@ export async function createBooking(
         throw Errors.badRequest("Discount cannot exceed the subtotal");
       }
 
-      return tx.booking.create({
+      const totalAmount = subtotal - input.discount;
+      const depositPercent = bookingSettings.requireDeposit ? bookingSettings.depositPercent : null;
+      const depositRequired =
+        bookingSettings.requireDeposit && depositPercent !== null
+          ? Number((totalAmount * (depositPercent / 100)).toFixed(2))
+          : null;
+
+      const created = await tx.booking.create({
         data: {
           reference: makeReference(),
           customerId: input.customerId || null,
@@ -580,9 +594,11 @@ export async function createBooking(
           pickupDate: input.pickupDate,
           subtotal,
           discount: input.discount,
-          totalAmount: subtotal - input.discount,
+          totalAmount,
+          depositPercent: depositPercent ?? undefined,
+          depositRequired: depositRequired ?? undefined,
           notes: input.notes || null,
-          status: "PENDING",
+          status: initialStatus,
           items: {
             create: items.map((item) => ({
               productId: item.productId,
@@ -595,15 +611,65 @@ export async function createBooking(
           },
           statusHistory: {
             create: {
-              toStatus: "PENDING",
-              label: createdActionLabel(actor.name),
+              toStatus: initialStatus,
+              label:
+                initialStatus === "CONFIRMED"
+                  ? `${createdActionLabel(actor.name)} (auto-confirmed)`
+                  : createdActionLabel(actor.name),
               byName: actor.name,
             },
           },
         },
         include: BOOKING_INCLUDE,
       });
+
+      // Reservations
+      if (inventorySettings.enableReservations) {
+        for (const item of items) {
+          const product = await tx.product.findUnique({ where: { id: item.productId! } });
+          if (!product) continue;
+          const row = await ensureStockRow(tx, product.id, product.minimumStockLevel);
+          if (row.currentStock - row.reservedStock < item.quantity) {
+            throw Errors.conflict(`Insufficient available stock for ${product.name}`);
+          }
+          await tx.inventoryStock.update({
+            where: { id: row.id },
+            data: { reservedStock: { increment: item.quantity } },
+          });
+          await recordTransaction(tx, {
+            productId: product.id,
+            branchId: branch.id,
+            type: "RESERVATION",
+            quantity: item.quantity,
+            previousStock: row.currentStock,
+            newStock: row.currentStock,
+            reason: `Reserved for booking ${created.reference}`,
+            actor: { id: actor.id, name: actor.name },
+            referenceType: "booking",
+            referenceId: created.id,
+          });
+        }
+      }
+
+      // Auto-confirm commits stock
+      if (initialStatus === "CONFIRMED" && items.length > 0) {
+        const inventoryActor = { id: actor.id, name: actor.name };
+        await (await import("../inventory/inventory.service.js")).commitOrderStockInTransaction(
+          tx,
+          "booking",
+          created.id,
+          { branchId: branch.id, items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })) },
+          inventoryActor,
+        );
+      }
+
+      return created;
     });
+
+    // Refresh totals
+    for (const item of (booking as any).items ?? []) {
+      // no-op
+    }
 
     return toBookingView(booking);
   } catch (error) {
@@ -740,10 +806,31 @@ export async function updateBookingStatus(
   input: UpdateBookingStatusDto,
   actor: BookingActor,
 ): Promise<BookingView> {
+  const settings = await getSettings();
   const updated = await prisma.$transaction(async (tx) => {
     const booking = await mustGetBooking(id, tx);
     assertBookingAccess(booking, actor);
     assertStatusChangeAllowed(booking, input.status, actor);
+
+    // Cancellation policy enforcement for agents.
+    if (input.status === "CANCELLED" && actor.role === "AGENT") {
+      if (!settings.booking.allowCancellation) {
+        throw Errors.conflict("Cancellations are currently disabled");
+      }
+      const windowMs = settings.booking.cancellationWindowHours * 60 * 60 * 1000;
+      if (Date.now() - booking.createdAt.getTime() > windowMs) {
+        throw Errors.conflict("Cancellation window has expired");
+      }
+    }
+
+    // Deposit gate for confirmation.
+    if (input.status === "CONFIRMED" && settings.booking.requireDeposit) {
+      const required = Number(booking.depositRequired ?? 0);
+      const paid = Number(booking.depositPaid ?? 0);
+      if (paid < required) {
+        throw Errors.conflict("Deposit must be paid before confirmation");
+      }
+    }
 
     if (booking.status === input.status) {
       throw Errors.badRequest(
@@ -892,6 +979,44 @@ export async function unassignBooking(
     });
   });
 
+  return toBookingView(updated);
+}
+
+export async function recordBookingDeposit(
+  id: string,
+  amount: number,
+  reference: string | undefined,
+  actor: BookingActor,
+): Promise<BookingView> {
+  const updated = await prisma.$transaction(async (tx) => {
+    const booking = await mustGetBooking(id, tx);
+    assertBookingAccess(booking, actor);
+    if (actor.role !== "ADMIN" && actor.role !== "SUPER_ADMIN" && actor.role !== "BRANCH") {
+      throw Errors.forbidden("Not allowed");
+    }
+    const newPaid = Number(booking.depositPaid ?? 0) + amount;
+    const row = await tx.booking.update({
+      where: { id },
+      data: {
+        depositPaid: newPaid,
+        depositPaidAt: new Date(),
+        depositReference: reference ?? booking.depositReference,
+      },
+      include: BOOKING_INCLUDE,
+    });
+    await prisma.auditLog.create({
+      data: {
+        actorId: actor.id ?? null,
+        actorName: actor.name,
+        action: "Update",
+        module: "Bookings",
+        entityType: "Booking",
+        entityId: id,
+        description: `Recorded deposit of ${amount} for booking ${booking.reference}`,
+      },
+    });
+    return row;
+  });
   return toBookingView(updated);
 }
 

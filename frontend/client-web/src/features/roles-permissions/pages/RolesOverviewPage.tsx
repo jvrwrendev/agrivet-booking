@@ -57,7 +57,7 @@ export function RolesOverviewPage() {
             <Card key={role}>
               <CardHeader className="flex flex-row items-start justify-between space-y-0">
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary-dark">
                     <Icon className="h-5 w-5" />
                   </div>
                   <div>

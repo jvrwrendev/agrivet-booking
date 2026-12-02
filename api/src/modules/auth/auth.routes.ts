@@ -1,9 +1,12 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
+import { requireRole } from "../../middleware/role.middleware.js";
 import { sessionsRouter } from "./sessions.routes.js";
 import {
   authStatusController,
   changePasswordController,
+  getAllLoginHistoryController,
+  getLoginHistoryController,
   getMeController,
   loginController,
   logoutController,
@@ -99,5 +102,9 @@ authRouter.post(
   resendVerificationRateLimiter,
   resendVerificationEmailController,
 );
+
+authRouter.get("/login-history/me", getLoginHistoryController);
+
+authRouter.get("/login-history", requireRole("ADMIN"), getAllLoginHistoryController);
 
 authRouter.use("/sessions", sessionsRouter);

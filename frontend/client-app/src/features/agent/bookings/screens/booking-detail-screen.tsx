@@ -1,14 +1,13 @@
+import { colors } from "@/theme";
 import React, { useCallback, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AlertCircle, ArrowLeft } from "lucide-react-native";
+import { AlertCircle } from "lucide-react-native";
 import {
   useFocusEffect,
-  useNavigation,
   useRoute,
   type RouteProp,
 } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuth } from "@/hooks/use-auth";
 import {
   getBookingForAgent,
@@ -19,14 +18,13 @@ import { LoadingState } from "@/components/shared/loading-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { StatusTimeline } from "@/components/shared/status-timeline";
+import { ScreenHeader } from "@/components/shared/screen-header";
 import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import type { AgentStackParamList } from "@/app/navigation/types";
 
 export function BookingDetailScreen() {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<AgentStackParamList>>();
   const route = useRoute<RouteProp<AgentStackParamList, "BookingDetail">>();
   const { user } = useAuth();
 
@@ -54,7 +52,7 @@ export function BookingDetailScreen() {
   useFocusEffect(
     useCallback(() => {
       void load();
-    }, [load]),
+    }, [load])
   );
 
   const onMarkCompleted = async () => {
@@ -72,7 +70,7 @@ export function BookingDetailScreen() {
       setCompleteError(
         updateFailure instanceof Error && updateFailure.message
           ? updateFailure.message
-          : "Failed to update booking. Please try again.",
+          : "Failed to update booking. Please try again."
       );
     } finally {
       setCompleting(false);
@@ -82,15 +80,12 @@ export function BookingDetailScreen() {
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-secondary">
       <ScrollView className="flex-1" contentContainerStyle={{ padding: 24 }}>
-        <Pressable
-          onPress={() => navigation.goBack()}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          className="mb-6 h-10 w-10 items-center justify-center rounded-full border border-border bg-background"
-        >
-          <ArrowLeft size={18} color="#0F172A" />
-        </Pressable>
+        <ScreenHeader
+          title="Booking Details"
+          subtitle="Items, customer information, and status history"
+          bleedX={24}
+          bleedTop={24}
+        />
 
         {loading ? (
           <LoadingState label="Loading booking..." />
@@ -228,7 +223,7 @@ export function BookingDetailScreen() {
             <View className="mb-3 flex-row items-start gap-2.5 rounded-md border border-danger/30 bg-danger/5 px-3 py-2.5">
               <AlertCircle
                 size={14}
-                color="#DC2626"
+                color={colors.error}
                 style={{ marginTop: 2 }}
               />
               <Text variant="small" tone="danger" className="flex-1">

@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React, { useEffect, useState } from "react";
 import {
   Platform,
@@ -7,11 +8,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import {
-  AlertCircle,
-  CheckCircle2,
-  XCircle,
-} from "lucide-react-native";
+import { AlertCircle, CheckCircle2, XCircle } from "lucide-react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -89,7 +86,7 @@ export function VerificationFailureScreen() {
         >
           <View className="items-center">
             <View className="h-20 w-20 items-center justify-center rounded-full border border-danger/20 bg-danger/10">
-              <XCircle size={40} color="#DC2626" strokeWidth={2} />
+              <XCircle size={40} color={colors.error} strokeWidth={2} />
             </View>
 
             <Text
@@ -109,7 +106,7 @@ export function VerificationFailureScreen() {
               <View className="mt-4 w-full flex-row items-start gap-2.5 rounded-xl border border-danger/20 bg-danger/5 p-3.5">
                 <AlertCircle
                   size={16}
-                  color="#DC2626"
+                  color={colors.error}
                   style={{ marginTop: 2 }}
                 />
                 <Text
@@ -124,7 +121,7 @@ export function VerificationFailureScreen() {
               <View className="mt-4 w-full flex-row items-start gap-2.5 rounded-xl border border-success/20 bg-success/5 p-3.5">
                 <CheckCircle2
                   size={16}
-                  color="#16A34A"
+                  color={colors.primary}
                   style={{ marginTop: 2 }}
                 />
                 <Text
@@ -158,9 +155,7 @@ export function VerificationFailureScreen() {
                   variant="outline"
                   label="Try again"
                   fullWidth
-                  onPress={() =>
-                    navigation.navigate("VerifyEmail", { email })
-                  }
+                  onPress={() => navigation.navigate("VerifyEmail", { email })}
                 />
               </View>
             ) : null}

@@ -7,11 +7,41 @@ import type {
   AgentLocationHistoryQueryDto,
   UpdateAgentLocationDto,
 } from "./dto/index.js";
+import { getTrackingSettings } from "../settings/settings.service.js";
 
 type TrackingStatus = "online" | "inactive" | "offline" | "gps_unavailable";
 
-const ONLINE_THRESHOLD_MS = 45_000;
-const INACTIVE_THRESHOLD_MS = 5 * 60_000;
+let cachedTracking: Awaited<ReturnType<typeof getTrackingSettings>> | null = null;
+let cachedAt = 0;
+async function trackingSettings() {
+  if (!cachedTracking || Date.now() - cachedAt > 5_000) {
+    try {
+      cachedTracking = await getTrackingSettings();
+      cachedAt = Date.now();
+    } catch {
+      cachedTracking = cachedTracking ?? {
+        onlineThresholdSeconds: 45,
+        inactiveThresholdMinutes: 5,
+        futureToleranceMinutes: 5,
+        duplicateSuppressionSeconds: 10,
+        updateRateLimitPerMinute: 30,
+        historyDefaultLimit: 100,
+        historyMaxLimit: 500,
+      };
+    }
+  }
+  return cachedTracking!;
+}
+
+function onlineThresholdMs() {
+  return (cachedTracking?.onlineThresholdSeconds ?? 45) * 1000;
+}
+function inactiveThresholdMs() {
+  return (cachedTracking?.inactiveThresholdMinutes ?? 5) * 60_000;
+}
+function futureToleranceMs() {
+  return (cachedTracking?.futureToleranceMinutes ?? 5) * 60_000;
+}
 
 export interface AgentLocationView {
   agentId: string;
@@ -59,8 +89,8 @@ function mapStatus(
   if (!isTracking) return "offline";
   if (!lastSeenAt) return status === "GPS_UNAVAILABLE" ? "gps_unavailable" : "offline";
   const age = Date.now() - lastSeenAt.getTime();
-  if (age <= ONLINE_THRESHOLD_MS) return "online";
-  if (age <= INACTIVE_THRESHOLD_MS) return "inactive";
+  if (age <= onlineThresholdMs()) return "online";
+  if (age <= inactiveThresholdMs()) return "inactive";
   return "offline";
 }
 
@@ -123,7 +153,8 @@ export async function updateMyLocation(user: AuthUser, dto: UpdateAgentLocationD
   if (Number.isNaN(recordedAt.getTime())) {
     throw Errors.badRequest("Invalid recordedAt timestamp");
   }
-  if (recordedAt.getTime() > Date.now() + 5 * 60_000) {
+  await trackingSettings();
+  if (recordedAt.getTime() > Date.now() + futureToleranceMs()) {
     throw Errors.badRequest("recordedAt cannot be in the future");
   }
 
@@ -193,7 +224,8 @@ export async function updateMyLocation(user: AuthUser, dto: UpdateAgentLocationD
     lastHistory &&
     Number(lastHistory.latitude) === dto.latitude &&
     Number(lastHistory.longitude) === dto.longitude &&
-    recordedAt.getTime() - lastHistory.recordedAt.getTime() < 10_000;
+    recordedAt.getTime() - lastHistory.recordedAt.getTime() <
+      (cachedTracking?.duplicateSuppressionSeconds ?? 10) * 1000;
 
   if (!sameRecordedAt && !sameCoords) {
     await prisma.agentLocationHistory.create({

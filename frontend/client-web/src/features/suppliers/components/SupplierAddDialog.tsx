@@ -97,7 +97,7 @@ export function SupplierAddDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 text-primary">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-light text-primary-dark">
               <Building2 className="h-4 w-4" aria-hidden />
             </span>
             Add supplier
@@ -145,7 +145,7 @@ export function SupplierAddDialog({
                 }
                 disabled={saving}
               >
-                <SelectTrigger id="supplier-add-status" className="h-9">
+                <SelectTrigger id="supplier-add-status" className="h-10">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

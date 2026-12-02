@@ -68,7 +68,7 @@ export function MapStyleToggle({
     <div
       role="group"
       aria-label="Map base layer"
-      className={cn("flex items-center rounded-md border bg-background p-0.5 shadow-sm", className)}
+      className={cn("flex items-center rounded-lg border bg-card p-0.5", className)}
     >
       {MAP_STYLE_OPTIONS.map((option) => {
         const Icon = option.icon;
@@ -84,7 +84,7 @@ export function MapStyleToggle({
             className={cn(
               "h-7 gap-1.5 rounded-sm px-2.5 text-xs",
               isActive
-                ? "bg-primary/10 font-medium text-primary hover:bg-primary/15"
+                ? "bg-primary-light font-medium text-primary-dark hover:bg-primary/15"
                 : "text-muted-foreground hover:bg-accent",
             )}
           >

@@ -37,7 +37,7 @@ export function NotificationsCard() {
           </p>
         </div>
         {unreadCount > 0 && (
-          <Button variant="ghost" size="sm" className="h-8" onClick={markAllRead}>
+          <Button variant="ghost" size="sm" className="h-10" onClick={markAllRead}>
             <CheckCheck className="h-3.5 w-3.5" aria-hidden />
             Mark read
           </Button>
@@ -48,7 +48,7 @@ export function NotificationsCard() {
           <div className="space-y-3 py-3" aria-busy="true">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="flex items-center gap-3">
-                <Skeleton className="h-5 w-12 rounded-md" />
+                <Skeleton className="h-5 w-12 rounded-lg" />
                 <Skeleton className="h-4 flex-1" />
               </div>
             ))}
@@ -67,7 +67,7 @@ export function NotificationsCard() {
                 <Link
                   to={n.href}
                   onClick={() => markRead(n.id)}
-                  className="flex items-start gap-2.5 rounded-md transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  className="flex items-start gap-2.5 rounded-lg transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   <Badge
                     variant={n.variant}

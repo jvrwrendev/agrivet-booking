@@ -24,44 +24,58 @@ export function Sidebar({ onNavigate }: SidebarProps) {
 
   const handleLogout = () => {
     onNavigate?.();
-    // Navigate immediately; `logout` clears the server session and local state
-    // in the background.
     navigate("/login", { replace: true });
     void logout();
   };
 
   return (
-    <aside className="flex h-full w-64 shrink-0 flex-col border-r bg-card">
-      <div className="flex h-14 shrink-0 items-center gap-2.5 border-b px-4">
-        <BrandLogo className="h-8 w-8" />
+    <aside className="flex h-full w-64 shrink-0 flex-col border-r border-white/10 bg-sidebar text-sidebar-foreground">
+      <div className="flex h-16 shrink-0 items-center gap-3 px-4">
+        <BrandLogo className="h-10 w-10 rounded-lg bg-white/10 p-1" />
         <div className="flex min-w-0 flex-col leading-tight">
-          <span className="truncate text-sm font-semibold text-foreground">
+          <span className="truncate text-sm font-semibold text-sidebar-foreground">
             Agrivet Admin
           </span>
-          <span className="truncate text-xs text-muted-foreground">
+          <span className="mt-0.5 truncate text-xs text-sidebar-foreground/60">
             Booking &amp; Inventory
           </span>
         </div>
       </div>
 
+      {user && (
+        <div className="shrink-0 px-3 pb-4 pt-3">
+          <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2.5">
+            <div className="truncate text-sm font-medium text-sidebar-foreground">
+              {user.fullName}
+            </div>
+            <Badge
+              variant="secondary"
+              className="mt-1 border border-white/10 bg-white/10 px-1.5 py-0 text-xs font-medium text-sidebar-foreground"
+            >
+              {ROLE_LABELS[user.role]}
+            </Badge>
+          </div>
+        </div>
+      )}
+
       <nav
-        className="flex-1 space-y-6 overflow-y-auto px-3 py-4 scrollbar-thin"
+        className="sidebar-nav-scroll min-h-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-3 py-4"
         aria-label="Main navigation"
       >
         {navGroups.map((group) => {
           const visibleItems = group.items.filter((item) => can(item.permission));
           if (visibleItems.length === 0) return null;
           return (
-            <div key={group.label}>
-              <h2 className="px-2 pb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <div
+              key={group.label}
+              className="border-t border-white/10 pt-5 first:border-0 first:pt-0"
+            >
+              <h2 className="px-2 pb-2 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/55">
                 {group.label}
               </h2>
-              <ul className="space-y-0.5">
+              <ul className="space-y-1">
                 {visibleItems.map((item) => {
                   const Icon = item.icon;
-                  // Mirrors NavLink matching (segment aware, honours `end`) but
-                  // runs entirely off location so `excludePaths` can win over
-                  // both the highlight and aria-current.
                   const isMatch = item.end
                     ? location.pathname === item.href
                     : location.pathname === item.href ||
@@ -79,10 +93,10 @@ export function Sidebar({ onNavigate }: SidebarProps) {
                         onClick={onNavigate}
                         aria-current={isCurrent ? "page" : undefined}
                         className={cn(
-                          "relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                          "relative flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar",
                           isCurrent
-                            ? "bg-primary/10 font-medium text-primary"
-                            : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                            ? "bg-primary-dark font-medium text-white"
+                            : "text-sidebar-foreground/65 hover:bg-white/10 hover:text-sidebar-foreground"
                         )}
                       >
                         {isCurrent && (
@@ -93,8 +107,10 @@ export function Sidebar({ onNavigate }: SidebarProps) {
                         )}
                         <Icon
                           className={cn(
-                            "h-4 w-4 shrink-0",
-                            isCurrent ? "text-primary" : "text-muted-foreground"
+                            "h-[18px] w-[18px] shrink-0",
+                            isCurrent
+                              ? "text-white"
+                              : "text-sidebar-foreground/55"
                           )}
                           aria-hidden
                         />
@@ -102,7 +118,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
                         {item.href === "/orders" && activeCount > 0 && (
                           <Badge
                             variant="muted"
-                            className="ml-auto shrink-0 px-1.5 py-0 text-xs tabular-nums"
+                            className="ml-auto shrink-0 border-white/10 bg-white/10 px-1.5 py-0 text-xs tabular-nums text-sidebar-foreground"
                           >
                             {activeCount}
                           </Badge>
@@ -117,30 +133,17 @@ export function Sidebar({ onNavigate }: SidebarProps) {
         })}
       </nav>
 
-      <div className="shrink-0 space-y-2 border-t p-3">
-        {user && (
-          <div className="rounded-md border bg-muted/40 px-3 py-2.5">
-            <div className="truncate text-sm font-medium text-foreground">
-              {user.fullName}
-            </div>
-            <Badge
-              variant="secondary"
-              className="mt-1 border border-primary/20 bg-primary/10 px-1.5 py-0 text-xs font-medium text-primary"
-            >
-              {ROLE_LABELS[user.role]}
-            </Badge>
-          </div>
-        )}
+      <div className="shrink-0 space-y-2 border-t border-white/10 p-3">
         <Button
           variant="outline"
           size="sm"
-          className="w-full justify-start"
+          className="w-full justify-start border-white/15 bg-transparent text-sidebar-foreground hover:bg-white/10 hover:text-sidebar-foreground"
           onClick={handleLogout}
         >
           <LogOut className="h-4 w-4" aria-hidden />
           Sign out
         </Button>
-        <div className="px-1 text-xs text-muted-foreground">
+        <div className="px-1 text-xs text-sidebar-foreground/50">
           v1.0.0 • {new Date().getFullYear()}
         </div>
       </div>

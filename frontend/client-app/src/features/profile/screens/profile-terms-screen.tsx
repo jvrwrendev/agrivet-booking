@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -39,8 +40,8 @@ export function ProfileTermsScreen() {
           return (
             <View key={group.id} className="mb-5">
               <View className="mb-3 flex-row items-start gap-3">
-                <View className="h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                  <Icon size={17} color="#16A34A" />
+                <View className="h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-light">
+                  <Icon size={17} color={colors.primary} />
                 </View>
                 <View className="flex-1">
                   <Text variant="h3" weight="semibold">
@@ -60,7 +61,7 @@ export function ProfileTermsScreen() {
                 {group.sections.map((section, index) => (
                   <View key={section.title} className="gap-2">
                     <View className="flex-row items-start gap-2.5">
-                      <View className="mt-0.5 h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                      <View className="mt-0.5 h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary-light">
                         <Text
                           variant="small"
                           weight="bold"

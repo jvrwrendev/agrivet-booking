@@ -25,6 +25,7 @@ export interface AuthUser {
   avatar?: string;
   contactNumber?: string;
   address?: string;
+  addressParts?: AddressParts;
   lastLogin?: string;
   createdAt: string;
   agentId?: string;
@@ -53,5 +54,6 @@ export interface UpdateProfileInput {
   email: string;
   contactNumber: string;
   address: string;
+  addressParts?: AddressParts;
   avatar?: string;
 }

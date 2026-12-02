@@ -66,7 +66,7 @@ export function MyAssignedBookingsPage() {
       cell: (b) => (
         <Link
           to={`/bookings/${b.id}`}
-          className="font-mono text-xs font-medium hover:text-primary"
+          className="font-mono text-xs font-medium hover:text-primary-dark"
         >
           {b.reference}
         </Link>
@@ -192,7 +192,7 @@ export function MyAssignedBookingsPage() {
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger
                 aria-label="Filter by status"
-                className="h-9 w-full sm:w-[150px]"
+                className="h-10 w-full sm:w-[150px]"
               >
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
@@ -210,7 +210,7 @@ export function MyAssignedBookingsPage() {
             <Select value={branchFilter} onValueChange={setBranchFilter}>
               <SelectTrigger
                 aria-label="Filter by branch"
-                className="h-9 w-full sm:w-[170px]"
+                className="h-10 w-full sm:w-[170px]"
               >
                 <SelectValue placeholder="Branch" />
               </SelectTrigger>

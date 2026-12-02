@@ -79,7 +79,7 @@ export function AgentLocationMap({
             size="sm"
             variant="outline"
             onClick={onRecenterClick}
-            className="h-8 gap-1.5 bg-background px-2.5 text-xs shadow-sm"
+            className="h-10 gap-1.5 bg-card px-2.5 text-xs"
           >
             <Crosshair className="h-3.5 w-3.5" aria-hidden />
             <span className="hidden sm:inline">{recenterLabel}</span>

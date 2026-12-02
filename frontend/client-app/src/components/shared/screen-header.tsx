@@ -3,13 +3,16 @@ import { Pressable, View } from "react-native";
 import { ArrowLeft } from "lucide-react-native";
 import { useNavigation } from "@react-navigation/native";
 import { Text } from "@/components/ui/text";
-import { BrandLogo } from "@/components/shared/brand-logo";
+import { colors } from "@/theme";
+import { cn } from "@/lib/utils";
 
 interface ScreenHeaderProps {
   title: string;
   subtitle?: string;
   action?: React.ReactNode;
   className?: string;
+  bleedX?: number;
+  bleedTop?: number;
 }
 
 export function ScreenHeader({
@@ -17,22 +20,29 @@ export function ScreenHeader({
   subtitle,
   action,
   className,
+  bleedX = 16,
+  bleedTop = 16,
 }: ScreenHeaderProps) {
   const navigation = useNavigation();
 
   return (
-    <View className={`flex-row items-center gap-3 mb-6 ${className ?? ""}`}>
+    <View
+      className={cn(
+        "mb-6 flex-row items-center gap-3 border-b border-border bg-card px-4 py-4",
+        className
+      )}
+      style={{ marginHorizontal: -bleedX, marginTop: -bleedTop }}
+    >
       <Pressable
         onPress={() => navigation.goBack()}
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel="Go back"
-        className="h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-background active:opacity-70"
+        className="h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-card active:bg-primary-light"
       >
-        <ArrowLeft size={18} color="#0F172A" />
+        <ArrowLeft size={20} color={colors.text} />
       </Pressable>
-      <BrandLogo size={28} />
-      <View className="flex-1">
+      <View className="min-w-0 flex-1">
         <Text variant="h3" weight="semibold" numberOfLines={1}>
           {title}
         </Text>

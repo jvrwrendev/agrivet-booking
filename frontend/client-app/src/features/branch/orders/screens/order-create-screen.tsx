@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   FlatList,
@@ -33,7 +34,10 @@ import { ProductDetailsSheet } from "@/components/shared/product-details-sheet";
 import { SuccessDialog } from "@/components/shared/success-dialog";
 import { ProductCard } from "@/components/shared/product-card";
 import { CategoryFilterButton } from "@/components/shared/category-filter";
-import { WizardHeader, type WizardStep } from "@/components/shared/wizard-header";
+import {
+  WizardHeader,
+  type WizardStep,
+} from "@/components/shared/wizard-header";
 import type { BranchStackParamList } from "@/app/navigation/types";
 
 type Step = "products" | "cart" | "review";
@@ -68,7 +72,7 @@ export function OrderCreateScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmedReference, setConfirmedReference] = useState<string | null>(
-    null,
+    null
   );
 
   const branchId = user?.branchId ?? "";
@@ -110,7 +114,7 @@ export function OrderCreateScreen() {
       Array.from(new Set(products.map((p) => p.categoryName)))
         .filter(Boolean)
         .sort(),
-    [products],
+    [products]
   );
 
   const filteredProducts = useMemo(() => {
@@ -142,7 +146,7 @@ export function OrderCreateScreen() {
     if (submitting || cart.items.length === 0) return;
     if (!branchId) {
       setError(
-        "Your account is not linked to a branch. Contact an administrator.",
+        "Your account is not linked to a branch. Contact an administrator."
       );
       return;
     }
@@ -160,7 +164,7 @@ export function OrderCreateScreen() {
       setError(
         submitError instanceof Error && submitError.message
           ? submitError.message
-          : "Failed to create order. Please try again.",
+          : "Failed to create order. Please try again."
       );
     } finally {
       setSubmitting(false);
@@ -190,7 +194,7 @@ export function OrderCreateScreen() {
                 onChangeText={setProductQuery}
                 placeholder="Search products"
                 autoCapitalize="none"
-                leftIcon={<Search size={18} color="#64748B" />}
+                leftIcon={<Search size={18} color={colors.textSecondary} />}
               />
               <CategoryFilterButton
                 categories={categories}
@@ -238,7 +242,7 @@ export function OrderCreateScreen() {
                       cart.setQuantity(
                         item.id,
                         (cart.items.find((i) => i.productId === item.id)
-                          ?.quantity ?? 0) - 1,
+                          ?.quantity ?? 0) - 1
                       )
                     }
                     onInfo={() => setDetailProduct(item)}
@@ -252,7 +256,7 @@ export function OrderCreateScreen() {
                   label={`View cart (${cart.totalQuantity})`}
                   size="control"
                   fullWidth
-                  leftIcon={<ShoppingCart size={18} color="#FFFFFF" />}
+                  leftIcon={<ShoppingCart size={18} color={colors.white} />}
                   onPress={() => setStep("cart")}
                 />
               </View>
@@ -302,7 +306,7 @@ export function OrderCreateScreen() {
                       accessibilityRole="button"
                       accessibilityLabel="Remove item"
                     >
-                      <Trash2 size={18} color="#DC2626" />
+                      <Trash2 size={18} color={colors.error} />
                     </Pressable>
                   </View>
                   <View className="mt-3 w-36">
@@ -403,7 +407,7 @@ export function OrderCreateScreen() {
                 <View className="mt-4 flex-row items-start gap-2.5 rounded-md border border-danger/30 bg-danger/5 px-3 py-2.5">
                   <AlertCircle
                     size={14}
-                    color="#DC2626"
+                    color={colors.error}
                     style={{ marginTop: 2 }}
                   />
                   <Text variant="small" tone="danger" className="flex-1">

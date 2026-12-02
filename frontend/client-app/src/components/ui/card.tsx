@@ -7,14 +7,19 @@ interface CardProps extends ViewProps {
   padded?: boolean;
 }
 
-export function Card({ className, padded = true, children, ...rest }: CardProps) {
+export function Card({
+  className,
+  padded = true,
+  children,
+  ...rest
+}: CardProps) {
   return (
     <View
       {...rest}
       className={cn(
-        "rounded-lg border border-border bg-card",
+        "rounded-2xl border border-border bg-card",
         padded && "p-4",
-        className,
+        className
       )}
     >
       {children}

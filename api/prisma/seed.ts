@@ -45,10 +45,6 @@ const catalog = JSON.parse(
   products: SeedProduct[];
 };
 
-// Deterministic branch allocation used only to create opening stock. The
-// per-branch quantities always add back up to the product's total.
-const BRANCH_WEIGHTS = [0.4, 0.2, 0.15, 0.1, 0.07, 0.05, 0.03];
-
 async function seedUsers() {
   const email = process.env.SEED_ADMIN_EMAIL ?? "admin@agrivet.local";
   const name = process.env.SEED_ADMIN_NAME ?? "System Administrator";
@@ -302,50 +298,36 @@ async function seedProducts(
 
     if (existingRows.length > 0) continue;
 
-    let remaining = product.stockQuantity;
-    const allocations = catalog.branches.map((branch, index) => {
-      const weight = BRANCH_WEIGHTS[index] ?? 0;
-      const quantity = Math.floor(product.stockQuantity * weight);
-      remaining -= quantity;
-      return { branchId: branch.id, quantity };
+    const status = computeStockStatus(
+      product.stockQuantity,
+      product.minimumStockLevel,
+    );
+
+    await prisma.inventoryStock.create({
+      data: {
+        productId: record.id,
+        currentStock: product.stockQuantity,
+        minimumStock: product.minimumStockLevel,
+        status,
+      },
     });
 
-    const first = allocations[0];
-    if (first) first.quantity += remaining;
-
-    for (const allocation of allocations) {
-      const status = computeStockStatus(
-        allocation.quantity,
-        product.minimumStockLevel,
-      );
-
-      await prisma.inventoryStock.create({
+    if (product.stockQuantity > 0) {
+      await prisma.inventoryTransaction.create({
         data: {
           productId: record.id,
-          branchId: allocation.branchId,
-          currentStock: allocation.quantity,
-          minimumStock: product.minimumStockLevel,
-          status,
+          branchId: catalog.branches[0]?.id ?? "",
+          type: "STOCK_IN",
+          quantity: product.stockQuantity,
+          previousStock: 0,
+          newStock: product.stockQuantity,
+          reason: "Opening stock",
+          performedById: admin.id,
+          performedByName: admin.name,
+          referenceType: "PRODUCT_OPENING",
+          referenceId: `${record.id}:opening`,
         },
       });
-
-      if (allocation.quantity > 0) {
-        await prisma.inventoryTransaction.create({
-          data: {
-            productId: record.id,
-            branchId: allocation.branchId,
-            type: "STOCK_IN",
-            quantity: allocation.quantity,
-            previousStock: 0,
-            newStock: allocation.quantity,
-            reason: "Opening stock",
-            performedById: admin.id,
-            performedByName: admin.name,
-            referenceType: "PRODUCT_OPENING",
-            referenceId: `${record.id}:${allocation.branchId}`,
-          },
-        });
-      }
     }
 
     created += 1;

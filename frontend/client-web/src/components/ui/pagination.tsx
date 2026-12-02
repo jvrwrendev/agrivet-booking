@@ -47,7 +47,7 @@ const PaginationLink = ({
     aria-current={isActive ? "page" : undefined}
     variant={isActive ? "default" : "ghost"}
     size="icon"
-    className={cn("h-8 w-8", className)}
+    className={cn("h-10 w-10", className)}
     {...props}
   />
 );
@@ -60,7 +60,7 @@ const PaginationPrevious = ({
   <Button
     variant="ghost"
     size="icon"
-    className={cn("h-8 w-8", className)}
+    className={cn("h-10 w-10", className)}
     aria-label="Go to previous page"
     {...props}
   >
@@ -76,7 +76,7 @@ const PaginationNext = ({
   <Button
     variant="ghost"
     size="icon"
-    className={cn("h-8 w-8", className)}
+    className={cn("h-10 w-10", className)}
     aria-label="Go to next page"
     {...props}
   >
@@ -91,7 +91,7 @@ const PaginationEllipsis = ({
 }: React.ComponentProps<"span">) => (
   <span
     aria-hidden
-    className={cn("flex h-8 w-8 items-center justify-center", className)}
+    className={cn("flex h-10 w-10 items-center justify-center", className)}
     {...props}
   >
     <MoreHorizontal className="h-4 w-4" />

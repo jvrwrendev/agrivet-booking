@@ -7,6 +7,7 @@ import { Prisma as PrismaNamespace } from "@prisma/client";
 import { Errors } from "../../lib/app-error.js";
 import { prisma } from "../../lib/prisma.js";
 import { computeStockStatus, deriveProductStatus } from "../../lib/stock.js";
+import { getSettings } from "../settings/settings.service.js";
 import type {
   InventoryAlertsQueryDto,
   InventoryListQueryDto,
@@ -15,7 +16,6 @@ import type {
   StockAdjustmentDto,
   StockInDto,
   StockOutDto,
-  StockTransferDto,
   TransactionListQueryDto,
 } from "./dto/index.js";
 
@@ -36,7 +36,6 @@ const INVENTORY_INCLUDE = {
       status: true,
     },
   },
-  branch: { select: { id: true, name: true } },
 } satisfies Prisma.InventoryStockInclude;
 
 type InventoryRowRecord = Prisma.InventoryStockGetPayload<{
@@ -59,8 +58,6 @@ export interface InventoryItemView {
   sku: string;
   categoryId: string | null;
   categoryName: string;
-  branchId: string;
-  branchName: string;
   currentStock: number;
   reservedStock: number;
   availableStock: number;
@@ -121,8 +118,6 @@ function toInventoryItem(row: InventoryRowRecord): InventoryItemView {
     sku: row.product.sku,
     categoryId: row.product.categoryId,
     categoryName: row.product.category?.name ?? "Uncategorized",
-    branchId: row.branchId,
-    branchName: row.branch.name,
     currentStock: row.currentStock,
     reservedStock: row.reservedStock,
     availableStock: Math.max(0, row.currentStock - row.reservedStock),
@@ -183,15 +178,13 @@ export async function resolveBranchId(
 export async function ensureStockRow(
   tx: Prisma.TransactionClient,
   productId: string,
-  branchId: string,
   minimumStock: number,
 ): Promise<Prisma.InventoryStockGetPayload<Record<string, never>>> {
   return tx.inventoryStock.upsert({
-    where: { productId_branchId: { productId, branchId } },
+    where: { productId },
     update: {},
     create: {
       productId,
-      branchId,
       currentStock: 0,
       minimumStock,
       status: "OUT_OF_STOCK",
@@ -227,18 +220,23 @@ export async function refreshProductTotals(
   });
 
   const total = aggregate._sum.currentStock ?? 0;
+  const settings = await getSettings();
+  const effectiveMinimum =
+    product.minimumStockLevel > 0
+      ? product.minimumStockLevel
+      : settings.inventory.lowStockThreshold;
 
   await tx.product.update({
     where: { id: productId },
     data: {
       stockQuantity: total,
-      stockStatus: computeStockStatus(total, product.minimumStockLevel),
+      stockStatus: computeStockStatus(total, effectiveMinimum),
       status: deriveProductStatus(product.status, total),
     },
   });
 }
 
-async function recordTransaction(
+export async function recordTransaction(
   tx: Prisma.TransactionClient,
   input: {
     productId: string;
@@ -345,7 +343,6 @@ export async function listInventory(
       { sku: { contains: query.search, mode: "insensitive" } },
       { brand: { contains: query.search, mode: "insensitive" } },
       { category: { name: { contains: query.search, mode: "insensitive" } } },
-      { inventory: { some: { branch: { name: { contains: query.search, mode: "insensitive" } } } } },
     ];
   }
   if (query.productId) productWhere.id = query.productId;
@@ -353,7 +350,6 @@ export async function listInventory(
 
   const where: Prisma.InventoryStockWhereInput = {
     product: productWhere,
-    ...(query.branchId ? { branchId: query.branchId } : {}),
     ...(query.status ? { status: query.status } : {}),
   };
 
@@ -403,29 +399,8 @@ export async function listAlerts(
     IN_STOCK: 3,
   };
 
-  if (query.branchId) {
-    const rows = await prisma.inventoryStock.findMany({
-      where: {
-        branchId: query.branchId,
-        product: { status: { not: "INACTIVE" } },
-        status: { in: ["LOW_STOCK", "CRITICAL", "OUT_OF_STOCK"] },
-      },
-      include: INVENTORY_INCLUDE,
-    });
-
-    return rows
-      .sort(
-        (a, b) =>
-          (severity[a.status] ?? 9) - (severity[b.status] ?? 9) ||
-          a.currentStock - b.currentStock ||
-          a.product.name.localeCompare(b.product.name),
-      )
-      .slice(0, query.limit)
-      .map(toInventoryItem);
-  }
-
-  // Without a branch filter, an alert is a product-level concern. Report the
-  // product's total stock and use its largest branch holding for context.
+  // Alerts are a product-level concern. Report the product's total stock.
+  const settings = await getSettings();
   const products = await prisma.product.findMany({
     where: {
       status: { not: "INACTIVE" },
@@ -447,12 +422,9 @@ export async function listAlerts(
     include: INVENTORY_INCLUDE,
   });
 
-  const largestRow = new Map<string, InventoryRowRecord>();
+  const rowsByProduct = new Map<string, InventoryRowRecord>();
   for (const row of rows) {
-    const current = largestRow.get(row.productId);
-    if (!current || row.currentStock > current.currentStock) {
-      largestRow.set(row.productId, row);
-    }
+    rowsByProduct.set(row.productId, row);
   }
 
   return products
@@ -464,7 +436,7 @@ export async function listAlerts(
     )
     .slice(0, query.limit)
     .flatMap((product) => {
-      const row = largestRow.get(product.id);
+      const row = rowsByProduct.get(product.id);
       if (!row) return [];
       const item = toInventoryItem(row);
       return [
@@ -472,7 +444,10 @@ export async function listAlerts(
           ...item,
           currentStock: product.stockQuantity,
           availableStock: product.stockQuantity,
-          minimumStock: product.minimumStockLevel,
+          minimumStock:
+            product.minimumStockLevel > 0
+              ? product.minimumStockLevel
+              : settings.inventory.lowStockThreshold,
           status: product.stockStatus,
         },
       ];
@@ -480,57 +455,8 @@ export async function listAlerts(
 }
 
 export async function getInventorySummary(
-  query: InventorySummaryQueryDto,
+  _query: InventorySummaryQueryDto,
 ): Promise<InventorySummary> {
-  const branchId = query.branchId;
-
-  if (branchId) {
-    const rows = await prisma.inventoryStock.findMany({
-      where: { branchId },
-      include: {
-        product: {
-          select: {
-            id: true,
-            name: true,
-            sku: true,
-            costPrice: true,
-            status: true,
-          },
-        },
-        branch: { select: { id: true, name: true } },
-      },
-    });
-
-    let totalUnits = 0;
-    let inventoryValue = 0;
-    const statusCounts: Record<string, number> = {
-      LOW_STOCK: 0,
-      CRITICAL: 0,
-      OUT_OF_STOCK: 0,
-    };
-
-    for (const row of rows) {
-      totalUnits += row.currentStock;
-      inventoryValue += row.currentStock * Number(row.product.costPrice);
-      if (row.product.status !== "INACTIVE") {
-        statusCounts[row.status] = (statusCounts[row.status] ?? 0) + 1;
-      }
-    }
-
-    const productIds = new Set(rows.map((row) => row.productId));
-    const alerts = await listAlerts({ branchId, limit: 10 });
-
-    return {
-      totalProducts: productIds.size,
-      totalUnits,
-      inventoryValue: Number(inventoryValue.toFixed(2)),
-      lowStockCount: statusCounts.LOW_STOCK ?? 0,
-      criticalCount: statusCounts.CRITICAL ?? 0,
-      outOfStockCount: statusCounts.OUT_OF_STOCK ?? 0,
-      alerts,
-    };
-  }
-
   const products = await prisma.product.findMany({
     select: {
       id: true,
@@ -623,12 +549,7 @@ export async function stockIn(
   return prisma.$transaction(async (tx) => {
     const product = await mustGetProduct(tx, input.productId);
     const branchId = await resolveBranchId(tx, input.branchId);
-    const row = await ensureStockRow(
-      tx,
-      product.id,
-      branchId,
-      product.minimumStockLevel,
-    );
+    const row = await ensureStockRow(tx, product.id, product.minimumStockLevel);
     const updated = await incrementStock(tx, row.id, input.quantity);
     await refreshProductTotals(tx, product.id);
 
@@ -659,12 +580,7 @@ export async function stockOut(
   return prisma.$transaction(async (tx) => {
     const product = await mustGetProduct(tx, input.productId);
     const branchId = await resolveBranchId(tx, input.branchId);
-    const row = await ensureStockRow(
-      tx,
-      product.id,
-      branchId,
-      product.minimumStockLevel,
-    );
+    const row = await ensureStockRow(tx, product.id, product.minimumStockLevel);
     const updated = await decrementStock(
       tx,
       row.id,
@@ -700,12 +616,7 @@ export async function adjustStock(
   return prisma.$transaction(async (tx) => {
     const product = await mustGetProduct(tx, input.productId);
     const branchId = await resolveBranchId(tx, input.branchId);
-    const row = await ensureStockRow(
-      tx,
-      product.id,
-      branchId,
-      product.minimumStockLevel,
-    );
+    const row = await ensureStockRow(tx, product.id, product.minimumStockLevel);
 
     const updated =
       input.quantity > 0
@@ -727,80 +638,6 @@ export async function adjustStock(
 
     const item = await tx.inventoryStock.findUniqueOrThrow({
       where: { id: updated.id },
-      include: INVENTORY_INCLUDE,
-    });
-
-    return { item: toInventoryItem(item), transaction: toTransaction(transaction) };
-  });
-}
-
-export async function transferStock(
-  input: StockTransferDto,
-  actor: InventoryActor,
-): Promise<{ item: InventoryItemView; transaction: InventoryTransactionView }> {
-  return prisma.$transaction(async (tx) => {
-    const product = await mustGetProduct(tx, input.productId);
-
-    const fromBranch = await tx.branch.findUnique({
-      where: { id: input.fromBranchId },
-      select: { id: true, name: true },
-    });
-    if (!fromBranch) throw Errors.notFound("Source branch not found");
-
-    const toBranch = await tx.branch.findUnique({
-      where: { id: input.toBranchId },
-      select: { id: true, name: true },
-    });
-    if (!toBranch) throw Errors.notFound("Destination branch not found");
-
-    const fromRow = await ensureStockRow(
-      tx,
-      product.id,
-      fromBranch.id,
-      product.minimumStockLevel,
-    );
-    const toRow = await ensureStockRow(
-      tx,
-      product.id,
-      toBranch.id,
-      product.minimumStockLevel,
-    );
-
-    const fromUpdated = await decrementStock(
-      tx,
-      fromRow.id,
-      input.quantity,
-      product.name,
-    );
-    const toUpdated = await incrementStock(tx, toRow.id, input.quantity);
-    await refreshProductTotals(tx, product.id);
-
-    const reason = input.reason || `Transfer ${fromBranch.name} → ${toBranch.name}`;
-
-    await recordTransaction(tx, {
-      productId: product.id,
-      branchId: fromBranch.id,
-      type: "TRANSFER",
-      quantity: -input.quantity,
-      previousStock: fromUpdated.currentStock + input.quantity,
-      newStock: fromUpdated.currentStock,
-      reason,
-      actor,
-    });
-
-    const transaction = await recordTransaction(tx, {
-      productId: product.id,
-      branchId: toBranch.id,
-      type: "TRANSFER",
-      quantity: input.quantity,
-      previousStock: toUpdated.currentStock - input.quantity,
-      newStock: toUpdated.currentStock,
-      reason,
-      actor,
-    });
-
-    const item = await tx.inventoryStock.findUniqueOrThrow({
-      where: { id: toUpdated.id },
       include: INVENTORY_INCLUDE,
     });
 
@@ -924,18 +761,21 @@ export async function commitOrderStockInTransaction(
     }
 
     const product = await mustGetProduct(tx, item.productId);
-    const row = await ensureStockRow(
-      tx,
-      product.id,
-      branchId,
-      product.minimumStockLevel,
-    );
+    const row = await ensureStockRow(tx, product.id, product.minimumStockLevel);
     const updated = await decrementStock(
       tx,
       row.id,
       item.quantity,
       product.name,
     );
+
+    // Consume any prior reservation for this order.
+    if (row.reservedStock > 0) {
+      await tx.inventoryStock.update({
+        where: { id: row.id },
+        data: { reservedStock: { decrement: Math.min(row.reservedStock, item.quantity) } },
+      });
+    }
 
     await recordTransaction(tx, {
       productId: product.id,
@@ -1030,7 +870,6 @@ export async function releaseOrderStockInTransaction(
     const stockRow = await ensureStockRow(
       tx,
       product.id,
-      row.branchId,
       product.minimumStockLevel,
     );
     const updated = await incrementStock(tx, stockRow.id, quantity);
@@ -1055,6 +894,43 @@ export async function releaseOrderStockInTransaction(
     for (const row of committed) {
       await refreshProductTotals(tx, row.productId);
     }
+  }
+
+  // Release any uncommitted reservations (e.g. cancelled pending bookings).
+  const reservations = await tx.inventoryTransaction.findMany({
+    where: {
+      referenceType,
+      referenceId,
+      type: "RESERVATION",
+    },
+    select: { productId: true, quantity: true, branchId: true },
+  });
+  const committedProducts = new Set(committed.map((r) => r.productId));
+  for (const resv of reservations) {
+    if (committedProducts.has(resv.productId)) continue;
+    const existingRelease = await tx.inventoryTransaction.findFirst({
+      where: { referenceType, referenceId, type: "RELEASE", productId: resv.productId },
+    });
+    if (existingRelease) continue;
+    const product = await mustGetProduct(tx, resv.productId);
+    const row = await ensureStockRow(tx, product.id, product.minimumStockLevel);
+    const newReserved = Math.max(0, row.reservedStock - resv.quantity);
+    await tx.inventoryStock.update({
+      where: { id: row.id },
+      data: { reservedStock: newReserved },
+    });
+    await recordTransaction(tx, {
+      productId: product.id,
+      branchId: resv.branchId,
+      type: "RELEASE",
+      quantity: -resv.quantity,
+      previousStock: row.currentStock,
+      newStock: row.currentStock,
+      reason: `Reservation released for ${referenceType.replace("_", " ")} ${referenceId}`,
+      actor,
+      referenceType,
+      referenceId,
+    });
   }
 
   return { released, skipped };

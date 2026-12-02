@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { Building2, Eye, Mail, MoreHorizontal, Pencil, Phone, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { Building2, Eye, Mail, MoreHorizontal, Phone, Trash2 } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable, type DataTableColumn } from "@/components/common/DataTable";
@@ -24,17 +24,25 @@ import { getStatusVariant, humanize } from "@/lib/status";
 
 import type { Branch } from "@/types/branch";
 import { useBranchesStore } from "../hooks/useBranchesStore";
-import { BranchEditDialog } from "../components/BranchEditDialog";
+import { BranchDetailDialog } from "../components/BranchDetailDialog";
 import { formatNumber } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 
 export function BranchesListPage() {
   const { can } = usePermissions();
   const { branches, loading, error, refresh, deleteBranch } = useBranchesStore();
+  const [searchParams] = useSearchParams();
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [editing, setEditing] = useState<Branch | null>(null);
+  const [viewing, setViewing] = useState<Branch | null>(null);
   const [deleting, setDeleting] = useState<Branch | null>(null);
   const [deletePending, setDeletePending] = useState(false);
+
+  useEffect(() => {
+    const id = searchParams.get("view");
+    if (!id) return;
+    const found = branches.find((b) => b.id === id);
+    if (found) setViewing(found);
+  }, [searchParams, branches]);
 
   const filtered = useMemo(
     () =>
@@ -51,16 +59,17 @@ export function BranchesListPage() {
       header: "Branch",
       cell: (b) => (
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary-dark">
             <Building2 className="h-4 w-4" />
           </div>
           <div>
-            <Link
-              to={`/branches/${b.id}`}
-              className="text-sm font-medium hover:text-primary"
+            <button
+              type="button"
+              onClick={() => setViewing(b)}
+              className="text-left text-sm font-medium hover:text-primary-dark"
             >
               {b.name}
-            </Link>
+            </button>
             <div className="font-mono text-xs text-muted-foreground">
               {b.code}
             </div>
@@ -136,18 +145,10 @@ export function BranchesListPage() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link to={`/branches/${b.id}`}>
-                <Eye className="h-4 w-4" />
-                View details
-              </Link>
+            <DropdownMenuItem onSelect={() => setViewing(b)}>
+              <Eye className="h-4 w-4" />
+              View details
             </DropdownMenuItem>
-            {can("branches.manage") && (
-              <DropdownMenuItem onSelect={() => setEditing(b)}>
-                <Pencil className="h-4 w-4" aria-hidden />
-                Edit
-              </DropdownMenuItem>
-            )}
             {can("branches.manage") && (
               <DropdownMenuItem
                 className="text-destructive focus:text-destructive"
@@ -182,7 +183,7 @@ export function BranchesListPage() {
         onRetry={refresh}
         toolbar={
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger aria-label="Filter by status" className="h-9 w-full sm:w-[140px]">
+            <SelectTrigger aria-label="Filter by status" className="h-10 w-full sm:w-[140px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -194,9 +195,10 @@ export function BranchesListPage() {
         }
       />
 
-      <BranchEditDialog
-        branch={editing}
-        onOpenChange={(o) => !o && setEditing(null)}
+      <BranchDetailDialog
+        branch={viewing}
+        open={!!viewing}
+        onOpenChange={(o) => !o && setViewing(null)}
       />
 
       <ConfirmDialog

@@ -17,9 +17,11 @@ import {
   UserCog,
   Building2,
   CircleDollarSign,
+  CalendarDays,
 } from "lucide-react";
 
-import { PageHeader } from "@/components/common/PageHeader";
+import { useAuth } from "@/hooks/useAuth";
+import dashboardFields from "@/assets/dashboard-fields.jpg";
 import { StatisticsCard } from "@/components/common/StatisticsCard";
 import { ChartCard } from "@/components/common/ChartCard";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -63,6 +65,7 @@ import type { Booking } from "@/types/booking";
 import type { ReportsBundleDto } from "@/types/api";
 
 export function DashboardPage() {
+  const { user } = useAuth();
   const [inventorySummary, setInventorySummary] =
     useState<InventorySummary | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(true);
@@ -162,6 +165,20 @@ export function DashboardPage() {
 
   const lowStockItems = inventorySummary?.alerts ?? [];
   const totalCustomers = report?.summary.uniqueCustomers ?? 0;
+  const now = new Date();
+  const greeting =
+    now.getHours() < 12
+      ? "Good morning"
+      : now.getHours() < 18
+        ? "Good afternoon"
+        : "Good evening";
+  const firstName = user?.fullName.trim().split(/\s+/)[0] ?? "Administrator";
+  const formattedDate = new Intl.DateTimeFormat("en-PH", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(now);
 
   const recentCustomers = useMemo(() => {
     const seen = new Set<string>();
@@ -207,10 +224,30 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Dashboard"
-        description="Overview of bookings, inventory, and business performance."
-      />
+      <section className="relative overflow-hidden rounded-xl border border-primary-dark/20 bg-primary-dark">
+        <img
+          src={dashboardFields}
+          alt=""
+          aria-hidden
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-primary-dark/80" aria-hidden />
+        <div className="relative flex min-h-44 flex-col justify-center gap-5 p-6 sm:p-8 md:flex-row md:items-center md:justify-between">
+          <div className="max-w-2xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-white md:text-[28px]">
+              {greeting}, {firstName}
+            </h1>
+            <p className="mt-2 text-sm leading-6 text-white/80 md:text-[15px]">
+              Here is what is happening across your bookings, inventory, and
+              business operations today.
+            </p>
+          </div>
+          <div className="inline-flex w-fit items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-medium text-white sm:text-sm">
+            <CalendarDays className="h-4 w-4 shrink-0" aria-hidden />
+            <span>{formattedDate}</span>
+          </div>
+        </div>
+      </section>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatisticsCard
@@ -439,7 +476,7 @@ export function DashboardPage() {
                   <TableRow key={ap.agent}>
                     <TableCell>
                       <div className="flex items-center gap-2.5">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-light text-[10px] font-semibold text-primary-dark">
                           {idx + 1}
                         </span>
                         <span className="font-medium">{ap.agent}</span>
@@ -479,7 +516,7 @@ export function DashboardPage() {
           title="Recent Bookings"
           description="Latest booking transactions across all branches."
           actions={
-            <Button asChild variant="ghost" size="sm" className="h-8">
+            <Button asChild variant="ghost" size="sm" className="h-10">
               <Link to="/bookings">View all</Link>
             </Button>
           }
@@ -496,7 +533,7 @@ export function DashboardPage() {
             <ul className="divide-y">
               {recentBookings.map((booking) => (
                 <li key={booking.id} className="flex items-center gap-3 py-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted">
                     <ShoppingCart
                       className="h-4 w-4 text-muted-foreground"
                       aria-hidden
@@ -506,7 +543,7 @@ export function DashboardPage() {
                     <div className="flex items-center gap-2">
                       <Link
                         to={`/bookings/${booking.id}`}
-                        className="truncate text-sm font-medium text-foreground hover:text-primary"
+                        className="truncate text-sm font-medium text-foreground hover:text-primary-dark"
                       >
                         {booking.reference}
                       </Link>
@@ -537,7 +574,7 @@ export function DashboardPage() {
           title="Low Stock Alert"
           description="Products that need restocking attention."
           actions={
-            <Button asChild variant="ghost" size="sm" className="h-8">
+            <Button asChild variant="ghost" size="sm" className="h-10">
               <Link to="/inventory">Manage stock</Link>
             </Button>
           }
@@ -566,7 +603,7 @@ export function DashboardPage() {
               </TableHeader>
               <TableBody>
                 {lowStockItems.slice(0, 5).map((product) => (
-                  <TableRow key={`${product.productId}-${product.branchId}`}>
+                  <TableRow key={product.productId}>
                     <TableCell>
                       <div className="min-w-0">
                         <div className="truncate text-sm font-medium text-foreground">
@@ -601,7 +638,7 @@ export function DashboardPage() {
         title="Recent Customers"
         description="Customers with the latest bookings."
         actions={
-          <Button asChild variant="ghost" size="sm" className="h-8">
+          <Button asChild variant="ghost" size="sm" className="h-10">
             <Link to="/customers">View all</Link>
           </Button>
         }
@@ -622,7 +659,7 @@ export function DashboardPage() {
                 className="flex items-center gap-3 rounded-lg border p-3"
               >
                 <Avatar className="h-9 w-9">
-                  <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
+                  <AvatarFallback className="bg-primary-light text-xs font-semibold text-primary-dark">
                     {initials(customer.fullName)}
                   </AvatarFallback>
                 </Avatar>

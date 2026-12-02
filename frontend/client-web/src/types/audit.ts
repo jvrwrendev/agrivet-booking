@@ -1,11 +1,15 @@
 export interface AuditLog {
   id: string;
-  userId: string;
-  userName: string;
+  actorId: string | null;
+  actorName: string;
   action: string;
   module: string;
+  entityType: string | null;
+  entityId: string | null;
   description: string;
-  ipAddress: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+  metadata: unknown;
   timestamp: string;
 }
 

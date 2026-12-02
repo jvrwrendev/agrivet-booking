@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React, { useCallback, useMemo, useState } from "react";
 import { FlatList, Pressable, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -45,7 +46,7 @@ export function BookingListScreen() {
   useFocusEffect(
     useCallback(() => {
       void load();
-    }, [load]),
+    }, [load])
   );
 
   const onRefresh = useCallback(() => {
@@ -64,7 +65,7 @@ export function BookingListScreen() {
           booking.reference.toLowerCase().includes(normalizedQuery)
         );
       }),
-    [bookings, normalizedQuery],
+    [bookings, normalizedQuery]
   );
 
   const header = (
@@ -80,7 +81,7 @@ export function BookingListScreen() {
             accessibilityLabel="New booking"
             className="h-10 w-10 items-center justify-center rounded-full bg-primary active:opacity-80"
           >
-            <Plus size={20} color="#FFFFFF" />
+            <Plus size={20} color={colors.white} />
           </Pressable>
         }
       />
@@ -93,7 +94,7 @@ export function BookingListScreen() {
           placeholder="Search by customer or reference"
           autoCapitalize="none"
           autoCorrect={false}
-          leftIcon={<Search size={18} color="#64748B" />}
+          leftIcon={<Search size={18} color={colors.textSecondary} />}
         />
       </View>
     </View>
@@ -112,9 +113,7 @@ export function BookingListScreen() {
           : "Create your first booking to see it here."
       }
       actionLabel={query ? undefined : "New Booking"}
-      onAction={
-        query ? undefined : () => navigation.navigate("BookingCreate")
-      }
+      onAction={query ? undefined : () => navigation.navigate("BookingCreate")}
     />
   );
 
@@ -128,7 +127,7 @@ export function BookingListScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#16A34A"
+            tintColor={colors.primary}
           />
         }
         ListHeaderComponent={header}

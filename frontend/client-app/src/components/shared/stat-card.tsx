@@ -16,8 +16,8 @@ interface StatCardProps {
 
 const chipToneClass: Record<Tone, string> = {
   default: "bg-secondary",
-  primary: "bg-primary/10",
-  success: "bg-success/10",
+  primary: "bg-primary-light",
+  success: "bg-primary-light",
   warning: "bg-warning/10",
   info: "bg-info/10",
   danger: "bg-danger/10",
@@ -37,8 +37,8 @@ export function StatCard({
         <Text
           variant="label"
           tone="muted"
-          className="flex-1"
-          numberOfLines={1}
+          className="min-h-8 flex-1"
+          numberOfLines={2}
         >
           {label}
         </Text>

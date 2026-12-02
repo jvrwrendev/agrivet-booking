@@ -37,7 +37,7 @@ export function LoadingState({
                 <Skeleton className="h-3 w-24" />
                 <Skeleton className="h-6 w-16" />
               </div>
-              <Skeleton className="h-9 w-9 rounded-md" />
+              <Skeleton className="h-10 w-10 rounded-lg" />
             </div>
           </div>
         ))}
@@ -51,7 +51,7 @@ export function LoadingState({
         {Array.from({ length: rows }).map((_, i) => (
           <div key={i} className="space-y-2">
             <Skeleton className="h-4 w-32" />
-            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-10 w-full" />
           </div>
         ))}
       </div>
@@ -83,9 +83,9 @@ export function LoadingState({
     <div className={cn("space-y-3", className)} aria-busy="true">
       {showHeader && (
         <div className="flex flex-wrap gap-3">
-          <Skeleton className="h-9 w-64" />
-          <Skeleton className="h-9 w-32" />
-          <Skeleton className="h-9 w-32" />
+          <Skeleton className="h-10 w-64" />
+          <Skeleton className="h-10 w-32" />
+          <Skeleton className="h-10 w-32" />
         </div>
       )}
       <div className="rounded-lg border bg-card">

@@ -8,9 +8,7 @@
     "scheme": "agrivet",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "assetBundlePatterns": [
-      "**/*"
-    ],
+    "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "ph.agrivet.mobile",
@@ -55,7 +53,8 @@
         }
       ],
       "expo-task-manager",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-font"
     ],
     "experiments": {
       "tsconfigPaths": true

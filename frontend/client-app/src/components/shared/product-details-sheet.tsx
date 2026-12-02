@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React, { useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { ShoppingCart, X } from "lucide-react-native";
@@ -61,7 +62,7 @@ function SheetContent({
       <View>
         <ProductImage
           source={product.image}
-          className="h-48 w-full rounded-xl border border-border"
+          className="h-48 w-full rounded-2xl border border-border"
           iconSize={40}
         />
         <Pressable
@@ -69,9 +70,9 @@ function SheetContent({
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel="Close product details"
-          className="absolute right-3 top-3 h-9 w-9 items-center justify-center rounded-full border border-border bg-background/90 active:bg-accent/10"
+          className="absolute right-3 top-3 h-9 w-9 items-center justify-center rounded-full border border-border bg-card active:bg-accent"
         >
-          <X size={16} color="#0F172A" />
+          <X size={16} color={colors.text} />
         </Pressable>
       </View>
 
@@ -108,7 +109,7 @@ function SheetContent({
         {product.description}
       </Text>
 
-      <View className="mt-4 rounded-xl border border-border bg-background px-4 py-1">
+      <View className="mt-4 rounded-2xl border border-border bg-card px-4 py-1">
         <SpecRow label="Category" value={product.categoryName} />
         <SpecRow label="Brand" value={product.brand} />
         <SpecRow label="Supplier" value={product.supplier} />
@@ -119,8 +120,8 @@ function SheetContent({
       <View className="mt-5 h-px bg-border" />
 
       <View className="mt-4">
-        <Text variant="label" tone="muted" className="mb-2">
-          ADD TO CART
+        <Text variant="title" weight="semibold" className="mb-2">
+          Add to cart
         </Text>
         {addHint ? (
           <Text variant="small" tone={outOfStock ? "danger" : "muted"}>
@@ -138,7 +139,7 @@ function SheetContent({
           label={qty > 1 ? `Add ${qty} to cart` : "Add to cart"}
           size="control"
           fullWidth
-          leftIcon={<ShoppingCart size={18} color="#FFFFFF" />}
+          leftIcon={<ShoppingCart size={18} color={colors.white} />}
           disabled={qty === 0 || remaining === 0}
           className="mt-3"
           onPress={() => onAdd(product, qty)}
@@ -164,7 +165,7 @@ export function ProductDetailsSheet({
       <Pressable onPress={onClose} className="flex-1 justify-end bg-black/50">
         <Pressable
           onPress={() => {}}
-          className="w-full self-center rounded-t-2xl border-t border-border bg-background"
+          className="w-full self-center rounded-t-2xl border-t border-border bg-card"
         >
           {product ? (
             <SheetContent

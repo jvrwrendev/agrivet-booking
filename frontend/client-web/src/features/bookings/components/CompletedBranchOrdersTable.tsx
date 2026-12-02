@@ -52,7 +52,7 @@ export function CompletedBranchOrdersTable() {
       cell: (o) => (
         <Link
           to={`/branch-orders/${o.id}`}
-          className="font-mono text-xs font-medium hover:text-primary"
+          className="font-mono text-xs font-medium hover:text-primary-dark"
         >
           {o.reference}
         </Link>
@@ -181,7 +181,7 @@ export function CompletedBranchOrdersTable() {
           <Select value={branchFilter} onValueChange={setBranchFilter}>
             <SelectTrigger
               aria-label="Filter completed branch orders by branch"
-              className="h-9 w-full sm:w-[170px]"
+              className="h-10 w-full sm:w-[170px]"
             >
               <SelectValue placeholder="Branch" />
             </SelectTrigger>

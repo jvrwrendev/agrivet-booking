@@ -16,8 +16,12 @@ import { bookingsModule } from "./modules/bookings/bookings.module.js";
 import { branchOrdersModule } from "./modules/branch-orders/branch-orders.module.js";
 import { reportsModule } from "./modules/reports/reports.module.js";
 import { agentLocationsModule } from "./modules/agent-locations/agent-locations.module.js";
+import { settingsModule } from "./modules/settings/settings.module.js";
+import { auditLogsModule } from "./modules/audit-logs/audit-logs.module.js";
+import { notificationsModule } from "./modules/notifications/notifications.module.js";
 import { registerModules } from "./app.module.js";
 import { authenticateUnlessPublic } from "./middleware/auth.middleware.js";
+import { maintenanceMiddleware } from "./middleware/maintenance.middleware.js";
 import {
   errorHandler,
   notFoundHandler,
@@ -87,6 +91,7 @@ export function createApp(): Express {
   app.use(cookieParser());
 
   app.use(authenticateUnlessPublic);
+  app.use(maintenanceMiddleware);
 
   app.get("/health", (_req, res) => {
     sendSuccess(res, { status: "ok" });
@@ -105,6 +110,9 @@ export function createApp(): Express {
     branchOrdersModule,
     reportsModule,
     agentLocationsModule,
+    settingsModule,
+    auditLogsModule,
+    notificationsModule,
   ]);
 
   app.use(notFoundHandler);

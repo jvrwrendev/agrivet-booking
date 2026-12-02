@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React, { useCallback, useState } from "react";
 import { FlatList, Pressable, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -37,7 +38,7 @@ export function OrderListScreen() {
       setError(
         loadError instanceof Error && loadError.message
           ? loadError.message
-          : "Failed to load orders.",
+          : "Failed to load orders."
       );
     } finally {
       setLoading(false);
@@ -48,7 +49,7 @@ export function OrderListScreen() {
   useFocusEffect(
     useCallback(() => {
       void load();
-    }, [load]),
+    }, [load])
   );
 
   const onRefresh = useCallback(() => {
@@ -76,7 +77,7 @@ export function OrderListScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#16A34A"
+            tintColor={colors.primary}
           />
         }
         ListHeaderComponent={
@@ -92,7 +93,7 @@ export function OrderListScreen() {
                   accessibilityLabel="New order"
                   className="h-10 w-10 items-center justify-center rounded-full bg-primary active:opacity-80"
                 >
-                  <Plus size={20} color="#FFFFFF" />
+                  <Plus size={20} color={colors.white} />
                 </Pressable>
               }
             />
@@ -105,7 +106,7 @@ export function OrderListScreen() {
                 placeholder="Search by reference or status"
                 autoCapitalize="none"
                 autoCorrect={false}
-                leftIcon={<Search size={18} color="#64748B" />}
+                leftIcon={<Search size={18} color={colors.textSecondary} />}
               />
             </View>
           </View>

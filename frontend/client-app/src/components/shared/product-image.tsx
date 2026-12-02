@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React, { useState } from "react";
 import {
   Image,
@@ -48,7 +49,7 @@ export function ProductImage({
       className={cn("items-center justify-center bg-secondary", className)}
       style={style as StyleProp<ViewStyle>}
     >
-      {fallbackIcon ?? <Package size={iconSize} color="#64748B" />}
+      {fallbackIcon ?? <Package size={iconSize} color={colors.textSecondary} />}
     </View>
   );
 }

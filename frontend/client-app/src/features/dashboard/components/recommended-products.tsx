@@ -1,10 +1,6 @@
+import { colors } from "@/theme";
 import React from "react";
-import {
-  Pressable,
-  ScrollView,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { ChevronRight, Package } from "lucide-react-native";
 import { formatCurrency } from "@/lib/utils";
 import { getProductStockStatus, type Product } from "@/types/product";
@@ -85,7 +81,7 @@ function ProductCard({
             iconSize={28}
           />
           {outOfStock ? (
-            <View className="absolute inset-0 items-center justify-center bg-background/60">
+            <View className="absolute inset-0 items-center justify-center bg-card/60">
               <View className="rounded-full bg-foreground/90 px-3 py-1">
                 <Text variant="small" weight="semibold" className="text-white">
                   Out of stock
@@ -150,7 +146,9 @@ export function RecommendedProducts({
               variant="outline"
               size="sm"
               label="Browse catalog"
-              rightIcon={<ChevronRight size={14} color="#64748B" />}
+              rightIcon={
+                <ChevronRight size={14} color={colors.textSecondary} />
+              }
               onPress={onBrowseCatalog}
             />
           ) : undefined
@@ -171,7 +169,7 @@ export function RecommendedProducts({
         <ErrorState description={error} onRetry={onRetry} />
       ) : products.length === 0 ? (
         <EmptyState
-          icon={<Package size={24} color="#64748B" />}
+          icon={<Package size={24} color={colors.textSecondary} />}
           title="No products available"
           description="Products will appear here once they are added to the catalog."
         />

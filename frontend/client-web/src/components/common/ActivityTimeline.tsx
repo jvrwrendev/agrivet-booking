@@ -24,7 +24,7 @@ export function ActivityTimeline({ events }: ActivityTimelineProps) {
             className={cn(
               "absolute -left-[27px] top-0 flex h-5 w-5 items-center justify-center rounded-full border bg-background",
               event.active
-                ? "border-primary text-primary"
+                ? "border-primary text-primary-dark"
                 : "border-border text-muted-foreground"
             )}
           >

@@ -17,8 +17,10 @@ import {
 } from "./dto/index.js";
 import {
   changePassword,
+  getAllLoginHistory,
   getActiveSessions,
   getCurrentUser,
+  getLoginHistory,
   login,
   register,
   resendVerificationEmail,
@@ -166,5 +168,24 @@ export const revokeAllSessionsController = asyncHandler(
     await revokeAllSessions(req.user.id);
     res.clearCookie(AUTH_COOKIE_NAME, cookieOptions);
     return sendSuccess(res, { message: "Logged out everywhere" });
+  },
+);
+
+export const getLoginHistoryController = asyncHandler(
+  async (req: AuthenticatedRequest, res) => {
+    const page = Number(req.query.page ?? 1);
+    const pageSize = Number(req.query.pageSize ?? 20);
+    const result = await getLoginHistory(req.user.id, page, pageSize);
+    return sendSuccess(res, result);
+  },
+);
+
+export const getAllLoginHistoryController = asyncHandler(
+  async (req: AuthenticatedRequest, res) => {
+    const page = Number(req.query.page ?? 1);
+    const pageSize = Number(req.query.pageSize ?? 20);
+    const userId = typeof req.query.userId === "string" ? req.query.userId : undefined;
+    const result = await getAllLoginHistory(page, pageSize, userId);
+    return sendSuccess(res, result);
   },
 );

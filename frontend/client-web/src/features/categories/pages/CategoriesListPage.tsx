@@ -127,7 +127,7 @@ export function CategoriesListPage() {
       header: "Category",
       cell: (c) => (
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary-dark">
             <Tags className="h-4 w-4" />
           </div>
           <div>
@@ -147,7 +147,7 @@ export function CategoriesListPage() {
       cell: (c) => (
         <Link
           to={`/products?category=${c.id}`}
-          className="text-sm font-medium hover:text-primary"
+          className="text-sm font-medium hover:text-primary-dark"
         >
           {c.productCount}
         </Link>
@@ -262,7 +262,7 @@ export function CategoriesListPage() {
         }
         toolbar={
           <Select value={filters.status} onValueChange={setStatusFilter}>
-            <SelectTrigger aria-label="Filter by status" className="h-9 w-full sm:w-[140px]">
+            <SelectTrigger aria-label="Filter by status" className="h-10 w-full sm:w-[140px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -333,7 +333,7 @@ export function CategoriesListPage() {
                   }))
                 }
               >
-                <SelectTrigger id="categoryStatus" className="h-9">
+                <SelectTrigger id="categoryStatus" className="h-10">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

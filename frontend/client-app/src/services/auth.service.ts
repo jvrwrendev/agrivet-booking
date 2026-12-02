@@ -1,10 +1,12 @@
 import { ApiError, request } from "@/lib/api-client";
 import type {
+  AddressParts,
   AuthUser,
   LoginCredentials,
   RegisterCredentials,
   UpdateProfileInput,
 } from "@/types/auth";
+import { formatAddress, normalizeAddress } from "@/lib/utils";
 import type { Role } from "@/types/role";
 
 /** Shape of the `user` object returned by the API's auth endpoints. */
@@ -17,6 +19,7 @@ interface ApiUser {
   emailVerified: string | null;
   contactNumber: string | null;
   address: string | null;
+  addressParts: AddressParts | null;
   avatar: string | null;
   agentId: string | null;
   branchId: string | null;
@@ -35,6 +38,7 @@ function toAuthUser(apiUser: ApiUser): AuthUser {
     emailVerified: Boolean(apiUser.emailVerified),
     contactNumber: apiUser.contactNumber ?? undefined,
     address: apiUser.address ?? undefined,
+    addressParts: normalizeAddress(apiUser.addressParts),
     avatar: apiUser.avatar ?? undefined,
     agentId: apiUser.agentId ?? undefined,
     branchId: apiUser.branchId ?? undefined,
@@ -166,7 +170,10 @@ export async function updateAccountRequest(
         name: patch.fullName.trim(),
         email: patch.email.trim().toLowerCase(),
         contactNumber: patch.contactNumber.trim(),
-        address: patch.address.trim(),
+        address: patch.addressParts
+          ? formatAddress(patch.addressParts)
+          : patch.address.trim(),
+        addressParts: patch.addressParts ?? null,
         avatar: patch.avatar || null,
       },
     });

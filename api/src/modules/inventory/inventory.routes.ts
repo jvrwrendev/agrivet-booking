@@ -16,7 +16,6 @@ import {
   releaseOrderStockController,
   stockInController,
   stockOutController,
-  transferController,
 } from "./inventory.controller.js";
 import {
   inventoryAlertsQueryDto,
@@ -27,7 +26,6 @@ import {
   stockAdjustmentDto,
   stockInDto,
   stockOutDto,
-  stockTransferDto,
   transactionListQueryDto,
 } from "./dto/index.js";
 
@@ -82,12 +80,6 @@ inventoryRouter.post(
   "/adjustments",
   validateBody(stockAdjustmentDto),
   adjustmentController,
-);
-
-inventoryRouter.post(
-  "/transfers",
-  validateBody(stockTransferDto),
-  transferController,
 );
 
 inventoryRouter.post(

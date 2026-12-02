@@ -1,8 +1,13 @@
+import { colors } from "@/theme";
 import React, { useCallback, useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CheckCircle2 } from "lucide-react-native";
-import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
+import {
+  useNavigation,
+  useRoute,
+  type RouteProp,
+} from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { getProduct } from "@/services/product.service";
 import { useOrderCart } from "@/features/branch/orders/hooks/use-order-cart";
@@ -202,7 +207,7 @@ export function ProductDetailScreen() {
                   disabled={remaining <= 0}
                   leftIcon={
                     added ? (
-                      <CheckCircle2 size={16} color="#FFFFFF" />
+                      <CheckCircle2 size={16} color={colors.white} />
                     ) : undefined
                   }
                   onPress={onAdd}
@@ -224,7 +229,7 @@ export function ProductDetailScreen() {
 
               {added && cart.items.length > 0 ? (
                 <View className="mt-3 flex-row items-center justify-center gap-1.5">
-                  <CheckCircle2 size={14} color="#16A34A" />
+                  <CheckCircle2 size={14} color={colors.primary} />
                   <Text variant="small" tone="primary" weight="medium">
                     Added to your order cart
                   </Text>

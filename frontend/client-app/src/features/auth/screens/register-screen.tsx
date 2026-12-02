@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Keyboard,
@@ -36,7 +37,7 @@ import type { Role } from "@/types/role";
 import type { AddressParts } from "@/types/auth";
 import type { RootStackParamList } from "@/app/navigation/types";
 
-const MUTED_ICON = "#64748B";
+const MUTED_ICON = colors.textSecondary;
 const CONTENT_MAX_WIDTH = 420;
 
 type RegisterStep = "account" | "details" | "contact" | "security";
@@ -55,31 +56,28 @@ const STEP_ORDER: RegisterStep[] = [
   "security",
 ];
 
-const STEP_META: Record<
-  RegisterStep,
-  { title: string; description: string }
-> = {
-  account: {
-    title: "Choose your account",
-    description:
-      "Select the account type that fits how you'll use Agrivet.",
-  },
-  details: {
-    title: "Your details",
-    description:
-      "Add the name and owner details for the account you selected.",
-  },
-  contact: {
-    title: "Contact & address",
-    description:
-      "Add your contact details and complete your Mindanao address.",
-  },
-  security: {
-    title: "Secure your account",
-    description:
-      "Create a password and review your details before registering.",
-  },
-};
+const STEP_META: Record<RegisterStep, { title: string; description: string }> =
+  {
+    account: {
+      title: "Choose your account",
+      description: "Select the account type that fits how you'll use Agrivet.",
+    },
+    details: {
+      title: "Your details",
+      description:
+        "Add the name and owner details for the account you selected.",
+    },
+    contact: {
+      title: "Contact & address",
+      description:
+        "Add your contact details and complete your Mindanao address.",
+    },
+    security: {
+      title: "Secure your account",
+      description:
+        "Create a password and review your details before registering.",
+    },
+  };
 
 const EMPTY_ADDRESS: AddressParts = {
   street: "",
@@ -121,8 +119,7 @@ export function RegisterScreen() {
   const [ownerName, setOwnerName] = useState("");
   const [email, setEmail] = useState("");
   const [contactNumber, setContactNumber] = useState("");
-  const [addressParts, setAddressParts] =
-    useState<AddressParts>(EMPTY_ADDRESS);
+  const [addressParts, setAddressParts] = useState<AddressParts>(EMPTY_ADDRESS);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -176,16 +173,13 @@ export function RegisterScreen() {
       : undefined;
 
   const detailsValid =
-    Boolean(name.trim()) &&
-    (role !== "BRANCH" || Boolean(ownerName.trim()));
+    Boolean(name.trim()) && (role !== "BRANCH" || Boolean(ownerName.trim()));
   const contactValid =
     validateEmail(email) === undefined &&
     Boolean(contactNumber.trim()) &&
     addressComplete;
   const securityValid =
-    password.length >= 8 &&
-    confirmPassword === password &&
-    acceptedTerms;
+    password.length >= 8 && confirmPassword === password && acceptedTerms;
   const canSubmit =
     detailsValid && contactValid && securityValid && !submitting;
 
@@ -193,7 +187,7 @@ export function RegisterScreen() {
 
   const markAttempted = (target: RegisterStep) => {
     setAttempted((previous) =>
-      previous[target] ? previous : { ...previous, [target]: true },
+      previous[target] ? previous : { ...previous, [target]: true }
     );
   };
 
@@ -348,8 +342,8 @@ export function RegisterScreen() {
                           className={cn(
                             "flex-row items-start gap-3 rounded-lg border p-4 active:opacity-90",
                             selected
-                              ? "border-primary bg-primary/5"
-                              : "border-field bg-background"
+                              ? "border-primary bg-primary-light"
+                              : "border-field bg-card"
                           )}
                         >
                           <View
@@ -360,7 +354,7 @@ export function RegisterScreen() {
                           >
                             <RoleIcon
                               size={18}
-                              color={selected ? "#FFFFFF" : MUTED_ICON}
+                              color={selected ? colors.white : MUTED_ICON}
                             />
                           </View>
                           <View className="flex-1">
@@ -378,11 +372,11 @@ export function RegisterScreen() {
                               "mt-0.5 h-5 w-5 items-center justify-center rounded-full border",
                               selected
                                 ? "border-primary bg-primary"
-                                : "border-border bg-background"
+                                : "border-border bg-card"
                             )}
                           >
                             {selected ? (
-                              <View className="h-2 w-2 rounded-full bg-white" />
+                              <View className="h-2 w-2 rounded-full bg-card" />
                             ) : null}
                           </View>
                         </Pressable>
@@ -644,7 +638,7 @@ export function RegisterScreen() {
                         "mt-0.5 h-5 w-5 items-center justify-center rounded-md border",
                         acceptedTerms
                           ? "border-primary bg-primary"
-                          : "border-field bg-background"
+                          : "border-field bg-card"
                       )}
                     >
                       {acceptedTerms ? (
@@ -692,12 +686,8 @@ export function RegisterScreen() {
 
             {error ? (
               <View className="mt-4 flex-row items-center gap-2 rounded-md border border-destructive/20 p-3">
-                <AlertCircle size={16} color="#DC2626" />
-                <Text
-                  variant="small"
-                  tone="danger"
-                  className="flex-1 text-xs"
-                >
+                <AlertCircle size={16} color={colors.error} />
+                <Text variant="small" tone="danger" className="flex-1 text-xs">
                   {error}
                 </Text>
               </View>

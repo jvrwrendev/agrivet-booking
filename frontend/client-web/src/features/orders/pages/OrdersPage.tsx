@@ -114,7 +114,7 @@ export function OrdersPage() {
       cell: (b) => (
         <Link
           to={`/orders/agent/${b.id}`}
-          className="font-mono text-xs font-medium hover:text-primary"
+          className="font-mono text-xs font-medium hover:text-primary-dark"
         >
           {b.reference}
         </Link>
@@ -207,7 +207,7 @@ export function OrdersPage() {
       cell: (o) => (
         <Link
           to={`/orders/branch/${o.id}`}
-          className="font-mono text-xs font-medium hover:text-primary"
+          className="font-mono text-xs font-medium hover:text-primary-dark"
         >
           {o.reference}
         </Link>
@@ -308,14 +308,14 @@ export function OrdersPage() {
           <TabsTrigger value="agent" className="gap-2">
             <User className="h-4 w-4" />
             Agent Orders
-            <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
+            <span className="rounded-full bg-primary-light px-1.5 py-0.5 text-xs font-medium text-primary-dark">
               {filteredAgentOrders.length}
             </span>
           </TabsTrigger>
           <TabsTrigger value="branch" className="gap-2">
             <Store className="h-4 w-4" />
             Branch Orders
-            <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
+            <span className="rounded-full bg-primary-light px-1.5 py-0.5 text-xs font-medium text-primary-dark">
               {filteredBranchOrders.length}
             </span>
           </TabsTrigger>
@@ -333,7 +333,7 @@ export function OrdersPage() {
               <>
                 <Filter className="hidden h-4 w-4 text-muted-foreground sm:block" />
                 <Select value={agentStatus} onValueChange={setAgentStatus}>
-                  <SelectTrigger aria-label="Filter by status" className="h-9 w-full sm:w-[150px]">
+                  <SelectTrigger aria-label="Filter by status" className="h-10 w-full sm:w-[150px]">
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -351,7 +351,7 @@ export function OrdersPage() {
                   value={agentDate}
                   onValueChange={(v) => setAgentDate(v as DatePreset)}
                 >
-                  <SelectTrigger aria-label="Filter by date" className="h-9 w-full sm:w-[130px]">
+                  <SelectTrigger aria-label="Filter by date" className="h-10 w-full sm:w-[130px]">
                     <SelectValue placeholder="Date" />
                   </SelectTrigger>
                   <SelectContent>
@@ -397,7 +397,7 @@ export function OrdersPage() {
               <>
                 <Filter className="hidden h-4 w-4 text-muted-foreground sm:block" />
                 <Select value={branchStatus} onValueChange={setBranchStatus}>
-                  <SelectTrigger aria-label="Filter by status" className="h-9 w-full sm:w-[150px]">
+                  <SelectTrigger aria-label="Filter by status" className="h-10 w-full sm:w-[150px]">
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -415,7 +415,7 @@ export function OrdersPage() {
                   value={branchDate}
                   onValueChange={(v) => setBranchDate(v as DatePreset)}
                 >
-                  <SelectTrigger aria-label="Filter by date" className="h-9 w-full sm:w-[130px]">
+                  <SelectTrigger aria-label="Filter by date" className="h-10 w-full sm:w-[130px]">
                     <SelectValue placeholder="Date" />
                   </SelectTrigger>
                   <SelectContent>

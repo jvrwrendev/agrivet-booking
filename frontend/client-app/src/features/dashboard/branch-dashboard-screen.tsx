@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   RefreshControl,
@@ -6,6 +7,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 import {
   Boxes,
   CheckCircle2,
@@ -141,7 +143,7 @@ export function BranchDashboardScreen() {
   const onRefresh = useCallback(() => {
     setRefreshing(true);
     void Promise.all([loadOrders(), loadCatalog()]).finally(() =>
-      setRefreshing(false),
+      setRefreshing(false)
     );
   }, [loadOrders, loadCatalog]);
 
@@ -155,14 +157,14 @@ export function BranchDashboardScreen() {
           "admin_accepted",
           "review_order",
           "processing",
-        ].includes(o.status),
+        ].includes(o.status)
       ).length,
       ready: orders.filter((o) => o.status === "ready").length,
       completed: orders.filter((o) =>
-        ["completed", "ready_for_delivery"].includes(o.status),
+        ["completed", "ready_for_delivery"].includes(o.status)
       ).length,
     }),
-    [orders],
+    [orders]
   );
 
   const recent = useMemo(
@@ -170,7 +172,7 @@ export function BranchDashboardScreen() {
       [...orders]
         .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
         .slice(0, 5),
-    [orders],
+    [orders]
   );
 
   const searchResults = useMemo(() => {
@@ -183,7 +185,7 @@ export function BranchDashboardScreen() {
       return o.items.some(
         (i) =>
           i.productName.toLowerCase().includes(q) ||
-          i.sku.toLowerCase().includes(q),
+          i.sku.toLowerCase().includes(q)
       );
     });
   }, [orders, query]);
@@ -197,7 +199,7 @@ export function BranchDashboardScreen() {
       for (const item of order.items) {
         countsByProduct.set(
           item.productId,
-          (countsByProduct.get(item.productId) ?? 0) + item.quantity,
+          (countsByProduct.get(item.productId) ?? 0) + item.quantity
         );
       }
     }
@@ -229,7 +231,7 @@ export function BranchDashboardScreen() {
         requestId: Date.now(),
       });
     },
-    [navigation],
+    [navigation]
   );
 
   const notifications = useMemo<NotificationItem[]>(() => {
@@ -289,7 +291,7 @@ export function BranchDashboardScreen() {
         navigation.navigate("Orders");
       }
     },
-    [navigation],
+    [navigation]
   );
 
   const statCards = [
@@ -297,51 +299,57 @@ export function BranchDashboardScreen() {
       label: "Products",
       value: loadingCatalog ? "—" : productCount,
       tone: "primary" as const,
-      icon: <Boxes size={16} color="#16A34A" />,
+      icon: <Boxes size={16} color={colors.primary} />,
     },
     {
       label: "Orders",
       value: loadingOrders ? "—" : orders.length,
       tone: "info" as const,
-      icon: <ShoppingBag size={16} color="#2563EB" />,
+      icon: <ShoppingBag size={16} color={colors.info} />,
     },
     {
       label: "Pending",
       value: loadingOrders ? "—" : counts.pending,
       tone: "warning" as const,
-      icon: <Clock size={16} color="#D97706" />,
+      icon: <Clock size={16} color={colors.warning} />,
     },
     {
       label: "Completed",
       value: loadingOrders ? "—" : counts.completed,
       tone: "success" as const,
-      icon: <CheckCircle2 size={16} color="#16A34A" />,
+      icon: <CheckCircle2 size={16} color={colors.primary} />,
     },
   ];
 
   return (
-    <SafeAreaView edges={["top"]} className="flex-1 bg-background">
+    <SafeAreaView edges={["top"]} className="flex-1 bg-primary-dark">
+      <StatusBar style="light" />
       <ScrollView
+        className="bg-background"
         contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#16A34A"
+            tintColor={colors.primary}
           />
         }
       >
         <ModuleHeader
           eyebrow="Welcome back"
           title={user?.fullName ?? "Branch"}
+          subtitle="Manage your inventory and branch orders."
+          avatarName={user?.fullName ?? "Branch"}
+          tone="dark"
           action={
             <NotificationBell
               items={notifications}
               onPressItem={onPressNotification}
+              tone="dark"
             />
           }
           contentMaxWidth={CONTENT_MAX_WIDTH}
-          className="mb-5"
+          className="mb-6"
         />
 
         <View
@@ -371,8 +379,11 @@ export function BranchDashboardScreen() {
                 ))}
                 {Array.from({ length: statColumns - row.length }).map(
                   (_, spacerIndex) => (
-                    <View key={`stat-spacer-${spacerIndex}`} className="flex-1" />
-                  ),
+                    <View
+                      key={`stat-spacer-${spacerIndex}`}
+                      className="flex-1"
+                    />
+                  )
                 )}
               </View>
             ))}
@@ -423,7 +434,7 @@ export function BranchDashboardScreen() {
                 <Button
                   size="sm"
                   label="Create Order"
-                  leftIcon={<Plus size={14} color="#FFFFFF" />}
+                  leftIcon={<Plus size={14} color={colors.white} />}
                   onPress={() => navigation.navigate("OrderCreate")}
                 />
               }

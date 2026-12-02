@@ -28,13 +28,11 @@ import {
   stockOut as stockOutRequest,
   toInventoryItem,
   toInventoryTransaction,
-  transferStock as transferStockRequest,
 } from "../services/inventory.service";
 
 export interface InventoryFilters {
   search: string;
   categoryId: string;
-  branchId: string;
   status: string;
 }
 
@@ -67,7 +65,6 @@ interface InventoryContextValue {
   transactionFilters: TransactionFilters;
   setSearch: (value: string) => void;
   setCategoryFilter: (value: string) => void;
-  setBranchFilter: (value: string) => void;
   setStatusFilter: (value: string) => void;
   setPage: (value: number) => void;
   setPageSize: (value: number) => void;
@@ -80,28 +77,21 @@ interface InventoryContextValue {
   refreshTransactions: () => Promise<void>;
   stockIn: (
     productId: string,
-    branchId: string,
     quantity: number,
     reason?: string,
+    branchId?: string,
   ) => Promise<void>;
   stockOut: (
     productId: string,
-    branchId: string,
     quantity: number,
     reason?: string,
+    branchId?: string,
   ) => Promise<void>;
   adjustStock: (
     productId: string,
-    branchId: string,
     quantity: number,
     reason: string,
-  ) => Promise<void>;
-  transferStock: (
-    productId: string,
-    fromBranchId: string,
-    toBranchId: string,
-    quantity: number,
-    reason?: string,
+    branchId?: string,
   ) => Promise<void>;
 }
 
@@ -120,7 +110,6 @@ const InventoryContext = createContext<InventoryContextValue | null>(null);
 const INITIAL_FILTERS: InventoryFilters = {
   search: "",
   categoryId: "all",
-  branchId: "all",
   status: "all",
 };
 
@@ -178,7 +167,6 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           pageSize: size,
           search: debouncedSearch || undefined,
           categoryId: filters.categoryId,
-          branchId: filters.branchId,
           status: filters.status,
           sortBy: "productName",
           sortOrder: "asc",
@@ -200,7 +188,6 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       pageSize,
       debouncedSearch,
       filters.categoryId,
-      filters.branchId,
       filters.status,
     ],
   );
@@ -209,13 +196,13 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     setSummaryLoading(true);
     setSummaryError(null);
     try {
-      setSummary(await getInventorySummary(filters.branchId));
+      setSummary(await getInventorySummary());
     } catch (err) {
       setSummaryError(messageFor(err, "Could not load inventory summary."));
     } finally {
       setSummaryLoading(false);
     }
-  }, [filters.branchId]);
+  }, []);
 
   const loadTransactions = useCallback(
     async (nextPage: number, overridePageSize?: number) => {
@@ -256,7 +243,6 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   }, [
     debouncedSearch,
     filters.categoryId,
-    filters.branchId,
     filters.status,
     page,
     pageSize,
@@ -295,11 +281,6 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
 
   const setCategoryFilter = useCallback((value: string) => {
     setFilters((prev) => ({ ...prev, categoryId: value }));
-    setPage(1);
-  }, []);
-
-  const setBranchFilter = useCallback((value: string) => {
-    setFilters((prev) => ({ ...prev, branchId: value }));
     setPage(1);
   }, []);
 
@@ -347,7 +328,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   );
 
   const stockIn = useCallback(
-    async (productId: string, branchId: string, quantity: number, reason?: string) => {
+    async (productId: string, quantity: number, reason?: string, branchId?: string) => {
       try {
         await stockInRequest({ productId, branchId, quantity, reason });
         toast.success("Stock added", {
@@ -365,7 +346,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   );
 
   const stockOut = useCallback(
-    async (productId: string, branchId: string, quantity: number, reason?: string) => {
+    async (productId: string, quantity: number, reason?: string, branchId?: string) => {
       try {
         await stockOutRequest({ productId, branchId, quantity, reason });
         toast.success("Stock removed", {
@@ -385,9 +366,9 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   const adjustStock = useCallback(
     async (
       productId: string,
-      branchId: string,
       quantity: number,
       reason: string,
+      branchId?: string,
     ) => {
       try {
         await adjustStockRequest({ productId, branchId, quantity, reason });
@@ -397,36 +378,6 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         await refresh();
       } catch (err) {
         toast.error("Could not adjust stock", {
-          description: messageFor(err, "Please try again."),
-        });
-        throw err;
-      }
-    },
-    [refresh],
-  );
-
-  const transferStock = useCallback(
-    async (
-      productId: string,
-      fromBranchId: string,
-      toBranchId: string,
-      quantity: number,
-      reason?: string,
-    ) => {
-      try {
-        await transferStockRequest({
-          productId,
-          fromBranchId,
-          toBranchId,
-          quantity,
-          reason,
-        });
-        toast.success("Stock transferred", {
-          description: `${quantity} unit(s) moved between branches.`,
-        });
-        await refresh();
-      } catch (err) {
-        toast.error("Could not transfer stock", {
           description: messageFor(err, "Please try again."),
         });
         throw err;
@@ -459,7 +410,6 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       transactionFilters,
       setSearch,
       setCategoryFilter,
-      setBranchFilter,
       setStatusFilter,
       setPage,
       setPageSize: changePageSize,
@@ -473,7 +423,6 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       stockIn,
       stockOut,
       adjustStock,
-      transferStock,
     }),
     [
       items,
@@ -498,7 +447,6 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       transactionFilters,
       setSearch,
       setCategoryFilter,
-      setBranchFilter,
       setStatusFilter,
       refresh,
       setTransactionSearch,
@@ -508,7 +456,6 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       stockIn,
       stockOut,
       adjustStock,
-      transferStock,
       changePageSize,
       changeTransactionPageSize,
     ],

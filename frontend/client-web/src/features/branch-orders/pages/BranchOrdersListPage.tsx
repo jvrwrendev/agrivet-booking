@@ -56,7 +56,7 @@ export function BranchOrdersListPage() {
       cell: (o) => (
         <Link
           to={`/branch-orders/${o.id}`}
-          className="font-mono text-xs font-medium hover:text-primary"
+          className="font-mono text-xs font-medium hover:text-primary-dark"
         >
           {o.reference}
         </Link>
@@ -164,7 +164,7 @@ export function BranchOrdersListPage() {
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger
                 aria-label="Filter by status"
-                className="h-9 w-full sm:w-[150px]"
+                className="h-10 w-full sm:w-[150px]"
               >
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
@@ -179,7 +179,7 @@ export function BranchOrdersListPage() {
             <Select value={branchFilter} onValueChange={setBranchFilter}>
               <SelectTrigger
                 aria-label="Filter by branch"
-                className="h-9 w-full sm:w-[190px]"
+                className="h-10 w-full sm:w-[190px]"
               >
                 <SelectValue placeholder="Branch" />
               </SelectTrigger>

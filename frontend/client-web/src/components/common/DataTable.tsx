@@ -199,7 +199,7 @@ export function DataTable<T>({
   if (loading && !isServer && !error) {
     return (
       <div className="space-y-3">
-        <Skeleton className="h-9 w-64" />
+        <Skeleton className="h-10 w-64" />
         <Skeleton className="h-[420px] w-full" />
       </div>
     );
@@ -257,7 +257,7 @@ export function DataTable<T>({
           onRetry={onRetry}
         />
       ) : (
-        <div className="relative overflow-hidden rounded-lg border bg-card">
+        <div className="relative overflow-hidden rounded-xl border bg-card">
           {isServer && loading && (
             <div
               className="absolute inset-x-0 top-0 z-10 flex items-center gap-2 border-b bg-background px-3 py-1.5 text-xs text-muted-foreground"
@@ -343,7 +343,7 @@ export function DataTable<T>({
                         onRowClick(row, event);
                       }}
                       className={cn(
-                        onRowClick && "cursor-pointer hover:bg-muted/50"
+                        onRowClick && "cursor-pointer hover:bg-primary-light/60"
                       )}
                     >
                       {columns.map((col) => (
@@ -376,7 +376,7 @@ export function DataTable<T>({
                   onValueChange={(v) => changePageSize(Number(v))}
                 >
                   <SelectTrigger
-                    className="h-8 w-[110px]"
+                    className="h-10 w-[110px]"
                     aria-label="Rows per page"
                   >
                     <SelectValue />

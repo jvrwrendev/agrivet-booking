@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
@@ -8,12 +9,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import {
-  AlertCircle,
-  Search,
-  ShoppingCart,
-  Trash2,
-} from "lucide-react-native";
+import { AlertCircle, Search, ShoppingCart, Trash2 } from "lucide-react-native";
 import {
   useNavigation,
   useRoute,
@@ -75,7 +71,7 @@ export function BookingCreateScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmedReference, setConfirmedReference] = useState<string | null>(
-    null,
+    null
   );
 
   const agentId = user?.agentId ?? "";
@@ -106,7 +102,9 @@ export function BookingCreateScreen() {
         setProducts(p);
       } catch {
         if (mounted) {
-          setError("Failed to load your customers and products. Please try again.");
+          setError(
+            "Failed to load your customers and products. Please try again."
+          );
         }
       } finally {
         if (mounted) setLoading(false);
@@ -133,7 +131,7 @@ export function BookingCreateScreen() {
       Array.from(new Set(products.map((p) => p.categoryName)))
         .filter(Boolean)
         .sort(),
-    [products],
+    [products]
   );
 
   const filteredProducts = useMemo(() => {
@@ -180,7 +178,10 @@ export function BookingCreateScreen() {
       cart.clear();
       setConfirmedReference(booking.reference);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to create booking. Please try again.";
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Failed to create booking. Please try again.";
       setError(message || "Failed to create booking. Please try again.");
     } finally {
       setSubmitting(false);
@@ -198,12 +199,7 @@ export function BookingCreateScreen() {
           steps={STEPS}
           activeStep={step}
           onBack={() => {
-            const order: Step[] = [
-              "customer",
-              "products",
-              "cart",
-              "review",
-            ];
+            const order: Step[] = ["customer", "products", "cart", "review"];
             const index = order.indexOf(step);
             if (index > 0) {
               setStep(order[index - 1]);
@@ -221,7 +217,7 @@ export function BookingCreateScreen() {
               onChangeText={setCustomerQuery}
               placeholder="Search customers"
               autoCapitalize="none"
-              leftIcon={<Search size={18} color="#64748B" />}
+              leftIcon={<Search size={18} color={colors.textSecondary} />}
             />
             {loading ? (
               <LoadingState label="Loading customers..." />
@@ -281,7 +277,7 @@ export function BookingCreateScreen() {
                 onChangeText={setProductQuery}
                 placeholder="Search products"
                 autoCapitalize="none"
-                leftIcon={<Search size={18} color="#64748B" />}
+                leftIcon={<Search size={18} color={colors.textSecondary} />}
               />
               <CategoryFilterButton
                 categories={categories}
@@ -325,7 +321,7 @@ export function BookingCreateScreen() {
                       cart.setQuantity(
                         item.id,
                         (cart.items.find((i) => i.productId === item.id)
-                          ?.quantity ?? 0) - 1,
+                          ?.quantity ?? 0) - 1
                       )
                     }
                     onInfo={() => setDetailProduct(item)}
@@ -339,7 +335,7 @@ export function BookingCreateScreen() {
                   label={`View cart (${cart.totalQuantity})`}
                   size="control"
                   fullWidth
-                  leftIcon={<ShoppingCart size={18} color="#FFFFFF" />}
+                  leftIcon={<ShoppingCart size={18} color={colors.white} />}
                   onPress={() => setStep("cart")}
                 />
               </View>
@@ -389,7 +385,7 @@ export function BookingCreateScreen() {
                       accessibilityRole="button"
                       accessibilityLabel="Remove item"
                     >
-                      <Trash2 size={18} color="#DC2626" />
+                      <Trash2 size={18} color={colors.error} />
                     </Pressable>
                   </View>
                   <View className="mt-3 w-36">
@@ -490,7 +486,7 @@ export function BookingCreateScreen() {
                 <View className="mt-4 flex-row items-start gap-2.5 rounded-md border border-danger/30 bg-danger/5 px-3 py-2.5">
                   <AlertCircle
                     size={14}
-                    color="#DC2626"
+                    color={colors.error}
                     style={{ marginTop: 2 }}
                   />
                   <Text variant="small" tone="danger" className="flex-1">

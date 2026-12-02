@@ -38,7 +38,7 @@ export const tooltipProps = {
   contentStyle: {
     backgroundColor: "hsl(var(--popover))",
     border: "1px solid hsl(var(--border))",
-    borderRadius: "6px",
+    borderRadius: "8px",
     fontSize: "12px",
     boxShadow: "none",
     padding: "8px 10px",

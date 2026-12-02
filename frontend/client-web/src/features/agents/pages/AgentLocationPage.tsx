@@ -79,7 +79,7 @@ function LocationTrackingWorkspace() {
         ]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-1.5">
+            <div className="flex items-center gap-2 rounded-lg border bg-card px-2.5 py-1.5">
               <span
                 className={cn(
                   "h-1.5 w-1.5 rounded-full",
@@ -137,7 +137,7 @@ function LocationTrackingWorkspace() {
 
           {!loading && markers.length === 0 && (
             <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-6">
-              <div className="pointer-events-auto flex max-w-xs flex-col items-center gap-1 rounded-lg border bg-background px-4 py-3 text-center">
+              <div className="pointer-events-auto flex max-w-xs flex-col items-center gap-1 rounded-lg border bg-card px-4 py-3 text-center">
                 <MapPinOff className="mb-0.5 h-4 w-4 text-muted-foreground" aria-hidden />
                 <p className="text-sm font-medium text-foreground">No positions to plot</p>
                 <p className="text-xs text-muted-foreground">

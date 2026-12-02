@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React, { useRef, useState } from "react";
 import {
   Keyboard,
@@ -9,7 +10,7 @@ import {
   type TextInputInstance,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AlertCircle, ArrowLeft, Phone, UserRound } from "lucide-react-native";
+import { AlertCircle, Phone, UserRound } from "lucide-react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuth } from "@/hooks/use-auth";
@@ -18,13 +19,14 @@ import { ApiError } from "@/lib/api-client";
 import { isMindanaoRegion } from "@/lib/psgc-api";
 import type { AddressParts } from "@/types/auth";
 import { AddressSelector } from "@/components/shared/address-selector";
+import { ScreenHeader } from "@/components/shared/screen-header";
 import { SuccessDialog } from "@/components/shared/success-dialog";
 import { Text } from "@/components/ui/text";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import type { AgentStackParamList } from "@/app/navigation/types";
 
-const MUTED_ICON = "#64748B";
+const MUTED_ICON = colors.textSecondary;
 const CONTACT_PATTERN = /^[0-9+()\-\s]{7,30}$/;
 
 const EMPTY_ADDRESS: AddressParts = {
@@ -111,14 +113,14 @@ export function CustomerAddScreen() {
           },
         },
         user?.agentId ?? "",
-        user?.fullName ?? "Agent",
+        user?.fullName ?? "Agent"
       );
       setSuccess(true);
     } catch (err) {
       setError(
         err instanceof ApiError
           ? err.message
-          : "Failed to add customer. Please try again.",
+          : "Failed to add customer. Please try again."
       );
     } finally {
       setSubmitting(false);
@@ -142,22 +144,12 @@ export function CustomerAddScreen() {
           keyboardDismissMode="on-drag"
         >
           <View className="w-full self-center" style={{ maxWidth: 420 }}>
-            <Pressable
-              onPress={() => navigation.goBack()}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              className="mb-6 h-10 w-10 items-center justify-center rounded-full border border-border bg-background"
-            >
-              <ArrowLeft size={18} color="#0F172A" />
-            </Pressable>
-
-            <Text variant="h1" className="tracking-tight">
-              Add Customer
-            </Text>
-            <Text tone="muted" className="mt-1.5 leading-relaxed">
-              Enter the customer&apos;s details below.
-            </Text>
+            <ScreenHeader
+              title="Add Customer"
+              subtitle="Enter the customer's details below."
+              bleedX={24}
+              bleedTop={24}
+            />
 
             <View className="mt-6">
               <View className="gap-5">
@@ -217,8 +209,8 @@ export function CustomerAddScreen() {
                           accessibilityState={{ selected }}
                           className={`flex-1 items-center rounded-md border px-3 py-3 ${
                             selected
-                              ? "border-primary bg-primary/5"
-                              : "border-border bg-background"
+                              ? "border-primary bg-primary-light"
+                              : "border-border bg-card"
                           }`}
                         >
                           <Text
@@ -239,7 +231,7 @@ export function CustomerAddScreen() {
                   <View className="flex-row items-start gap-2.5 rounded-md border border-danger/30 bg-danger/5 px-3 py-2.5">
                     <AlertCircle
                       size={14}
-                      color="#DC2626"
+                      color={colors.error}
                       style={{ marginTop: 2 }}
                     />
                     <Text variant="small" tone="danger" className="flex-1">

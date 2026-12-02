@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, View } from "react-native";
 import { Plus, Minus } from "lucide-react-native";
 import { Text } from "@/components/ui/text";
+import { colors } from "@/theme";
 import { cn } from "@/lib/utils";
 
 interface QuantitySelectorProps {
@@ -38,27 +39,41 @@ export function QuantitySelector({
   return (
     <View
       className={cn(
-        "flex-row items-center rounded-md border border-field bg-background overflow-hidden",
+        "flex-row items-center overflow-hidden rounded-full border border-primary/20 bg-primary-light",
         disabled && "opacity-50",
-        className,
+        className
       )}
     >
       <Pressable
         onPress={dec}
         disabled={disabled || atMin}
-        className="h-10 w-10 items-center justify-center active:bg-secondary"
+        hitSlop={4}
+        accessibilityRole="button"
+        accessibilityLabel="Decrease quantity"
+        className="h-11 w-11 items-center justify-center active:bg-white/60"
       >
-        <Minus size={16} color={atMin ? "#CBD5E1" : "#0F172A"} />
+        <Minus
+          size={17}
+          color={atMin ? colors.textSecondary : colors.primary}
+        />
       </Pressable>
-      <View className="flex-1 items-center justify-center h-10 border-x border-field">
-        <Text weight="semibold">{value}</Text>
+      <View className="h-11 min-w-9 flex-1 items-center justify-center">
+        <Text weight="semibold" tone="primary" className="tabular-nums">
+          {value}
+        </Text>
       </View>
       <Pressable
         onPress={inc}
         disabled={disabled || atMax}
-        className="h-10 w-10 items-center justify-center active:bg-secondary"
+        hitSlop={4}
+        accessibilityRole="button"
+        accessibilityLabel="Increase quantity"
+        className="h-11 w-11 items-center justify-center active:bg-white/60"
       >
-        <Plus size={16} color={atMax || disabled ? "#CBD5E1" : "#0F172A"} />
+        <Plus
+          size={17}
+          color={atMax || disabled ? colors.textSecondary : colors.primary}
+        />
       </Pressable>
     </View>
   );

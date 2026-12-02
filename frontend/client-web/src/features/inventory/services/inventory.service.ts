@@ -11,7 +11,6 @@ import type {
   OrderStockPayloadDto,
   StockMovementPayloadDto,
   StockStatusDto,
-  TransferStockPayloadDto,
 } from "@/types/api";
 import type {
   InventoryBranch,
@@ -27,7 +26,6 @@ export interface ListInventoryParams {
   pageSize?: number;
   search?: string;
   categoryId?: string;
-  branchId?: string;
   /** "all" or a lowercase stock status. */
   status?: string;
   sortBy?: "productName" | "currentStock" | "updatedAt";
@@ -85,8 +83,6 @@ export function toInventoryItem(dto: InventoryItemDto): InventoryItem {
     sku: dto.sku,
     categoryId: dto.categoryId ?? "",
     categoryName: dto.categoryName,
-    branchId: dto.branchId,
-    branchName: dto.branchName,
     currentStock: dto.currentStock,
     reservedStock: dto.reservedStock,
     availableStock: dto.availableStock,
@@ -129,10 +125,6 @@ export function listInventory(
         params.categoryId && params.categoryId !== "all"
           ? params.categoryId
           : undefined,
-      branchId:
-        params.branchId && params.branchId !== "all"
-          ? params.branchId
-          : undefined,
       status: toStockStatusDto(params.status),
       sortBy: params.sortBy,
       sortOrder: params.sortOrder,
@@ -140,14 +132,9 @@ export function listInventory(
   });
 }
 
-export async function getInventorySummary(
-  branchId?: string,
-): Promise<InventorySummary> {
+export async function getInventorySummary(): Promise<InventorySummary> {
   const { summary } = await request<{ summary: InventorySummaryDto }>(
     "/inventory/summary",
-    {
-      query: { branchId: branchId && branchId !== "all" ? branchId : undefined },
-    },
   );
 
   return {
@@ -162,17 +149,11 @@ export async function getInventorySummary(
 }
 
 export async function listInventoryAlerts(
-  branchId?: string,
   limit = 20,
 ): Promise<InventoryItem[]> {
   const { alerts } = await request<{ alerts: InventoryItemDto[] }>(
     "/inventory/alerts",
-    {
-      query: {
-        branchId: branchId && branchId !== "all" ? branchId : undefined,
-        limit,
-      },
-    },
+    { query: { limit } },
   );
   return alerts.map(toInventoryItem);
 }
@@ -240,16 +221,6 @@ export async function adjustStock(
 ): Promise<InventoryItem> {
   const { item } = await request<{ item: InventoryItemDto }>(
     "/inventory/adjustments",
-    { method: "POST", body: payload },
-  );
-  return toInventoryItem(item);
-}
-
-export async function transferStock(
-  payload: TransferStockPayloadDto,
-): Promise<InventoryItem> {
-  const { item } = await request<{ item: InventoryItemDto }>(
-    "/inventory/transfers",
     { method: "POST", body: payload },
   );
   return toInventoryItem(item);

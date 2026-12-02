@@ -198,7 +198,7 @@ export function ProductsListPage() {
       header: "Product",
       cell: (p) => (
         <div className="flex items-center gap-2.5">
-          <div className="h-9 w-9 shrink-0 overflow-hidden rounded-md bg-primary/10">
+          <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-primary-light">
             {p.image ? (
               <img
                 src={p.image}
@@ -206,7 +206,7 @@ export function ProductsListPage() {
                 className="h-full w-full object-cover"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center text-primary">
+              <div className="flex h-full w-full items-center justify-center text-primary-dark">
                 <Package className="h-4 w-4" aria-hidden />
               </div>
             )}
@@ -214,7 +214,7 @@ export function ProductsListPage() {
           <div className="min-w-0">
             <Link
               to={`/products/${p.id}`}
-              className="block truncate text-sm font-medium text-foreground hover:text-primary"
+              className="block truncate text-sm font-medium text-foreground hover:text-primary-dark"
             >
               {p.name}
             </Link>
@@ -435,7 +435,7 @@ export function ProductsListPage() {
               onValueChange={setCategoryFilter}
             >
               <SelectTrigger
-                className="h-9 w-full sm:w-[160px]"
+                className="h-10 w-full sm:w-[160px]"
                 aria-label="Filter by category"
               >
                 <SelectValue placeholder="Category" />
@@ -451,7 +451,7 @@ export function ProductsListPage() {
             </Select>
             <Select value={filters.status} onValueChange={setStatusFilter}>
               <SelectTrigger
-                className="h-9 w-full sm:w-[140px]"
+                className="h-10 w-full sm:w-[140px]"
                 aria-label="Filter by status"
               >
                 <SelectValue placeholder="Status" />
@@ -468,7 +468,7 @@ export function ProductsListPage() {
               onValueChange={setStockStatusFilter}
             >
               <SelectTrigger
-                className="h-9 w-full sm:w-[150px]"
+                className="h-10 w-full sm:w-[150px]"
                 aria-label="Filter by stock level"
               >
                 <SelectValue placeholder="Stock level" />

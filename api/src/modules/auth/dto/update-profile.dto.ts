@@ -1,5 +1,19 @@
 import { z } from "zod";
 
+const addressRefDto = z.object({
+  code: z.string().trim().max(40).default(""),
+  name: z.string().trim().max(160).default(""),
+});
+
+const addressPartsDto = z.object({
+  street: z.string().trim().max(220).default(""),
+  purok: z.string().trim().max(120).default(""),
+  barangay: addressRefDto,
+  city: addressRefDto,
+  province: addressRefDto,
+  region: addressRefDto,
+});
+
 export const updateProfileDto = z
   .object({
     name: z.string().trim().min(1, "Name is required").max(120).optional(),
@@ -12,6 +26,7 @@ export const updateProfileDto = z
       .optional(),
     contactNumber: z.string().trim().max(40).nullable().optional(),
     address: z.string().trim().max(500).nullable().optional(),
+    addressParts: addressPartsDto.nullable().optional(),
     avatar: z
       .string()
       .trim()
@@ -26,6 +41,7 @@ export const updateProfileDto = z
       dto.email !== undefined ||
       dto.contactNumber !== undefined ||
       dto.address !== undefined ||
+      dto.addressParts !== undefined ||
       dto.avatar !== undefined,
     { message: "At least one field is required" },
   );

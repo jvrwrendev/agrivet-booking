@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React, { useEffect, useState } from "react";
 import {
   Keyboard,
@@ -30,10 +31,10 @@ import { OtpInput } from "@/components/ui/otp-input";
 import { APP_FULL_NAME, BUSINESS_NAME } from "@/constants";
 import type { RootStackParamList } from "@/app/navigation/types";
 
-const MUTED_ICON = "#64748B";
-const PRIMARY_ICON = "#0F172A";
-const PRIMARY = "#16A34A";
-const DANGER = "#DC2626";
+const MUTED_ICON = colors.textSecondary;
+const PRIMARY_ICON = colors.text;
+const PRIMARY = colors.primary;
+const DANGER = colors.error;
 const CONTENT_MAX_WIDTH = 440;
 const RESEND_COOLDOWN_SECONDS = 60;
 const CODE_TTL_SECONDS = 10 * 60;
@@ -74,7 +75,7 @@ export function VerifyEmailScreen() {
   const buttonDisabled = !codeComplete || codeExpired;
   const progress = Math.max(
     0,
-    Math.min(100, (expiresIn / CODE_TTL_SECONDS) * 100),
+    Math.min(100, (expiresIn / CODE_TTL_SECONDS) * 100)
   );
 
   useEffect(() => {
@@ -140,7 +141,7 @@ export function VerifyEmailScreen() {
       setResendMessage(
         result.sent
           ? "A new verification code has been sent. Check your inbox."
-          : "A code was sent recently. Please use it or wait for the cooldown.",
+          : "A code was sent recently. Please use it or wait for the cooldown."
       );
       setCooldown(result.retryAfterSeconds ?? RESEND_COOLDOWN_SECONDS);
       setExpiresIn(result.expiresInSeconds ?? CODE_TTL_SECONDS);
@@ -178,12 +179,12 @@ export function VerifyEmailScreen() {
                 hitSlop={12}
                 accessibilityRole="button"
                 accessibilityLabel="Back to sign in"
-                className="h-10 w-10 items-center justify-center rounded-full border border-border bg-background active:bg-secondary"
+                className="h-10 w-10 items-center justify-center rounded-full border border-border bg-card active:bg-secondary"
               >
                 <ArrowLeft size={18} color={PRIMARY_ICON} />
               </Pressable>
 
-              <View className="flex-row items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5">
+              <View className="flex-row items-center gap-1.5 rounded-full border border-primary/20 bg-primary-light px-3 py-1.5">
                 <ShieldCheck size={13} color={PRIMARY} />
                 <Text
                   variant="small"
@@ -236,7 +237,7 @@ export function VerifyEmailScreen() {
             </View>
 
             {/* Verification panel */}
-            <View className="mt-6 rounded-2xl border border-border bg-background p-5 shadow-sm">
+            <View className="mt-6 rounded-2xl border border-border bg-card p-5 ">
               <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center gap-1.5">
                   <Clock3

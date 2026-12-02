@@ -8,6 +8,7 @@ import {
 import {
   applyBookingDiscountController,
   assignBookingController,
+  recordBookingDepositController,
   createBookingController,
   deleteBookingController,
   getBookingController,
@@ -19,6 +20,7 @@ import {
 import {
   applyBookingDiscountDto,
   assignBookingDto,
+  recordBookingDepositDto,
   bookingParamsDto,
   createBookingDto,
   listBookingsQueryDto,
@@ -91,4 +93,12 @@ bookingsRouter.patch(
   validateParams(bookingParamsDto),
   validateBody(applyBookingDiscountDto),
   applyBookingDiscountController,
+);
+
+bookingsRouter.post(
+  "/:id/deposit",
+  requireRole("ADMIN"),
+  validateParams(bookingParamsDto),
+  validateBody(recordBookingDepositDto),
+  recordBookingDepositController,
 );

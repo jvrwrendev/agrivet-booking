@@ -1,6 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { Text } from "@/components/ui/text";
+import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
 interface ModuleHeaderProps {
@@ -15,15 +16,10 @@ interface ModuleHeaderProps {
   /** Keep header text aligned with a centered max-width content column. */
   contentMaxWidth?: number;
   className?: string;
+  tone?: "light" | "dark";
+  avatarName?: string;
 }
 
-/**
- * Consistent top-level header for the Agent and Branch modules.
- *
- * Screens render this inside their existing padded list/scroll content; the
- * negative margins keep the header content aligned with the screen padding
- * while preserving the original plain (un-tinted) surface.
- */
 export function ModuleHeader({
   eyebrow,
   title,
@@ -33,19 +29,24 @@ export function ModuleHeader({
   bleedTop = 16,
   contentMaxWidth,
   className,
+  tone = "light",
+  avatarName,
 }: ModuleHeaderProps) {
+  const dark = tone === "dark";
+
   return (
     <View
-      className={cn(className)}
+      className={cn(dark && "rounded-b-[24px] bg-primary-dark", className)}
       style={{
         marginHorizontal: -bleedX,
         marginTop: -bleedTop,
         paddingHorizontal: bleedX,
-        paddingTop: bleedTop,
+        paddingTop: dark ? bleedTop + 12 : bleedTop,
+        paddingBottom: dark ? 24 : 0,
       }}
     >
       <View
-        className="flex-row items-center justify-between gap-3"
+        className="flex-row items-center gap-3"
         style={
           contentMaxWidth
             ? {
@@ -56,24 +57,40 @@ export function ModuleHeader({
             : undefined
         }
       >
-        <View className="flex-1">
+        {avatarName ? (
+          <Avatar
+            name={avatarName}
+            size="md"
+            className={dark ? "border border-white/20 bg-card/15" : undefined}
+            textClassName={dark ? "text-white" : undefined}
+          />
+        ) : null}
+        <View className="min-w-0 flex-1">
           {eyebrow ? (
             <Text
               variant="small"
               weight="medium"
-              className="text-foreground/70"
+              className={dark ? "text-white/75" : "text-muted-foreground"}
               numberOfLines={1}
             >
               {eyebrow}
             </Text>
           ) : null}
-          <Text variant="h1" weight="bold" numberOfLines={1}>
+          <Text
+            variant="h1"
+            weight="semibold"
+            className={dark ? "mt-0.5 text-white" : undefined}
+            numberOfLines={1}
+          >
             {title}
           </Text>
           {subtitle ? (
             <Text
               variant="small"
-              className="mt-1 text-foreground/70"
+              className={cn(
+                "mt-1",
+                dark ? "text-white/75" : "text-muted-foreground"
+              )}
               numberOfLines={2}
             >
               {subtitle}

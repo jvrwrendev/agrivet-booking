@@ -197,15 +197,15 @@ export function OrderTrackingView({
         )}
         <span className="relative mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center">
           {current ? (
-            <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-primary bg-background">
-              <Radio className="h-4 w-4 text-primary" aria-hidden />
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-primary bg-card">
+              <Radio className="h-4 w-4 text-primary-dark" aria-hidden />
             </span>
           ) : done ? (
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
               <CheckCircle2 className="h-5 w-5" aria-hidden />
             </span>
           ) : (
-            <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-border bg-background text-muted-foreground">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-border bg-card text-muted-foreground">
               <CircleDashed className="h-4 w-4" aria-hidden />
             </span>
           )}
@@ -215,7 +215,7 @@ export function OrderTrackingView({
             <p
               className={`text-sm font-semibold ${
                 current
-                  ? "text-primary"
+                  ? "text-primary-dark"
                   : done
                     ? "text-foreground"
                     : "text-muted-foreground"
@@ -255,7 +255,7 @@ export function OrderTrackingView({
           <div className="flex flex-wrap items-center gap-2">
             <Badge
               variant="outline"
-              className="gap-1.5 border-primary/40 bg-primary/5 text-primary"
+              className="gap-1.5 border-primary/40 bg-primary-light text-primary-dark"
             >
               <span className="h-2 w-2 rounded-full bg-primary" aria-hidden />
               Live
@@ -277,7 +277,7 @@ export function OrderTrackingView({
       <Card>
         <CardContent className="flex flex-col items-start gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="flex items-center gap-2 text-sm font-medium text-primary">
+            <p className="flex items-center gap-2 text-sm font-medium text-primary-dark">
               <Radio className="h-4 w-4" aria-hidden />
               Real-time {noun} tracking
             </p>
@@ -353,7 +353,7 @@ export function OrderTrackingView({
                 activityEvents.map((event) => (
                   <div
                     key={event.id}
-                    className="flex items-start gap-3 rounded-md px-2 py-2.5 hover:bg-muted/40"
+                    className="flex items-start gap-3 rounded-lg px-2 py-2.5 hover:bg-muted/40"
                   >
                     <span
                       className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${

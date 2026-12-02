@@ -79,7 +79,7 @@ export function Stepper({
                   "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors",
                   isDone && "bg-primary text-primary-foreground",
                   isCurrent &&
-                    "border-2 border-primary bg-background text-primary",
+                    "border-2 border-primary bg-background text-primary-dark",
                   !isDone &&
                     !isCurrent &&
                     "border border-border bg-background text-muted-foreground"

@@ -4,30 +4,29 @@
 
 @layer base {
   :root {
-    /* Surfaces — a barely-there green tint keeps the Agrivet identity
-       without reading as a coloured background. */
-    --background: 150 16% 98%;
-    --foreground: 220 15% 12%;
+    /* Agrivet operational surfaces and forest-green brand system. */
+    --background: 150 25% 95.294%;
+    --foreground: 145.714 23.333% 11.765%;
 
     --card: 0 0% 100%;
-    --card-foreground: 220 15% 12%;
+    --card-foreground: 145.714 23.333% 11.765%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 220 15% 12%;
+    --popover-foreground: 145.714 23.333% 11.765%;
 
-    /* Brand — a deep agricultural green. Chosen for >= 4.5:1 contrast
-       against white text at every usage size. */
-    --primary: 143 48% 26%;
+    --primary: 136.034 72.5% 31.373%;
     --primary-foreground: 0 0% 100%;
+    --primary-dark: 164.167 85.714% 16.471%;
+    --primary-light: 124.615 39.394% 93.529%;
 
-    --secondary: 150 12% 94%;
-    --secondary-foreground: 220 15% 12%;
+    --secondary: 124.615 39.394% 93.529%;
+    --secondary-foreground: 164.167 85.714% 16.471%;
 
-    --muted: 150 10% 95%;
-    --muted-foreground: 220 9% 42%;
+    --muted: 150 25% 95.294%;
+    --muted-foreground: 220 8.936% 46.078%;
 
-    --accent: 150 14% 93%;
-    --accent-foreground: 220 15% 12%;
+    --accent: 124.615 39.394% 93.529%;
+    --accent-foreground: 164.167 85.714% 16.471%;
 
     --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
@@ -43,20 +42,22 @@
     --info: 210 78% 40%;
     --info-foreground: 0 0% 100%;
 
-    --border: 220 12% 89%;
-    --input: 220 12% 86%;
-    --ring: 143 48% 26%;
+    --border: 140 11.538% 89.804%;
+    --input: 140 11.538% 89.804%;
+    --ring: 136.034 72.5% 31.373%;
+    --sidebar: 161.053 87.692% 12.745%;
+    --sidebar-foreground: 124.615 39.394% 93.529%;
 
     /* Chart series. Replaces hard-coded hex palettes in the analytics
        surfaces so every chart follows the same palette. */
-    --chart-1: 143 48% 32%;
+    --chart-1: 136.034 72.5% 31.373%;
     --chart-2: 210 75% 45%;
     --chart-3: 32 85% 46%;
     --chart-4: 262 50% 54%;
     --chart-5: 340 58% 50%;
     --chart-6: 190 58% 36%;
 
-    --radius: 0.375rem;
+    --radius: 0.5rem;
   }
 
   .dark {
@@ -130,6 +131,16 @@
     flex-direction: column;
   }
 
+  ::selection {
+    background: hsl(var(--primary-light));
+    color: hsl(var(--primary-dark));
+  }
+
+  input,
+  textarea {
+    caret-color: hsl(var(--primary));
+  }
+
   /* A single, consistent focus treatment across every interactive element
      that is not a shadcn Button (which styles its own ring). */
   :focus-visible {
@@ -138,6 +149,17 @@
 }
 
 @layer utilities {
+  .sidebar-nav-scroll {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    scroll-behavior: smooth;
+  }
+  .sidebar-nav-scroll::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
   .scrollbar-thin::-webkit-scrollbar {
     width: 6px;
     height: 6px;

@@ -94,7 +94,7 @@ export function DiscountDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <BadgePercent className="h-5 w-5 text-primary" />
+            <BadgePercent className="h-5 w-5 text-primary-dark" />
             {currentDiscount > 0 ? "Edit discount" : "Add discount"}
           </DialogTitle>
           <DialogDescription>
@@ -158,7 +158,7 @@ export function DiscountDialog({
             )}
           </div>
 
-          <div className="rounded-md border bg-muted/30 px-3 py-2 text-sm">
+          <div className="rounded-lg border bg-muted/30 px-3 py-2 text-sm">
             <div className="flex items-center justify-between gap-2 text-muted-foreground">
               <span>Subtotal</span>
               <span>{formatCurrency(subtotal)}</span>

@@ -1,12 +1,18 @@
+import { colors } from "@/theme";
 import React, { useEffect, useState } from "react";
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   AlertCircle,
-  Camera,
   CheckCircle2,
   Mail,
-  MapPin,
   Phone,
   UserRound,
 } from "lucide-react-native";
@@ -14,8 +20,10 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuth } from "@/hooks/use-auth";
 import { useRole } from "@/hooks/use-role";
-import { validateEmail } from "@/lib/utils";
-import { pickProfileImage } from "@/lib/image-picker";
+import { validateEmail, normalizeAddress, formatAddress } from "@/lib/utils";
+import { isMindanaoRegion } from "@/lib/psgc-api";
+import type { AddressParts } from "@/types/auth";
+import { AddressSelector } from "@/components/shared/address-selector";
 import type { ProfileStackParamList } from "@/app/navigation/types";
 import { ScreenHeader } from "@/components/shared/screen-header";
 import { Card } from "@/components/ui/card";
@@ -23,7 +31,15 @@ import { Text } from "@/components/ui/text";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Divider } from "@/components/ui/divider";
-import { Avatar } from "@/components/ui/avatar";
+
+const EMPTY_ADDRESS: AddressParts = {
+  street: "",
+  purok: "",
+  barangay: { code: "", name: "" },
+  city: { code: "", name: "" },
+  province: { code: "", name: "" },
+  region: { code: "", name: "" },
+};
 
 export function ProfileEditScreen() {
   const navigation =
@@ -35,9 +51,10 @@ export function ProfileEditScreen() {
     fullName: user?.fullName ?? "",
     email: user?.email ?? "",
     contactNumber: user?.contactNumber ?? "",
-    address: user?.address ?? "",
   });
-  const [avatar, setAvatar] = useState(user?.avatar);
+  const [addressParts, setAddressParts] = useState<AddressParts>(
+    normalizeAddress(user?.addressParts)
+  );
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -51,23 +68,25 @@ export function ProfileEditScreen() {
       ? "Contact number is required."
       : undefined;
 
+  const addressComplete =
+    Boolean(addressParts.street.trim()) &&
+    Boolean(addressParts.purok.trim()) &&
+    Boolean(addressParts.barangay.name.trim()) &&
+    Boolean(addressParts.city.name.trim()) &&
+    Boolean(addressParts.province.name.trim()) &&
+    Boolean(addressParts.region.name.trim()) &&
+    isMindanaoRegion(addressParts.region);
+
+  const addressError =
+    submitted && !addressComplete
+      ? "Complete the address and select a region within Mindanao."
+      : undefined;
+
   useEffect(() => {
     if (!saved) return;
     const timer = setTimeout(() => navigation.goBack(), 900);
     return () => clearTimeout(timer);
   }, [saved, navigation]);
-
-  const onChangePhoto = async () => {
-    const { uri, error: pickError } = await pickProfileImage();
-    if (pickError) {
-      setError(pickError);
-      return;
-    }
-    if (uri) {
-      setError(null);
-      setAvatar(uri);
-    }
-  };
 
   const onSave = async () => {
     if (saving || saved) return;
@@ -77,7 +96,8 @@ export function ProfileEditScreen() {
     if (
       !form.fullName.trim() ||
       validateEmail(form.email) ||
-      !form.contactNumber.trim()
+      !form.contactNumber.trim() ||
+      !addressComplete
     ) {
       Keyboard.dismiss();
       return;
@@ -88,8 +108,8 @@ export function ProfileEditScreen() {
       fullName: form.fullName.trim(),
       email: form.email.trim(),
       contactNumber: form.contactNumber.trim(),
-      address: form.address.trim(),
-      avatar,
+      address: formatAddress(addressParts),
+      addressParts,
     });
     setSaving(false);
 
@@ -112,189 +132,153 @@ export function ProfileEditScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
-        <ScreenHeader
-          title="Update Account"
-          subtitle="Keep your profile and contact details up to date"
-        />
+          <ScreenHeader
+            title="Update Account"
+            subtitle="Keep your profile and contact details up to date"
+          />
 
-        {/* Profile Photo (agents) */}
-        {user?.role === "AGENT" ? (
-          <View className="mb-5 items-center">
-            <View className="relative">
-              <Avatar
-                name={form.fullName || user?.fullName || "?"}
-                size="xl"
-                uri={avatar}
-                className="border border-border"
-              />
-              <Pressable
-                onPress={() => {
-                  void onChangePhoto();
-                }}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Change profile photo"
-                className="absolute -bottom-1 -right-1 h-9 w-9 items-center justify-center rounded-full border border-border bg-background active:bg-accent/10"
+          {/* Status Messages */}
+          {saved ? (
+            <View className="mb-5 flex-row items-center gap-3 rounded-2xl border border-success/30 bg-primary-light p-4">
+              <CheckCircle2 size={18} color={colors.primary} />
+              <Text
+                variant="small"
+                tone="success"
+                weight="medium"
+                className="flex-1 leading-5"
               >
-                <Camera size={15} color="#0F172A" />
-              </Pressable>
+                Account updated successfully! Redirecting...
+              </Text>
             </View>
-            <View className="mt-3 flex-row items-center gap-2">
-              <Button
-                label="Change photo"
-                variant="outline"
-                size="sm"
+          ) : error ? (
+            <View className="mb-5 flex-row items-center gap-3 rounded-2xl border border-danger/30 bg-danger/10 p-4">
+              <AlertCircle size={18} color={colors.error} />
+              <Text
+                variant="small"
+                tone="danger"
+                weight="medium"
+                className="flex-1 leading-5"
+              >
+                {error}
+              </Text>
+            </View>
+          ) : null}
+
+          {/* Form Controls Container */}
+          <Card className="gap-4 p-4 rounded-2xl border border-border">
+            <Input
+              label="Full Name"
+              size="control"
+              value={form.fullName}
+              onChangeText={(v) => setForm({ ...form, fullName: v })}
+              error={nameError}
+              placeholder="Juan Dela Cruz"
+              leftIcon={
+                <UserRound size={18} className="text-muted-foreground" />
+              }
+              autoCapitalize="words"
+              returnKeyType="next"
+            />
+
+            <Input
+              label="Email Address"
+              size="control"
+              value={form.email}
+              onChangeText={(v) => setForm({ ...form, email: v })}
+              error={emailError}
+              placeholder="name@agrivet.ph"
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="email-address"
+              textContentType="emailAddress"
+              leftIcon={<Mail size={18} className="text-muted-foreground" />}
+            />
+
+            <Input
+              label="Contact Number"
+              size="control"
+              value={form.contactNumber}
+              onChangeText={(v) => setForm({ ...form, contactNumber: v })}
+              error={contactError}
+              placeholder="+63 917 000 0000"
+              keyboardType="phone-pad"
+              textContentType="telephoneNumber"
+              leftIcon={<Phone size={18} className="text-muted-foreground" />}
+            />
+
+            <View className="gap-1.5">
+              <Text variant="label" tone="muted" className="text-xs font-semibold uppercase tracking-wide">
+                Address
+              </Text>
+              <AddressSelector
+                value={addressParts}
+                onChange={setAddressParts}
                 disabled={saving || saved}
-                onPress={() => {
-                  void onChangePhoto();
-                }}
               />
-              {avatar ? (
-                <Button
-                  label="Remove photo"
-                  variant="ghost"
-                  size="sm"
-                  disabled={saving || saved}
-                  onPress={() => setAvatar(undefined)}
-                />
+              {addressError ? (
+                <Text variant="small" tone="danger">
+                  {addressError}
+                </Text>
               ) : null}
             </View>
-          </View>
-        ) : null}
+          </Card>
 
-        {/* Status Messages */}
-        {saved ? (
-          <View className="mb-5 flex-row items-center gap-3 rounded-xl border border-success/30 bg-success/10 p-4">
-            <CheckCircle2 size={18} color="#16A34A" />
-            <Text
-              variant="small"
-              tone="success"
-              weight="medium"
-              className="flex-1 leading-5"
-            >
-              Account updated successfully! Redirecting...
-            </Text>
-          </View>
-        ) : error ? (
-          <View className="mb-5 flex-row items-center gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4">
-            <AlertCircle size={18} color="#DC2626" />
-            <Text
-              variant="small"
-              tone="danger"
-              weight="medium"
-              className="flex-1 leading-5"
-            >
-              {error}
-            </Text>
-          </View>
-        ) : null}
+          {/* Read-Only Meta Details */}
+          <Text
+            variant="label"
+            tone="muted"
+            className="mb-2 mt-6 px-1 uppercase text-xs font-semibold tracking-wider"
+          >
+            System Account Details
+          </Text>
+          <Card className="gap-3 p-4 border border-border rounded-2xl">
+            <View className="flex-row items-center justify-between">
+              <Text variant="small" tone="muted">
+                Username
+              </Text>
+              <Text
+                variant="small"
+                weight="semibold"
+                className="text-foreground"
+              >
+                {user?.username ?? "—"}
+              </Text>
+            </View>
 
-        {/* Form Controls Container */}
-        <Card className="gap-4 p-4 rounded-xl border border-gray-100">
-          <Input
-            label="Full Name"
-            size="control"
-            value={form.fullName}
-            onChangeText={(v) => setForm({ ...form, fullName: v })}
-            error={nameError}
-            placeholder="Juan Dela Cruz"
-            leftIcon={<UserRound size={18} className="text-muted-foreground" />}
-            autoCapitalize="words"
-            returnKeyType="next"
-          />
+            <Divider className="bg-border/40" />
 
-          <Input
-            label="Email Address"
-            size="control"
-            value={form.email}
-            onChangeText={(v) => setForm({ ...form, email: v })}
-            error={emailError}
-            placeholder="name@agrivet.ph"
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="email-address"
-            textContentType="emailAddress"
-            leftIcon={<Mail size={18} className="text-muted-foreground" />}
-          />
+            <View className="flex-row items-center justify-between">
+              <Text variant="small" tone="muted">
+                Role
+              </Text>
+              <Text
+                variant="small"
+                weight="semibold"
+                className="text-foreground"
+              >
+                {label || "—"}
+              </Text>
+            </View>
 
-          <Input
-            label="Contact Number"
-            size="control"
-            value={form.contactNumber}
-            onChangeText={(v) => setForm({ ...form, contactNumber: v })}
-            error={contactError}
-            placeholder="+63 917 000 0000"
-            keyboardType="phone-pad"
-            textContentType="telephoneNumber"
-            leftIcon={<Phone size={18} className="text-muted-foreground" />}
-          />
+            <Divider className="bg-border/40" />
 
-          <Input
-            label="Address"
-            size="control"
-            value={form.address}
-            onChangeText={(v) => setForm({ ...form, address: v })}
-            placeholder="Street, barangay, city, province"
-            multiline
-            numberOfLines={3}
-            leftIcon={
-              <MapPin
-                size={18}
-                className="text-muted-foreground"
-                style={{ marginTop: 2 }}
-              />
-            }
-          />
-        </Card>
-
-        {/* Read-Only Meta Details */}
-        <Text
-          variant="label"
-          tone="muted"
-          className="mb-2 mt-6 px-1 uppercase text-xs font-semibold tracking-wider"
-        >
-          System Account Details
-        </Text>
-        <Card className="gap-3 p-4 border border-gray-100 rounded-xl">
-          <View className="flex-row items-center justify-between">
-            <Text variant="small" tone="muted">
-              Username
-            </Text>
-            <Text variant="small" weight="semibold" className="text-foreground">
-              {user?.username ?? "—"}
-            </Text>
-          </View>
-
-          <Divider className="bg-border/40" />
-
-          <View className="flex-row items-center justify-between">
-            <Text variant="small" tone="muted">
-              Role
-            </Text>
-            <Text variant="small" weight="semibold" className="text-foreground">
-              {label || "—"}
-            </Text>
-          </View>
-
-          <Divider className="bg-border/40" />
-
-          <View className="flex-row items-center justify-between">
-            <Text variant="small" tone="muted">
-              Account ID
-            </Text>
-            <Text
-              variant="small"
-              weight="semibold"
-              className="font-mono text-xs text-muted-foreground"
-            >
-              {user?.agentId ?? user?.branchId ?? user?.id ?? "—"}
-            </Text>
-          </View>
-        </Card>
-      </ScrollView>
+            <View className="flex-row items-center justify-between">
+              <Text variant="small" tone="muted">
+                Account ID
+              </Text>
+              <Text
+                variant="small"
+                weight="semibold"
+                className="font-mono text-xs text-muted-foreground"
+              >
+                {user?.agentId ?? user?.branchId ?? user?.id ?? "—"}
+              </Text>
+            </View>
+          </Card>
+        </ScrollView>
 
         {/* Form Actions (pinned to bottom) */}
-        <View className="border-t border-gray-100 bg-background px-4 pb-3 pt-4">
+        <View className="border-t border-border bg-card px-4 pb-3 pt-4">
           <Button
             label={saved ? "Saved" : "Save changes"}
             size="lg"

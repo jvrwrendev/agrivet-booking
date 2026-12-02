@@ -1,13 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowLeft } from "lucide-react-native";
-import {
-  useNavigation,
-  useRoute,
-  type RouteProp,
-} from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useRoute, type RouteProp } from "@react-navigation/native";
 import { useAuth } from "@/hooks/use-auth";
 import { getOrderForBranch } from "@/services/branch-order.service";
 import type { BranchOrder } from "@/types/branch-order";
@@ -15,13 +9,12 @@ import { Text } from "@/components/ui/text";
 import { Card } from "@/components/ui/card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { StatusTimeline } from "@/components/shared/status-timeline";
+import { ScreenHeader } from "@/components/shared/screen-header";
 import { LoadingState } from "@/components/shared/loading-state";
 import { ErrorState } from "@/components/shared/error-state";
 import type { BranchStackParamList } from "@/app/navigation/types";
 
 export function OrderDetailScreen() {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<BranchStackParamList>>();
   const route = useRoute<RouteProp<BranchStackParamList, "OrderDetail">>();
   const { user } = useAuth();
 
@@ -34,7 +27,7 @@ export function OrderDetailScreen() {
     try {
       const o = await getOrderForBranch(
         route.params.orderId,
-        user?.branchId ?? "",
+        user?.branchId ?? ""
       );
       setOrder(o);
       if (!o) setError("Order not found.");
@@ -42,7 +35,7 @@ export function OrderDetailScreen() {
       setError(
         loadError instanceof Error && loadError.message
           ? loadError.message
-          : "Failed to load order.",
+          : "Failed to load order."
       );
     } finally {
       setLoading(false);
@@ -58,15 +51,12 @@ export function OrderDetailScreen() {
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-secondary">
       <ScrollView className="flex-1" contentContainerStyle={{ padding: 24 }}>
-        <Pressable
-          onPress={() => navigation.goBack()}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          className="mb-6 h-10 w-10 items-center justify-center rounded-full border border-border bg-background"
-        >
-          <ArrowLeft size={18} color="#0F172A" />
-        </Pressable>
+        <ScreenHeader
+          title="Order Details"
+          subtitle="Items, branch information, and status history"
+          bleedX={24}
+          bleedTop={24}
+        />
 
         {loading ? (
           <LoadingState label="Loading order..." />

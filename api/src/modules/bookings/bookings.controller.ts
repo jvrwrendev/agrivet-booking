@@ -5,6 +5,7 @@ import * as bookingsService from "./bookings.service.js";
 import type {
   ApplyBookingDiscountDto,
   AssignBookingDto,
+  RecordBookingDepositDto,
   CreateBookingDto,
   ListBookingsQueryDto,
   UpdateBookingDto,
@@ -127,6 +128,21 @@ export const applyBookingDiscountController = asyncHandler(
     const booking = await bookingsService.applyBookingDiscount(
       req.params.id,
       req.body,
+      actor(req),
+    );
+    return sendSuccess(res, { booking });
+  },
+);
+
+export const recordBookingDepositController = asyncHandler(
+  async (
+    req: AuthenticatedRequest<{ id: string }, unknown, RecordBookingDepositDto>,
+    res,
+  ) => {
+    const booking = await bookingsService.recordBookingDeposit(
+      req.params.id,
+      req.body.amount,
+      req.body.reference,
       actor(req),
     );
     return sendSuccess(res, { booking });

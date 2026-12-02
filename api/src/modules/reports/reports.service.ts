@@ -259,7 +259,6 @@ export async function generateReports(
 
   const inventoryRows = await prisma.inventoryStock.findMany({
     where: {
-      ...(query.branchId ? { branchId: query.branchId } : {}),
       product: {
         status: { not: "INACTIVE" },
         ...(query.categoryId ? { categoryId: query.categoryId } : {}),

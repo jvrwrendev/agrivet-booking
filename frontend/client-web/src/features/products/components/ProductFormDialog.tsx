@@ -243,8 +243,8 @@ export function ProductFormDialog({
 
   const body = optionsLoading ? (
     <div className="space-y-4" aria-busy="true">
-      <Skeleton className="h-9 w-full" />
-      <Skeleton className="h-9 w-full" />
+      <Skeleton className="h-10 w-full" />
+      <Skeleton className="h-10 w-full" />
       <Skeleton className="h-24 w-full" />
     </div>
   ) : noCategories ? (

@@ -64,7 +64,7 @@ export function SuppliersListPage() {
       header: "Supplier",
       cell: (supplier) => (
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary-dark">
             <Building2 className="h-4 w-4" />
           </div>
           <div className="min-w-0">
@@ -118,7 +118,7 @@ export function SuppliersListPage() {
       cell: (supplier) => (
         <Link
           to={`/products?search=${encodeURIComponent(supplier.name)}`}
-          className="text-sm font-medium hover:text-primary"
+          className="text-sm font-medium hover:text-primary-dark"
         >
           {supplier.productCount}
         </Link>
@@ -225,7 +225,7 @@ export function SuppliersListPage() {
         }
         toolbar={
           <Select value={filters.status} onValueChange={setStatusFilter}>
-            <SelectTrigger aria-label="Filter by status" className="h-9 w-full sm:w-[140px]">
+            <SelectTrigger aria-label="Filter by status" className="h-10 w-full sm:w-[140px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>

@@ -120,6 +120,10 @@ model User {
   customers                  Customer[]              @relation("AgentCustomers")
   agentLocation              AgentLocation?          @relation("AgentCurrentLocation")
   agentLocationHistory       AgentLocationHistory[]  @relation("AgentLocationHistory")
+  auditLogs                  AuditLog[]              @relation("AuditActor")
+  loginHistory               LoginHistory[]          @relation("LoginHistoryUser")
+  notifications              Notification[]          @relation("NotificationRecipient")
+  updatedSystemSettings       SystemSetting[]         @relation("SystemSettingUpdater")
 
   @@map("users")
 }
@@ -199,7 +203,6 @@ model Branch {
   createdAt     DateTime               @default(now())
   updatedAt     DateTime               @updatedAt
   account       User?                  @relation("BranchAccount")
-  inventory     InventoryStock[]
   transactions  InventoryTransaction[]
   bookings      Booking[]
   branchOrders  BranchOrder[]
@@ -256,10 +259,8 @@ model Product {
 
 model InventoryStock {
   id            String      @id @default(cuid())
-  productId     String
+  productId     String      @unique
   product       Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
-  branchId      String
-  branch        Branch      @relation(fields: [branchId], references: [id], onDelete: Cascade)
   currentStock  Int         @default(0)
   reservedStock Int         @default(0)
   minimumStock  Int         @default(0)
@@ -267,8 +268,6 @@ model InventoryStock {
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
-  @@unique([productId, branchId])
-  @@index([branchId])
   @@index([status])
   @@map("inventory_stocks")
 }
@@ -315,6 +314,11 @@ model Booking {
   subtotal          Decimal                @db.Decimal(12, 2)
   discount          Decimal                @default(0) @db.Decimal(12, 2)
   totalAmount       Decimal                @db.Decimal(12, 2)
+  depositPercent    Decimal?               @db.Decimal(5, 2)
+  depositRequired   Decimal?               @db.Decimal(12, 2)
+  depositPaid       Decimal                @default(0) @db.Decimal(12, 2)
+  depositPaidAt     DateTime?
+  depositReference  String?
   status            BookingStatus          @default(PENDING)
   notes             String?
   assignedAdminId   String?
@@ -484,4 +488,79 @@ model AgentLocationHistory {
   @@index([agentId, recordedAt])
   @@index([recordedAt])
   @@map("agent_location_history")
+}
+
+model SystemSetting {
+  id          String   @id @default("global")
+  general     Json?
+  booking     Json?
+  inventory   Json?
+  system      Json?
+  tracking    Json?
+  appearance  Json?
+  version     Int      @default(1)
+  updatedById String?
+  updatedBy   User?    @relation("SystemSettingUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("system_settings")
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorId     String?
+  actor       User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actorName   String
+  action      String
+  module      String
+  entityType  String?
+  entityId    String?
+  description String
+  ipAddress   String?  @db.VarChar(45)
+  userAgent   String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([module, action, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+model LoginHistory {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation("LoginHistoryUser", fields: [userId], references: [id], onDelete: SetNull)
+  email     String
+  success   Boolean
+  reason    String?
+  sessionId String?
+  ipAddress String?  @db.VarChar(45)
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([email, createdAt])
+  @@index([success, createdAt])
+  @@map("login_history")
+}
+
+model Notification {
+  id          String    @id @default(cuid())
+  recipientId String
+  recipient   User      @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  type        String
+  title       String
+  description String?
+  href        String?
+  payload     Json?
+  dedupeKey   String?
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([recipientId, dedupeKey])
+  @@index([recipientId, readAt, createdAt])
+  @@map("notifications")
 }

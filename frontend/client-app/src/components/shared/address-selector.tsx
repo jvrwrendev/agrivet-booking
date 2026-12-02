@@ -1,10 +1,6 @@
+import { colors } from "@/theme";
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  FlatList,
-  Modal,
-  Pressable,
-  View,
-} from "react-native";
+import { FlatList, Modal, Pressable, View } from "react-native";
 import { Check, ChevronDown, X } from "lucide-react-native";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
@@ -134,7 +130,7 @@ export function AddressSelector({
         setCitiesState({
           key,
           data: Array.from(unique.values()).sort((a, b) =>
-            a.name.localeCompare(b.name),
+            a.name.localeCompare(b.name)
           ),
           error: null,
         });
@@ -204,9 +200,9 @@ export function AddressSelector({
   const regionOptions = useMemo(
     () =>
       (regionsState.key === "mindanao" ? regionsState.data : []).map(
-        (region) => ({ code: region.code, name: region.name }),
+        (region) => ({ code: region.code, name: region.name })
       ),
-    [regionsState],
+    [regionsState]
   );
 
   const provinceOptions = useMemo(
@@ -215,17 +211,17 @@ export function AddressSelector({
         (province) => ({
           code: province.code,
           name: province.name,
-        }),
+        })
       ),
-    [provincesState, value.region.code],
+    [provincesState, value.region.code]
   );
 
   const cityOptions = useMemo(
     () =>
       (citiesState.key === value.province.code ? citiesState.data : []).map(
-        (city) => ({ code: city.code, name: city.name }),
+        (city) => ({ code: city.code, name: city.name })
       ),
-    [citiesState, value.province.code],
+    [citiesState, value.province.code]
   );
 
   const barangayOptions = useMemo(
@@ -234,9 +230,9 @@ export function AddressSelector({
         (barangay) => ({
           code: barangay.code,
           name: barangay.name,
-        }),
+        })
       ),
-    [barangaysState, value.city.code],
+    [barangaysState, value.city.code]
   );
 
   return (
@@ -333,9 +329,7 @@ export function AddressSelector({
         disabled={disabled || !value.city.code || barangaysLoading}
         loading={barangaysLoading}
         error={barangaysError}
-        onChange={(barangay) =>
-          onChange({ ...value, barangay, purok: "" })
-        }
+        onChange={(barangay) => onChange({ ...value, barangay, purok: "" })}
       />
 
       <Input
@@ -388,7 +382,7 @@ function OptionField({
         accessibilityRole="button"
         accessibilityLabel={label}
         disabled={disabled}
-        className={`h-control flex-row items-center justify-between rounded-md border bg-background px-3 ${
+        className={`h-control flex-row items-center justify-between rounded-xl border bg-card px-3 ${
           disabled ? "opacity-60" : ""
         } ${
           error
@@ -403,7 +397,7 @@ function OptionField({
         >
           {displayName || placeholder}
         </Text>
-        <ChevronDown size={16} color="#64748B" />
+        <ChevronDown size={16} color={colors.textSecondary} />
       </Pressable>
 
       {error ? (
@@ -424,7 +418,7 @@ function OptionField({
             onPress={() => setOpen(false)}
             accessibilityLabel="Close selection"
           />
-          <View className="max-h-[75%] rounded-t-2xl bg-background px-4 pb-6 pt-4">
+          <View className="max-h-[75%] rounded-t-2xl bg-card px-4 pb-6 pt-4">
             <View className="mb-3 flex-row items-center justify-between">
               <Text variant="h2" weight="semibold">
                 {label}
@@ -436,7 +430,7 @@ function OptionField({
                 accessibilityLabel="Close"
                 className="h-9 w-9 items-center justify-center rounded-full bg-secondary"
               >
-                <X size={18} color="#0F172A" />
+                <X size={18} color={colors.text} />
               </Pressable>
             </View>
 
@@ -450,7 +444,11 @@ function OptionField({
                 keyExtractor={optionKey}
                 keyboardShouldPersistTaps="handled"
                 ListEmptyComponent={
-                  <Text variant="small" tone="muted" className="py-6 text-center">
+                  <Text
+                    variant="small"
+                    tone="muted"
+                    className="py-6 text-center"
+                  >
                     No options available.
                   </Text>
                 }
@@ -462,18 +460,20 @@ function OptionField({
                         onChange(item);
                         setOpen(false);
                       }}
-                      className={`mb-1 flex-row items-center justify-between rounded-md px-3 py-3 ${
-                        isSelected ? "bg-primary/10" : "bg-background"
+                      className={`mb-1 flex-row items-center justify-between rounded-xl px-3 py-3 ${
+                        isSelected ? "bg-primary-light" : "bg-card"
                       }`}
                     >
                       <Text
                         weight={isSelected ? "semibold" : "regular"}
-                        className={isSelected ? "text-primary" : "text-foreground"}
+                        className={
+                          isSelected ? "text-primary" : "text-foreground"
+                        }
                       >
                         {item.name}
                       </Text>
                       {isSelected ? (
-                        <Check size={16} color="#16A34A" />
+                        <Check size={16} color={colors.primary} />
                       ) : null}
                     </Pressable>
                   );

@@ -219,7 +219,7 @@ export default function MapCanvas({
       </MapContainer>
 
       {selected ? (
-        <div className="absolute bottom-3 left-3 z-[500] hidden rounded-md border bg-background/95 px-3 py-2 text-xs shadow-sm backdrop-blur-sm sm:block">
+        <div className="absolute bottom-3 left-3 z-[500] hidden rounded-lg border bg-card/95 px-3 py-2 text-xs sm:block">
           <div className="font-medium text-foreground">{selected.name}</div>
           <div className="text-muted-foreground">
             {LOCATION_STATUS_LABEL[selected.status]} · {selected.isLive ? "Live" : "Last known"}

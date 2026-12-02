@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { useCallback, useEffect, useState } from "react";
 import {
@@ -29,6 +30,7 @@ import { formatDate, formatDateTime } from "@/lib/utils";
 import type { ProfileStackParamList } from "@/app/navigation/types";
 import { Text } from "@/components/ui/text";
 import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/shared/loading-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { ConfirmationDialog } from "@/components/shared/confirmation-dialog";
@@ -59,7 +61,7 @@ export function ProfileScreen() {
     (async () => {
       try {
         const stored = await AsyncStorage.getItem(
-          STORAGE_KEYS.NOTIFICATIONS_ENABLED,
+          STORAGE_KEYS.NOTIFICATIONS_ENABLED
         );
         if (stored !== null) setNotificationsEnabled(stored === "true");
       } catch {
@@ -72,7 +74,7 @@ export function ProfileScreen() {
     setNotificationsEnabled(value);
     void AsyncStorage.setItem(
       STORAGE_KEYS.NOTIFICATIONS_ENABLED,
-      String(value),
+      String(value)
     ).catch(() => {});
   }, []);
 
@@ -107,7 +109,7 @@ export function ProfileScreen() {
   useFocusEffect(
     useCallback(() => {
       void loadData();
-    }, [loadData]),
+    }, [loadData])
   );
 
   const onRefresh = useCallback(() => {
@@ -123,10 +125,14 @@ export function ProfileScreen() {
   if (!user) return null;
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-[#F8F9FA]">
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-background">
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, paddingTop: 12 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingBottom: 40,
+          paddingTop: 12,
+        }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
@@ -137,9 +143,9 @@ export function ProfileScreen() {
           title="Settings"
           subtitle="Manage your account"
           action={
-            <View className="max-w-[160px] rounded-full border border-gray-200 bg-white px-3 py-1">
+            <View className="max-w-[160px] rounded-full border border-border bg-card px-3 py-1">
               <Text
-                className="text-xs font-medium text-gray-600"
+                className="text-xs font-medium text-muted-foreground"
                 numberOfLines={1}
               >
                 {user.fullName || "Agent"}
@@ -154,7 +160,7 @@ export function ProfileScreen() {
         {/* Profile Avatar & Info */}
         <View className="items-center my-4">
           <View className="relative">
-            <View className="h-24 w-24 rounded-full border-2 border-[#10B981] p-0.5 items-center justify-center bg-white">
+            <View className="h-24 w-24 rounded-full border-2 border-primary p-0.5 items-center justify-center bg-card">
               <Avatar
                 name={user.fullName || "User"}
                 uri={user.avatar}
@@ -166,17 +172,17 @@ export function ProfileScreen() {
               onPress={() => navigation.navigate("ProfileEdit")}
               accessibilityRole="button"
               accessibilityLabel="Edit profile"
-              className="absolute bottom-0 right-0 h-7 w-7 rounded-full bg-[#10B981] items-center justify-center active:opacity-80"
+              className="absolute bottom-0 right-0 h-7 w-7 rounded-full bg-primary items-center justify-center active:opacity-80"
             >
-              <SquarePen size={13} color="#FFFFFF" />
+              <SquarePen size={13} color={colors.white} />
             </Pressable>
           </View>
 
-          <Text className="mt-3 text-base font-semibold text-gray-900 text-center">
+          <Text className="mt-3 text-base font-semibold text-foreground text-center">
             {user.fullName || "User"}
           </Text>
           {user.email ? (
-            <Text className="text-xs text-gray-400 mt-0.5 text-center">
+            <Text className="text-xs text-muted-foreground mt-0.5 text-center">
               {user.email}
             </Text>
           ) : null}
@@ -192,15 +198,15 @@ export function ProfileScreen() {
             <ErrorState description={error} onRetry={() => void loadData()} />
           </View>
         ) : (
-          <View className="my-3 flex-row items-center rounded-xl bg-white py-3.5 border border-gray-100">
+          <View className="my-3 flex-row items-center rounded-2xl bg-card py-3.5 border border-border">
             {stats.map((stat, index) => (
               <React.Fragment key={stat.label}>
-                {index > 0 ? <View className="h-8 w-px bg-gray-200" /> : null}
+                {index > 0 ? <View className="h-8 w-px bg-border" /> : null}
                 <View className="flex-1 items-center">
-                  <Text className="text-lg font-bold text-gray-900">
+                  <Text className="text-lg font-bold text-foreground">
                     {stat.value}
                   </Text>
-                  <Text className="mt-0.5 text-xs text-gray-500">
+                  <Text className="mt-0.5 text-xs text-muted-foreground">
                     {stat.label}
                   </Text>
                 </View>
@@ -211,75 +217,75 @@ export function ProfileScreen() {
 
         {/* Account Section */}
         <View className="mt-4">
-          <Text className="text-xs text-gray-400 font-medium mb-2 px-1">
+          <Text variant="title" weight="semibold" className="mb-2 px-1">
             Account
           </Text>
-          <View className="rounded-xl bg-white border border-gray-100 overflow-hidden">
+          <View className="rounded-2xl bg-card border border-border overflow-hidden">
             <Pressable
               onPress={() => navigation.navigate("ProfileEdit")}
-              className="flex-row items-center gap-3 p-4 active:bg-gray-50 border-b border-gray-100"
+              className="flex-row items-center gap-3 p-4 active:bg-background border-b border-border"
             >
-              <View className="h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
-                <User size={18} color="#16A34A" />
+              <View className="h-9 w-9 items-center justify-center rounded-lg bg-primary-light">
+                <User size={18} color={colors.primary} />
               </View>
-              <Text className="flex-1 text-sm font-medium text-gray-800">
+              <Text className="flex-1 text-sm font-medium text-foreground">
                 Update Profile
               </Text>
-              <ChevronRight size={18} color="#94A3B8" />
+              <ChevronRight size={18} color={colors.textSecondary} />
             </Pressable>
             <Pressable
               onPress={() => navigation.navigate("ProfileChangePassword")}
-              className="flex-row items-center gap-3 p-4 active:bg-gray-50"
+              className="flex-row items-center gap-3 p-4 active:bg-background"
             >
-              <View className="h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
-                <KeyRound size={18} color="#16A34A" />
+              <View className="h-9 w-9 items-center justify-center rounded-lg bg-primary-light">
+                <KeyRound size={18} color={colors.primary} />
               </View>
-              <Text className="flex-1 text-sm font-medium text-gray-800">
+              <Text className="flex-1 text-sm font-medium text-foreground">
                 Security and Password
               </Text>
-              <ChevronRight size={18} color="#94A3B8" />
+              <ChevronRight size={18} color={colors.textSecondary} />
             </Pressable>
           </View>
         </View>
 
         {/* Others Section */}
         <View className="mt-5">
-          <Text className="text-xs text-gray-400 font-medium mb-2 px-1">
+          <Text variant="title" weight="semibold" className="mb-2 px-1">
             Others
           </Text>
-          <View className="rounded-xl bg-white border border-gray-100 overflow-hidden">
-            <View className="flex-row items-center gap-3 p-4 border-b border-gray-100">
-              <View className="h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
-                <Bell size={18} color="#16A34A" />
+          <View className="rounded-2xl bg-card border border-border overflow-hidden">
+            <View className="flex-row items-center gap-3 p-4 border-b border-border">
+              <View className="h-9 w-9 items-center justify-center rounded-lg bg-primary-light">
+                <Bell size={18} color={colors.primary} />
               </View>
               <View className="flex-1">
-                <Text className="text-sm font-medium text-gray-800">
+                <Text className="text-sm font-medium text-foreground">
                   Notifications
                 </Text>
-                <Text className="mt-0.5 text-xs text-gray-400">
+                <Text className="mt-0.5 text-xs text-muted-foreground">
                   {notificationsEnabled ? "On" : "Off"}
                 </Text>
               </View>
               <Switch
                 value={notificationsEnabled}
                 onValueChange={onToggleNotifications}
-                trackColor={{ false: "#E2E8F0", true: "#10B981" }}
-                thumbColor="#FFFFFF"
+                trackColor={{ false: colors.border, true: colors.primary }}
+                thumbColor={colors.white}
               />
             </View>
 
             <View className="flex-row items-center gap-3 p-4">
-              <View className="h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
-                <Moon size={18} color="#16A34A" />
+              <View className="h-9 w-9 items-center justify-center rounded-lg bg-primary-light">
+                <Moon size={18} color={colors.primary} />
               </View>
-              <Text className="flex-1 text-sm font-medium text-gray-800">
+              <Text className="flex-1 text-sm font-medium text-foreground">
                 Dark Mode
               </Text>
               <Switch
                 value={isDarkMode}
                 onValueChange={setIsDarkMode}
-                trackColor={{ false: "#E2E8F0", true: "#10B981" }}
-                thumbColor="#FFFFFF"
+                trackColor={{ false: colors.border, true: colors.primary }}
+                thumbColor={colors.white}
               />
             </View>
           </View>
@@ -287,52 +293,50 @@ export function ProfileScreen() {
 
         {/* Legal Section */}
         <View className="mt-5">
-          <Text className="text-xs text-gray-400 font-medium mb-2 px-1">
+          <Text variant="title" weight="semibold" className="mb-2 px-1">
             Legal
           </Text>
-          <View className="rounded-xl bg-white border border-gray-100 overflow-hidden">
+          <View className="rounded-2xl bg-card border border-border overflow-hidden">
             <Pressable
               onPress={() => navigation.navigate("ProfileTerms")}
-              className="flex-row items-center gap-3 p-4 active:bg-gray-50"
+              className="flex-row items-center gap-3 p-4 active:bg-background"
             >
-              <View className="h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
-                <FileText size={18} color="#16A34A" />
+              <View className="h-9 w-9 items-center justify-center rounded-lg bg-primary-light">
+                <FileText size={18} color={colors.primary} />
               </View>
-              <Text className="flex-1 text-sm font-medium text-gray-800">
+              <Text className="flex-1 text-sm font-medium text-foreground">
                 Terms & Policy
               </Text>
-              <ChevronRight size={18} color="#94A3B8" />
+              <ChevronRight size={18} color={colors.textSecondary} />
             </Pressable>
           </View>
         </View>
 
         {/* Sign Out */}
-        <View className="mt-5">
-          <Pressable
+        <View className="mt-6">
+          <Button
+            label="Sign out"
+            variant="destructive"
+            size="control"
+            fullWidth
+            leftIcon={<LogOut size={18} color={colors.white} />}
             onPress={() => setSignOutVisible(true)}
-            accessibilityRole="button"
             accessibilityLabel="Sign out"
-            className="flex-row items-center justify-center gap-2 rounded-xl border border-danger/30 bg-danger/5 p-4 active:bg-danger/10"
-          >
-            <LogOut size={18} color="#DC2626" />
-            <Text className="text-sm font-semibold text-[#DC2626]">
-              Sign out
-            </Text>
-          </Pressable>
+          />
         </View>
 
         <View className="mt-8 items-center gap-1">
           {user.createdAt ? (
-            <Text className="text-xs text-gray-400 text-center">
+            <Text className="text-xs text-muted-foreground text-center">
               Member since {formatDate(user.createdAt)}
             </Text>
           ) : null}
           {user.lastLogin ? (
-            <Text className="text-xs text-gray-400 text-center">
+            <Text className="text-xs text-muted-foreground text-center">
               Last active {formatDateTime(user.lastLogin)}
             </Text>
           ) : null}
-          <Text className="text-sm font-medium text-gray-500 text-center mt-4">
+          <Text className="text-sm font-medium text-muted-foreground text-center mt-4">
             {APP_NAME || "Agrivet Supply"} V.{APP_VERSION || "2.0"}
           </Text>
         </View>

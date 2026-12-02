@@ -32,12 +32,12 @@ export function AppLayout() {
   }
 
   return (
-    <div className="fixed inset-0 flex h-full w-full overflow-hidden bg-muted/30">
+    <div className="fixed inset-0 flex h-full w-full overflow-hidden bg-background">
       <div className="hidden h-full shrink-0 lg:block">
         <Sidebar />
       </div>
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="w-64 p-0">
+        <SheetContent side="left" className="w-64 border-white/10 bg-sidebar p-0 [&>button]:text-sidebar-foreground [&>button]:hover:bg-white/10">
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           <Sidebar onNavigate={() => setMobileOpen(false)} />
         </SheetContent>

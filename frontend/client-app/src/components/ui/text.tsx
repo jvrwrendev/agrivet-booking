@@ -1,6 +1,7 @@
 import React from "react";
 import { Text as RNText, type TextProps as RNTextProps } from "react-native";
 import { cn } from "@/lib/utils";
+import { fontFamily } from "@/theme";
 
 type Variant =
   | "display"
@@ -15,13 +16,7 @@ type Variant =
   | "label";
 
 type Tone =
-  | "default"
-  | "primary"
-  | "success"
-  | "warning"
-  | "info"
-  | "danger"
-  | "muted";
+  "default" | "primary" | "success" | "warning" | "info" | "danger" | "muted";
 
 interface TextProps extends RNTextProps {
   variant?: Variant;
@@ -31,24 +26,24 @@ interface TextProps extends RNTextProps {
 }
 
 const variantClass: Record<Variant, string> = {
-  display: "text-3xl",
-  h1: "text-2xl",
-  h2: "text-xl",
-  h3: "text-lg",
-  title: "text-base",
-  subtitle: "text-sm",
-  body: "text-sm",
-  small: "text-xs",
-  muted: "text-xs",
-  label: "text-[11px] uppercase tracking-wider",
+  display: "text-3xl leading-10",
+  h1: "text-2xl leading-8",
+  h2: "text-[22px] leading-7",
+  h3: "text-lg leading-6",
+  title: "text-base leading-6",
+  subtitle: "text-[15px] leading-6",
+  body: "text-sm leading-5",
+  small: "text-xs leading-4",
+  muted: "text-[13px] leading-5",
+  label: "text-[13px] leading-5",
 };
 
-const weightClass: Record<NonNullable<TextProps["weight"]>, string> = {
+const weightClass = {
   regular: "font-normal",
   medium: "font-medium",
   semibold: "font-semibold",
   bold: "font-bold",
-};
+} as const;
 
 const toneClass: Record<Tone, string> = {
   default: "text-foreground",
@@ -65,15 +60,12 @@ export function Text({
   tone = "default",
   weight,
   className,
+  style,
   ...props
 }: TextProps) {
   const finalWeight =
     weight ??
-    (variant === "display" ||
-    variant === "h1" ||
-    variant === "h2" ||
-    variant === "h3" ||
-    variant === "title"
+    (["display", "h1", "h2", "h3", "title"].includes(variant)
       ? "semibold"
       : "regular");
 
@@ -84,8 +76,9 @@ export function Text({
         variantClass[variant],
         weightClass[finalWeight],
         toneClass[tone],
-        className,
+        className
       )}
+      style={[{ fontFamily: fontFamily[finalWeight] }, style]}
     />
   );
 }

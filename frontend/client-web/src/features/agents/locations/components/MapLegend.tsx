@@ -8,7 +8,7 @@ export function MapLegend({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "pointer-events-none absolute left-3 top-3 z-10 hidden items-center gap-3 rounded-md border bg-background px-3 py-1.5 text-xs text-muted-foreground sm:flex",
+        "pointer-events-none absolute left-3 top-3 z-10 hidden items-center gap-3 rounded-lg border bg-card px-3 py-1.5 text-xs text-muted-foreground sm:flex",
         className
       )}
       aria-hidden

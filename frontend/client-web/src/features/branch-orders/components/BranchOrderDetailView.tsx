@@ -343,7 +343,7 @@ export function BranchOrderDetailView({
       />
 
       {order.status === "pending" && (
-        <div className="flex items-start gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+        <div className="flex items-start gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <div>
             This order is awaiting acceptance from a system administrator.
@@ -352,7 +352,7 @@ export function BranchOrderDetailView({
       )}
 
       {order.status === "ready" && (
-        <div className="flex items-start gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+        <div className="flex items-start gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <div>
             Mark this order ready for delivery once it has been prepared.
@@ -361,7 +361,7 @@ export function BranchOrderDetailView({
       )}
 
       {order.status === "ready_for_delivery" && (
-        <div className="flex items-start gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+        <div className="flex items-start gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <div>
             This order is ready for delivery. Complete it once delivery has
@@ -371,7 +371,7 @@ export function BranchOrderDetailView({
       )}
 
       {order.assignedAdminId && !isAssignedToMe && !isSuperAdmin && (
-        <div className="flex items-start gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+        <div className="flex items-start gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <div>
             This order is assigned to{" "}
@@ -384,7 +384,7 @@ export function BranchOrderDetailView({
       )}
 
       {isAdminUser && isTerminal && (
-        <div className="flex items-start gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+        <div className="flex items-start gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <div>
             This order is{" "}

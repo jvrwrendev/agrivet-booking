@@ -97,7 +97,7 @@ export function AssignBookingPage() {
       cell: (b) => (
         <Link
           to={`/bookings/${b.id}`}
-          className="font-mono text-xs font-medium hover:text-primary"
+          className="font-mono text-xs font-medium hover:text-primary-dark"
         >
           {b.reference}
         </Link>
@@ -274,7 +274,7 @@ export function AssignBookingPage() {
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger
                 aria-label="Filter by status"
-                className="h-9 w-full sm:w-[150px]"
+                className="h-10 w-full sm:w-[150px]"
               >
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
@@ -292,7 +292,7 @@ export function AssignBookingPage() {
             <Select value={branchFilter} onValueChange={setBranchFilter}>
               <SelectTrigger
                 aria-label="Filter by branch"
-                className="h-9 w-full sm:w-[170px]"
+                className="h-10 w-full sm:w-[170px]"
               >
                 <SelectValue placeholder="Branch" />
               </SelectTrigger>
@@ -308,7 +308,7 @@ export function AssignBookingPage() {
             <Select value={agentFilter} onValueChange={setAgentFilter}>
               <SelectTrigger
                 aria-label="Filter by agent"
-                className="h-9 w-full sm:w-[160px]"
+                className="h-10 w-full sm:w-[160px]"
               >
                 <SelectValue placeholder="Agent" />
               </SelectTrigger>
@@ -334,7 +334,7 @@ export function AssignBookingPage() {
             >
               <SelectTrigger
                 aria-label="Filter by assignment"
-                className="h-9 w-full sm:w-[160px]"
+                className="h-10 w-full sm:w-[160px]"
               >
                 <SelectValue placeholder="Assignment" />
               </SelectTrigger>

@@ -34,7 +34,7 @@ interface OrderItemsTableProps {
 export function OrderItemsTable({ items, className }: OrderItemsTableProps) {
   if (items.length === 0) {
     return (
-      <p className="rounded-md border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
+      <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
         No items on this order.
       </p>
     );

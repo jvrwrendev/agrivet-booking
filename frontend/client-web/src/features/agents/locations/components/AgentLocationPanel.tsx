@@ -96,7 +96,7 @@ export function AgentLocationPanel({
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search agents or places…"
             aria-label="Search agents or places"
-            className="h-9 pl-8 pr-8"
+            className="h-10 pl-8 pr-8"
           />
           {query && (
             <Button
@@ -123,7 +123,7 @@ export function AgentLocationPanel({
                 variant={isActive ? "default" : "outline"}
                 aria-pressed={isActive}
                 onClick={() => setStatusFilter(filter.value)}
-                className="h-8 px-2.5 text-xs"
+                className="h-10 px-2.5 text-xs"
               >
                 {filter.label}
                 <span

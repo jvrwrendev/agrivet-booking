@@ -19,7 +19,7 @@ export function SplashScreen() {
   }, [opacity]);
 
   return (
-    <View className="flex-1 items-center justify-center bg-[#FFFFFF]">
+    <View className="flex-1 items-center justify-center bg-card">
       <Animated.View style={{ opacity, alignItems: "center" }}>
         <BrandLogo size={120} />
         <Text

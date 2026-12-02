@@ -1,10 +1,6 @@
+import { colors } from "@/theme";
 import React from "react";
-import {
-  Platform,
-  ScrollView,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Platform, ScrollView, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CheckCircle2 } from "lucide-react-native";
 import { useNavigation } from "@react-navigation/native";
@@ -39,8 +35,8 @@ export function VerificationSuccessScreen() {
           style={{ maxWidth: CONTENT_MAX_WIDTH }}
         >
           <View className="items-center">
-            <View className="h-20 w-20 items-center justify-center rounded-full border border-success/30 bg-success/10">
-              <CheckCircle2 size={40} color="#16A34A" strokeWidth={2} />
+            <View className="h-20 w-20 items-center justify-center rounded-full border border-success/30 bg-primary-light">
+              <CheckCircle2 size={40} color={colors.primary} strokeWidth={2} />
             </View>
 
             <Text

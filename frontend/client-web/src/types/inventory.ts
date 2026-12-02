@@ -7,8 +7,6 @@ export interface InventoryItem {
   sku: string;
   categoryId: string;
   categoryName: string;
-  branchId: string;
-  branchName: string;
   currentStock: number;
   reservedStock: number;
   availableStock: number;

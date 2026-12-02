@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Keyboard,
@@ -31,7 +32,7 @@ import { Text } from "@/components/ui/text";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
-const ICON_COLOR = "#64748B";
+const ICON_COLOR = colors.textSecondary;
 
 export function ProfileChangePasswordScreen() {
   const navigation =
@@ -57,8 +58,16 @@ export function ProfileChangePasswordScreen() {
   // Validation Rules
   const rules = useMemo(
     () => [
-      { id: "length", label: "At least 8 characters", met: newPassword.length >= 8 },
-      { id: "uppercase", label: "One uppercase letter", met: /[A-Z]/.test(newPassword) },
+      {
+        id: "length",
+        label: "At least 8 characters",
+        met: newPassword.length >= 8,
+      },
+      {
+        id: "uppercase",
+        label: "One uppercase letter",
+        met: /[A-Z]/.test(newPassword),
+      },
       { id: "number", label: "One number", met: /\d/.test(newPassword) },
     ],
     [newPassword]
@@ -66,7 +75,8 @@ export function ProfileChangePasswordScreen() {
 
   const metCount = useMemo(() => rules.filter((r) => r.met).length, [rules]);
   const isNewPasswordValid = metCount === rules.length;
-  const isConfirmMatching = confirmPassword.length > 0 && confirmPassword === newPassword;
+  const isConfirmMatching =
+    confirmPassword.length > 0 && confirmPassword === newPassword;
 
   // Strength score calculation for visual progress bar
   const strengthScore = useMemo(() => {
@@ -98,7 +108,11 @@ export function ProfileChangePasswordScreen() {
     setSubmitted(true);
     setServerError(null);
 
-    if (!currentPassword || !isNewPasswordValid || confirmPassword !== newPassword) {
+    if (
+      !currentPassword ||
+      !isNewPasswordValid ||
+      confirmPassword !== newPassword
+    ) {
       return;
     }
 
@@ -106,7 +120,9 @@ export function ProfileChangePasswordScreen() {
     try {
       const result = await changePassword(currentPassword, newPassword);
       if (!result.success) {
-        setServerError(result.error ?? "Failed to change your password. Please try again.");
+        setServerError(
+          result.error ?? "Failed to change your password. Please try again."
+        );
       } else {
         setSaved(true);
       }
@@ -143,23 +159,31 @@ export function ProfileChangePasswordScreen() {
 
           {/* Alert Banners */}
           {saved ? (
-            <View className="mb-5 flex-row items-center gap-3 rounded-xl border border-success/30 bg-success/10 p-4">
-              <CheckCircle2 size={18} color="#16A34A" />
-              <Text variant="small" tone="success" className="flex-1 font-medium leading-5">
+            <View className="mb-5 flex-row items-center gap-3 rounded-xl border border-success/30 bg-primary-light p-4">
+              <CheckCircle2 size={18} color={colors.primary} />
+              <Text
+                variant="small"
+                tone="success"
+                className="flex-1 font-medium leading-5"
+              >
                 Password updated! Returning to your profile...
               </Text>
             </View>
           ) : serverError ? (
             <View className="mb-5 flex-row items-center gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4">
-              <AlertCircle size={18} color="#DC2626" />
-              <Text variant="small" tone="danger" className="flex-1 font-medium leading-5">
+              <AlertCircle size={18} color={colors.error} />
+              <Text
+                variant="small"
+                tone="danger"
+                className="flex-1 font-medium leading-5"
+              >
                 {serverError}
               </Text>
             </View>
           ) : null}
 
           {/* Input Form Card */}
-          <Card className="gap-4 p-4 rounded-xl border border-gray-100">
+          <Card className="gap-4 p-4 rounded-2xl border border-border">
             {/* Current Password */}
             <Input
               label="Current password"
@@ -182,7 +206,9 @@ export function ProfileChangePasswordScreen() {
                   onPress={() => setShowCurrent((prev) => !prev)}
                   hitSlop={12}
                   accessibilityRole="button"
-                  accessibilityLabel={showCurrent ? "Hide password" : "Show password"}
+                  accessibilityLabel={
+                    showCurrent ? "Hide password" : "Show password"
+                  }
                   className="p-1"
                 >
                   {showCurrent ? (
@@ -218,7 +244,9 @@ export function ProfileChangePasswordScreen() {
                     onPress={() => setShowNew((prev) => !prev)}
                     hitSlop={12}
                     accessibilityRole="button"
-                    accessibilityLabel={showNew ? "Hide password" : "Show password"}
+                    accessibilityLabel={
+                      showNew ? "Hide password" : "Show password"
+                    }
                     className="p-1"
                   >
                     {showNew ? (
@@ -255,19 +283,25 @@ export function ProfileChangePasswordScreen() {
                     <View
                       className={cn(
                         "h-full flex-1 rounded-full transition-all",
-                        strengthScore >= 1 ? getStrengthBarColor() : "bg-transparent"
+                        strengthScore >= 1
+                          ? getStrengthBarColor()
+                          : "bg-transparent"
                       )}
                     />
                     <View
                       className={cn(
                         "h-full flex-1 rounded-full transition-all",
-                        strengthScore >= 2 ? getStrengthBarColor() : "bg-transparent"
+                        strengthScore >= 2
+                          ? getStrengthBarColor()
+                          : "bg-transparent"
                       )}
                     />
                     <View
                       className={cn(
                         "h-full flex-1 rounded-full transition-all",
-                        strengthScore >= 3 ? getStrengthBarColor() : "bg-transparent"
+                        strengthScore >= 3
+                          ? getStrengthBarColor()
+                          : "bg-transparent"
                       )}
                     />
                   </View>
@@ -299,7 +333,9 @@ export function ProfileChangePasswordScreen() {
                     onPress={() => setShowConfirm((prev) => !prev)}
                     hitSlop={12}
                     accessibilityRole="button"
-                    accessibilityLabel={showConfirm ? "Hide password" : "Show password"}
+                    accessibilityLabel={
+                      showConfirm ? "Hide password" : "Show password"
+                    }
                     className="p-1"
                   >
                     {showConfirm ? (
@@ -316,15 +352,23 @@ export function ProfileChangePasswordScreen() {
                 <View className="mt-1 flex-row items-center gap-1.5 px-0.5">
                   {isConfirmMatching ? (
                     <>
-                      <Check size={14} color="#16A34A" />
-                      <Text variant="small" tone="success" className="font-medium">
+                      <Check size={14} color={colors.primary} />
+                      <Text
+                        variant="small"
+                        tone="success"
+                        className="font-medium"
+                      >
                         Passwords match
                       </Text>
                     </>
                   ) : (
                     <>
-                      <X size={14} color="#DC2626" />
-                      <Text variant="small" tone="danger" className="font-medium">
+                      <X size={14} color={colors.error} />
+                      <Text
+                        variant="small"
+                        tone="danger"
+                        className="font-medium"
+                      >
                         Passwords do not match
                       </Text>
                     </>
@@ -335,10 +379,14 @@ export function ProfileChangePasswordScreen() {
           </Card>
 
           {/* Password Requirements Checklist */}
-          <Card className="mt-4 p-4 rounded-xl border border-gray-100">
+          <Card className="mt-4 p-4 rounded-2xl border border-border">
             <View className="flex-row items-center gap-2 mb-3">
               <ShieldCheck size={16} color={ICON_COLOR} />
-              <Text variant="label" tone="muted" className="font-semibold uppercase tracking-wider">
+              <Text
+                variant="label"
+                tone="muted"
+                className="font-semibold uppercase tracking-wider"
+              >
                 Requirements
               </Text>
             </View>
@@ -354,7 +402,7 @@ export function ProfileChangePasswordScreen() {
                     )}
                   >
                     {rule.met ? (
-                      <Check size={12} color="#16A34A" strokeWidth={3} />
+                      <Check size={12} color={colors.primary} strokeWidth={3} />
                     ) : (
                       <View className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" />
                     )}
@@ -362,7 +410,10 @@ export function ProfileChangePasswordScreen() {
                   <Text
                     variant="small"
                     tone={rule.met ? "default" : "muted"}
-                    className={cn("text-xs transition-all", rule.met && "font-medium text-success")}
+                    className={cn(
+                      "text-xs transition-all",
+                      rule.met && "font-medium text-success"
+                    )}
                   >
                     {rule.label}
                   </Text>
@@ -373,7 +424,7 @@ export function ProfileChangePasswordScreen() {
         </ScrollView>
 
         {/* Action Buttons (pinned to bottom) */}
-        <View className="border-t border-gray-100 bg-background px-4 pb-3 pt-4">
+        <View className="border-t border-border bg-card px-4 pb-3 pt-4">
           <Button
             label={saved ? "Updated" : "Update password"}
             size="lg"

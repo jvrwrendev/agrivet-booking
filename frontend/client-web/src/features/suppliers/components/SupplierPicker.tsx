@@ -146,7 +146,7 @@ export function SupplierPicker({
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search suppliers…"
                 aria-label="Search suppliers"
-                className="h-9 pl-8"
+                className="h-10 pl-8"
               />
             </div>
           </div>
@@ -201,7 +201,7 @@ export function SupplierPicker({
                       )}
                     </span>
                     {supplier.id === value && (
-                      <Check className="h-4 w-4 shrink-0 text-primary" />
+                      <Check className="h-4 w-4 shrink-0 text-primary-dark" />
                     )}
                   </button>
                 ))

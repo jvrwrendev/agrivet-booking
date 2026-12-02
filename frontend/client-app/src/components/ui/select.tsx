@@ -34,11 +34,13 @@ export function ChipGroup<T extends string = string>({
           <Pressable
             key={opt.value}
             onPress={() => onChange?.(opt.value)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
             className={cn(
-              "rounded-full border px-3 h-8 flex-row items-center justify-center",
+              "h-10 flex-row items-center justify-center rounded-full border px-4",
               active
-                ? "bg-primary border-primary"
-                : "bg-background border-border",
+                ? "border-primary bg-primary"
+                : "border-border bg-card active:bg-primary-light"
             )}
           >
             <Text
@@ -77,16 +79,16 @@ export function Select<T extends string = string>({
   return (
     <View className={className}>
       {label && (
-        <Text variant="label" tone="muted" className="mb-1.5">
+        <Text variant="label" weight="medium" className="mb-2">
           {label}
         </Text>
       )}
       <View
         className={cn(
-          "rounded-md border bg-background px-3 min-h-[44px] justify-center",
+          "min-h-12 justify-center rounded-xl border bg-card px-3.5 py-1.5",
           error
             ? "border-danger"
-            : "border-field hover:border-field-hover focus-within:border-field-focus",
+            : "border-field hover:border-field-hover focus-within:border-field-focus"
         )}
       >
         <ChipGroup options={options} value={value} onChange={onChange} />
@@ -97,7 +99,7 @@ export function Select<T extends string = string>({
         )}
       </View>
       {error && (
-        <Text variant="small" tone="danger" className="mt-1">
+        <Text variant="small" tone="danger" className="mt-1.5">
           {error}
         </Text>
       )}

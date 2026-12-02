@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React, { useState } from "react";
 import { Modal, Pressable, View } from "react-native";
 import { Check, Filter, X } from "lucide-react-native";
@@ -41,14 +42,15 @@ export function CategoryFilterButton({
           active ? `Category filter: ${value}` : "Filter by category"
         }
         className={cn(
-          "h-control w-[50px] items-center justify-center rounded-md border active:opacity-70",
-          active
-            ? "border-primary bg-primary/10"
-            : "border-border bg-background",
-          className,
+          "h-control w-[52px] items-center justify-center rounded-xl border active:opacity-70",
+          active ? "border-primary bg-primary-light" : "border-border bg-card",
+          className
         )}
       >
-        <Filter size={18} color={active ? "#16A34A" : "#64748B"} />
+        <Filter
+          size={18}
+          color={active ? colors.primary : colors.textSecondary}
+        />
         {active ? (
           <View className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary" />
         ) : null}
@@ -66,7 +68,7 @@ export function CategoryFilterButton({
         >
           <Pressable
             onPress={() => {}}
-            className="w-full max-w-sm overflow-hidden rounded-md border border-border bg-background"
+            className="w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-card"
           >
             <View className="flex-row items-center justify-between px-4 py-3.5">
               <Text variant="h3" weight="semibold">
@@ -79,7 +81,7 @@ export function CategoryFilterButton({
                 accessibilityLabel="Close category filter"
                 className="h-8 w-8 items-center justify-center rounded-full active:opacity-70"
               >
-                <X size={18} color="#64748B" />
+                <X size={18} color={colors.textSecondary} />
               </Pressable>
             </View>
 
@@ -105,7 +107,7 @@ export function CategoryFilterButton({
                       {opt.label}
                     </Text>
                     {selected ? (
-                      <Check size={17} color="#16A34A" />
+                      <Check size={17} color={colors.primary} />
                     ) : (
                       <View className="h-[17px] w-[17px]" />
                     )}

@@ -3,13 +3,11 @@ import { Modal, Pressable, ScrollView, View } from "react-native";
 import { Bell, Inbox, X } from "lucide-react-native";
 import { Text } from "@/components/ui/text";
 import { Divider } from "@/components/ui/divider";
+import { colors } from "@/theme";
+import { cn } from "@/lib/utils";
 
 export type NotificationTone =
-  | "primary"
-  | "warning"
-  | "info"
-  | "danger"
-  | "muted";
+  "primary" | "warning" | "info" | "danger" | "muted";
 
 export interface NotificationItem {
   id: string;
@@ -29,7 +27,7 @@ const toneDotClass: Record<NotificationTone, string> = {
 };
 
 const toneIconBgClass: Record<NotificationTone, string> = {
-  primary: "bg-primary/10",
+  primary: "bg-primary-light",
   warning: "bg-warning/10",
   info: "bg-info/10",
   danger: "bg-danger/10",
@@ -40,15 +38,18 @@ interface NotificationBellProps {
   items: NotificationItem[];
   className?: string;
   onPressItem?: (item: NotificationItem) => void;
+  tone?: "light" | "dark";
 }
 
 export function NotificationBell({
   items,
   className,
   onPressItem,
+  tone = "light",
 }: NotificationBellProps) {
   const [visible, setVisible] = useState(false);
   const [readIds, setReadIds] = useState<string[]>([]);
+  const dark = tone === "dark";
 
   const isRead = (item: NotificationItem) =>
     item.unread === false || readIds.includes(item.id);
@@ -56,7 +57,7 @@ export function NotificationBell({
   const unreadCount = useMemo(
     () => items.filter((item) => !isRead(item)).length,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [items, readIds],
+    [items, readIds]
   );
 
   const badgeLabel = unreadCount > 9 ? "9+" : String(unreadCount);
@@ -64,7 +65,7 @@ export function NotificationBell({
   const onPressNotification = (item: NotificationItem) => {
     if (!isRead(item)) {
       setReadIds((prev) =>
-        prev.includes(item.id) ? prev : [...prev, item.id],
+        prev.includes(item.id) ? prev : [...prev, item.id]
       );
     }
     setVisible(false);
@@ -78,13 +79,20 @@ export function NotificationBell({
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel={`Notifications, ${unreadCount} unread`}
-        className={`relative h-10 w-10 items-center justify-center rounded-full border border-border bg-background active:opacity-70 ${
-          className ?? ""
-        }`}
+        className={cn(
+          "relative h-12 w-12 items-center justify-center rounded-full border active:opacity-70",
+          dark ? "border-white/20 bg-card/10" : "border-border bg-card",
+          className
+        )}
       >
-        <Bell size={18} color="#0F172A" />
+        <Bell size={20} color={dark ? colors.white : colors.text} />
         {unreadCount > 0 ? (
-          <View className="absolute -right-0.5 -top-0.5 min-w-[18px] items-center rounded-full border-2 border-background bg-destructive px-[3px]">
+          <View
+            className={cn(
+              "absolute -right-0.5 -top-0.5 min-w-[18px] items-center rounded-full border-2 bg-destructive px-[3px]",
+              dark ? "border-primary-dark" : "border-card"
+            )}
+          >
             <Text
               variant="small"
               weight="bold"
@@ -108,8 +116,7 @@ export function NotificationBell({
         >
           <Pressable
             onPress={() => {}}
-            className="w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background"
-            style={{ shadowColor: "#0F172A", shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 8 }}
+            className="w-full max-w-sm self-center overflow-hidden rounded-2xl border border-border bg-card"
           >
             <View className="flex-row items-center justify-between px-4 py-3.5">
               <View className="flex-row items-center gap-2">
@@ -133,9 +140,9 @@ export function NotificationBell({
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel="Close notifications"
-                className="h-8 w-8 items-center justify-center rounded-full active:opacity-70"
+                className="h-12 w-12 items-center justify-center rounded-full active:bg-secondary"
               >
-                <X size={18} color="#64748B" />
+                <X size={18} color={colors.textSecondary} />
               </Pressable>
             </View>
 
@@ -144,7 +151,7 @@ export function NotificationBell({
             {items.length === 0 ? (
               <View className="items-center px-6 py-10">
                 <View className="mb-3 h-12 w-12 items-center justify-center rounded-full bg-muted">
-                  <Inbox size={22} color="#64748B" />
+                  <Inbox size={22} color={colors.textSecondary} />
                 </View>
                 <Text weight="semibold">You're all caught up</Text>
                 <Text variant="small" tone="muted" className="mt-1 text-center">
@@ -157,26 +164,31 @@ export function NotificationBell({
                 showsVerticalScrollIndicator={false}
               >
                 {items.map((item, index) => {
-                  const tone = item.tone ?? "primary";
+                  const itemTone = item.tone ?? "primary";
                   const read = isRead(item);
                   return (
                     <View key={item.id}>
-                      {index > 0 ? (
-                        <Divider className="bg-border/60" />
-                      ) : null}
+                      {index > 0 ? <Divider className="bg-border/60" /> : null}
                       <Pressable
                         onPress={() => onPressNotification(item)}
                         accessibilityRole="button"
                         accessibilityLabel={`Open notification: ${item.title}`}
-                        className={`flex-row items-start gap-3 px-4 py-3.5 active:bg-secondary ${
-                          read ? "" : "bg-primary/5"
-                        }`}
+                        className={cn(
+                          "flex-row items-start gap-3 px-4 py-3.5 active:bg-secondary",
+                          !read && "bg-primary-light"
+                        )}
                       >
                         <View
-                          className={`mt-0.5 h-9 w-9 shrink-0 items-center justify-center rounded-full ${toneIconBgClass[tone]}`}
+                          className={cn(
+                            "mt-0.5 h-9 w-9 shrink-0 items-center justify-center rounded-full",
+                            toneIconBgClass[itemTone]
+                          )}
                         >
                           <View
-                            className={`h-2 w-2 rounded-full ${toneDotClass[tone]}`}
+                            className={cn(
+                              "h-2 w-2 rounded-full",
+                              toneDotClass[itemTone]
+                            )}
                           />
                         </View>
                         <View className="flex-1 pr-1">
@@ -207,7 +219,7 @@ export function NotificationBell({
                             <Text
                               variant="small"
                               tone="muted"
-                              className="mt-1 text-[10px] opacity-70"
+                              className="mt-1 text-[10px]"
                             >
                               {item.time}
                             </Text>

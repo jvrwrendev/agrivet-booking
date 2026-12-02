@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React from "react";
 import { View } from "react-native";
 import { PackageX } from "lucide-react-native";
@@ -25,8 +26,8 @@ export function EmptyState({
     <View
       className={`items-center justify-center px-6 py-12 ${className ?? ""}`}
     >
-      <View className="h-14 w-14 rounded-full bg-muted items-center justify-center mb-3">
-        {icon ?? <PackageX size={24} color="#64748B" />}
+      <View className="mb-3 h-14 w-14 items-center justify-center rounded-full bg-primary-light">
+        {icon ?? <PackageX size={24} color={colors.textSecondary} />}
       </View>
       <Text weight="semibold" className="text-center">
         {title}

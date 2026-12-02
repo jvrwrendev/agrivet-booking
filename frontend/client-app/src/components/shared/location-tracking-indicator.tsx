@@ -1,3 +1,4 @@
+import { colors } from "@/theme";
 import React from "react";
 import { View } from "react-native";
 import { MapPin, MapPinOff } from "lucide-react-native";
@@ -10,7 +11,8 @@ export function LocationTrackingIndicator() {
   if (status === "idle" || status === "stopped") return null;
 
   const active = status === "tracking";
-  const denied = status === "denied" || status === "gps_unavailable" || status === "error";
+  const denied =
+    status === "denied" || status === "gps_unavailable" || status === "error";
   const label =
     status === "tracking"
       ? "GPS tracking active"
@@ -26,25 +28,32 @@ export function LocationTrackingIndicator() {
 
   return (
     <View
-      className={`mt-3 flex-row items-center gap-2 rounded-md border px-3 py-2 ${
+      className={`mt-3 flex-row items-center gap-2 rounded-xl border px-3 py-2 ${
         active
-          ? "border-primary/20 bg-primary/5"
+          ? "border-primary/20 bg-primary-light"
           : denied
             ? "border-danger/20 bg-danger/5"
             : "border-border bg-secondary/40"
       }`}
     >
       {active ? (
-        <MapPin size={14} color="#16A34A" />
+        <MapPin size={14} color={colors.primary} />
       ) : (
-        <MapPinOff size={14} color={denied ? "#DC2626" : "#64748B"} />
+        <MapPinOff
+          size={14}
+          color={denied ? colors.error : colors.textSecondary}
+        />
       )}
       <View className="flex-1">
-        <Text className={`text-[12px] font-medium ${active ? "text-primary" : denied ? "text-danger" : "text-muted-foreground"}`}>
+        <Text
+          className={`text-[12px] font-medium ${active ? "text-primary" : denied ? "text-danger" : "text-muted-foreground"}`}
+        >
           {label}
         </Text>
         {error && !active ? (
-          <Text className="mt-0.5 text-[11px] text-muted-foreground">{error}</Text>
+          <Text className="mt-0.5 text-[11px] text-muted-foreground">
+            {error}
+          </Text>
         ) : null}
       </View>
     </View>
