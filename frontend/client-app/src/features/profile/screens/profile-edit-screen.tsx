@@ -1,5 +1,5 @@
 import { colors } from "@/theme";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   Image,
   Keyboard,
@@ -34,6 +34,7 @@ import { Text } from "@/components/ui/text";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Divider } from "@/components/ui/divider";
+import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
 
 export function ProfileEditScreen() {
   const navigation =
@@ -53,6 +54,7 @@ export function ProfileEditScreen() {
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [pickingImage, setPickingImage] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const nameError =
@@ -77,20 +79,20 @@ export function ProfileEditScreen() {
       ? "Complete the address and select a region within Mindanao."
       : undefined;
 
-  useEffect(() => {
-    if (!saved) return;
-    const timer = setTimeout(() => navigation.goBack(), 900);
-    return () => clearTimeout(timer);
-  }, [saved, navigation]);
-
   const onPickAvatar = async () => {
+    if (pickingImage) return;
     setError(null);
-    const result = await pickProfileImage();
-    if (result.error) {
-      setError(result.error);
-      return;
+    setPickingImage(true);
+    try {
+      const result = await pickProfileImage();
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      if (result.dataUrl) setAvatar(result.dataUrl);
+    } finally {
+      setPickingImage(false);
     }
-    if (result.dataUrl) setAvatar(result.dataUrl);
   };
 
   const onSave = async () => {
@@ -171,7 +173,7 @@ export function ProfileEditScreen() {
           ) : null}
 
           {/* Form Controls Container */}
-          <Card className="gap-4 p-4 rounded-2xl border border-border">
+          <Card className="gap-4 rounded-2xl border-0 bg-transparent p-0">
             <View className="gap-2">
               <Text variant="small" weight="medium">
                 Profile image
@@ -318,9 +320,10 @@ export function ProfileEditScreen() {
         </ScrollView>
 
         {/* Form Actions (pinned to bottom) */}
-        <View className="border-t border-border bg-card px-4 pb-3 pt-4">
+        <View className="border-t border-border bg-transparent px-4 pb-3 pt-4">
           <Button
             label={saved ? "Saved" : "Save changes"}
+            variant="primary"
             size="lg"
             fullWidth
             loading={saving}
@@ -335,12 +338,29 @@ export function ProfileEditScreen() {
               variant="outline"
               size="lg"
               fullWidth
+              className="bg-transparent"
               disabled={saving || saved}
               onPress={() => navigation.goBack()}
             />
           </View>
         </View>
       </KeyboardAvoidingView>
+      <LoadingOverlay
+        visible={saving || saved || pickingImage}
+        message={
+          pickingImage
+            ? "Uploading image..."
+            : saving
+              ? "Saving your changes..."
+              : "Changes saved"
+        }
+        success={saved}
+        successMessage="Changes saved"
+        onSuccessComplete={() => {
+          setSaved(false);
+          navigation.goBack();
+        }}
+      />
     </SafeAreaView>
   );
 }

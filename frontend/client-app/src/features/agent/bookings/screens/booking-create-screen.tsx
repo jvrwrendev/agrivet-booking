@@ -33,8 +33,10 @@ import { ProductGridSkeleton } from "@/components/shared/product-grid-skeleton";
 import { ProductImage } from "@/components/shared/product-image";
 import { ProductDetailsSheet } from "@/components/shared/product-details-sheet";
 import { SuccessDialog } from "@/components/shared/success-dialog";
+import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
+import { ConfirmationDialog } from "@/components/shared/confirmation-dialog";
 import { ProductCard } from "@/components/shared/product-card";
-import { CategoryChips } from "@/components/shared/category-chips";
+import { CategoryPickerModal } from "@/components/shared/category-picker-modal";
 import { ProductSearchBar } from "@/components/shared/product-search-bar";
 import { StepBottomNav } from "@/components/shared/step-bottom-nav";
 import { WizardHeader } from "@/components/shared/wizard-header";
@@ -69,10 +71,11 @@ export function BookingCreateScreen() {
   const [customerQuery, setCustomerQuery] = useState("");
   const [productQuery, setProductQuery] = useState("");
   const [category, setCategory] = useState("all");
-  const [showCategoryChips, setShowCategoryChips] = useState(true);
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmedReference, setConfirmedReference] = useState<string | null>(
     null
@@ -277,17 +280,22 @@ export function BookingCreateScreen() {
                 value={productQuery}
                 onChangeText={setProductQuery}
                 placeholder="Search products, SKU, or category"
-                onFilterPress={() => setShowCategoryChips((v) => !v)}
-                filterActive={category !== "all" || showCategoryChips}
+                onFilterPress={() => setCategoryModalOpen(true)}
+                filterActive={category !== "all"}
               />
 
-              {showCategoryChips ? (
-                <CategoryChips
-                  categories={categories}
-                  value={category}
-                  onChange={setCategory}
-                  className="mt-3"
-                />
+              <CategoryPickerModal
+                visible={categoryModalOpen}
+                categories={categories}
+                value={category}
+                onChange={setCategory}
+                onClose={() => setCategoryModalOpen(false)}
+              />
+
+              {!loading ? (
+                <Text className="mt-3 text-[12px] text-muted-foreground">
+                  {filteredProducts.length} {filteredProducts.length === 1 ? "product" : "products"}
+                </Text>
               ) : null}
 
               {loading ? (
@@ -357,10 +365,12 @@ export function BookingCreateScreen() {
         ) : null}
 
         {step === "cart" ? (
-          <View className="flex-1 px-6 pt-4">
+          <View className="flex-1">
             <FlatList
+              className="flex-1 px-6 pt-4"
               data={cart.items}
               keyExtractor={(i) => i.productId}
+              contentContainerStyle={{ paddingBottom: 16 }}
               ListEmptyComponent={
                 <View className="mt-12 items-center">
                   <Text tone="muted">Your cart is empty.</Text>
@@ -410,26 +420,19 @@ export function BookingCreateScreen() {
                 </Card>
               )}
             />
-            <View className="gap-3 py-4">
+            <View className="border-t border-border bg-transparent px-6 py-3">
               <View className="flex-row items-center justify-between">
                 <Text tone="muted">Subtotal</Text>
                 <Text weight="bold">PHP {cart.subtotal.toLocaleString()}</Text>
               </View>
-              <Button
-                label="Review order"
-                size="control"
-                fullWidth
-                disabled={cart.items.length === 0}
-                onPress={() => setStep("review")}
-              />
-              <Button
-                label="Add more products"
-                variant="outline"
-                size="control"
-                fullWidth
-                onPress={() => setStep("products")}
-              />
             </View>
+            <StepBottomNav
+              continueLabel="Review order"
+              onBack={() => setStep("products")}
+              onContinue={() => setStep("review")}
+              continueDisabled={cart.items.length === 0}
+              className="border-t-0 pt-2"
+            />
           </View>
         ) : null}
 
@@ -515,9 +518,7 @@ export function BookingCreateScreen() {
                 fullWidth
                 loading={submitting}
                 disabled={!cart.customer || cart.items.length === 0}
-                onPress={() => {
-                  void onConfirm();
-                }}
+                onPress={() => setConfirmSubmit(true)}
               />
               <Button
                 label="Discard"
@@ -541,6 +542,21 @@ export function BookingCreateScreen() {
         onAdd={onAddFromDetails}
       />
 
+      <ConfirmationDialog
+        visible={confirmSubmit}
+        title="Submit booking?"
+        description="Please confirm that the customer, products, and quantities are correct before creating this booking."
+        confirmLabel={submitting ? "Submitting..." : "Submit Booking"}
+        cancelLabel="Cancel"
+        presentation="drawer"
+        onConfirm={() => {
+          setConfirmSubmit(false);
+          void onConfirm();
+        }}
+        onCancel={() => {
+          if (!submitting) setConfirmSubmit(false);
+        }}
+      />
       <SuccessDialog
         visible={confirmedReference !== null}
         title="Booking confirmed"
@@ -551,6 +567,7 @@ export function BookingCreateScreen() {
           navigation.goBack();
         }}
       />
+      <LoadingOverlay visible={submitting && confirmedReference === null} message="Creating your booking..." />
     </SafeAreaView>
   );
 }

@@ -12,6 +12,7 @@ import {
   Boxes,
   CheckCircle2,
   Clock,
+  Heart,
   Plus,
   ShoppingBag,
 } from "lucide-react-native";
@@ -283,16 +284,7 @@ export function BranchDashboardScreen() {
     return items;
   }, [counts, recent]);
 
-  const onPressNotification = useCallback(
-    (item: NotificationItem) => {
-      if (item.id.startsWith("BO-")) {
-        navigation.navigate("OrderDetail", { orderId: item.id });
-      } else {
-        navigation.navigate("Orders");
-      }
-    },
-    [navigation]
-  );
+
 
   const statCards = [
     {
@@ -344,7 +336,7 @@ export function BranchDashboardScreen() {
           action={
             <NotificationBell
               items={notifications}
-              onPressItem={onPressNotification}
+              onPress={() => navigation.navigate("Notifications", { items: notifications, role: "branch" })}
               tone="dark"
             />
           }

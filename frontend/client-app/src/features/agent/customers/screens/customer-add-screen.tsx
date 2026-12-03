@@ -24,6 +24,7 @@ import { SuccessDialog } from "@/components/shared/success-dialog";
 import { Text } from "@/components/ui/text";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
 import type { AgentStackParamList } from "@/app/navigation/types";
 
 const MUTED_ICON = colors.textSecondary;
@@ -268,6 +269,7 @@ export function CustomerAddScreen() {
           navigation.goBack();
         }}
       />
+      <LoadingOverlay visible={submitting && !success} message="Adding customer..." />
     </SafeAreaView>
   );
 }

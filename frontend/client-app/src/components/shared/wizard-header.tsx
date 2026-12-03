@@ -27,14 +27,14 @@ export function WizardHeader<T extends string>({
   const stepIndex = steps.findIndex((step) => step.key === activeStep);
 
   return (
-    <View className="border-b border-border bg-card px-4 pb-3 pt-3">
+    <View className="border-b border-transparent bg-transparent px-4 pb-3 pt-3">
       <View className="flex-row items-center justify-between">
         <Pressable
           onPress={onBack}
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel="Go back"
-          className="h-10 w-10 items-center justify-center rounded-full border border-border bg-card active:bg-secondary"
+          className="h-10 w-10 items-center justify-center rounded-full border border-border bg-transparent active:bg-secondary"
         >
           <ArrowLeft size={18} color={colors.text} />
         </Pressable>

@@ -27,6 +27,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
+import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
 import { OtpInput } from "@/components/ui/otp-input";
 import { BUSINESS_NAME } from "@/constants";
 import type { RootStackParamList } from "@/app/navigation/types";
@@ -37,7 +38,7 @@ const PRIMARY = colors.primary;
 const DANGER = colors.error;
 const CONTENT_MAX_WIDTH = 440;
 const RESEND_COOLDOWN_SECONDS = 60;
-const CODE_TTL_SECONDS = 10 * 60;
+const CODE_TTL_SECONDS = 60;
 const CODE_LENGTH = 6;
 
 type VerifyEmailRoute = RouteProp<RootStackParamList, "VerifyEmail">;
@@ -60,6 +61,7 @@ export function VerifyEmailScreen() {
 
   const [code, setCode] = useState("");
   const [verifying, setVerifying] = useState(false);
+  const [verifySuccess, setVerifySuccess] = useState(false);
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resendMessage, setResendMessage] = useState<string | null>(null);
@@ -69,7 +71,7 @@ export function VerifyEmailScreen() {
 
   const isWideViewport = Platform.OS === "web" && height >= 700;
   const codeExpired = expiresIn <= 0;
-  const expiringSoon = expiresIn > 0 && expiresIn <= 60;
+  const expiringSoon = expiresIn > 0 && expiresIn <= 15;
   const shownCode = codeExpired ? "" : code;
   const codeComplete = shownCode.length === CODE_LENGTH;
   const buttonDisabled = !codeComplete || codeExpired;
@@ -117,10 +119,7 @@ export function VerifyEmailScreen() {
     setVerifying(false);
 
     if (result.success) {
-      navigation.reset({
-        index: 0,
-        routes: [{ name: "VerificationSuccess" }],
-      });
+      setVerifySuccess(true);
       return;
     }
 
@@ -232,7 +231,7 @@ export function VerifyEmailScreen() {
             </View>
 
             {/* Verification card */}
-            <View className="mt-6 rounded-2xl border border-border bg-card p-5">
+            <View className="mt-6 rounded-2xl border border-border bg-transparent p-5">
               <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center gap-1.5">
                   <Clock3
@@ -396,6 +395,19 @@ export function VerifyEmailScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <LoadingOverlay
+        visible={verifying || verifySuccess}
+        message={verifying ? "Verifying your email..." : "Email verified"}
+        success={verifySuccess}
+        successMessage="Email verified"
+        onSuccessComplete={() => {
+          setVerifySuccess(false);
+          navigation.reset({
+            index: 0,
+            routes: [{ name: "VerificationSuccess" }],
+          });
+        }}
+      />
     </SafeAreaView>
   );
 }

@@ -226,13 +226,13 @@ export function OtpInput({
                     removeWebFocusRing,
                   ]}
                   className={cn(
-                    "rounded-xl border-2 bg-card font-bold text-foreground outline-none",
+                    "rounded-xl border-2 bg-transparent font-bold text-foreground outline-none",
                     hasError
-                      ? "border-danger/70 bg-danger/5"
+                      ? "border-danger/70"
                       : isFocused
-                        ? "border-field-focus bg-card"
+                        ? "border-field-focus"
                         : isComplete
-                          ? "border-field bg-primary-light"
+                          ? "border-field"
                           : "border-field",
                     editable ? "" : "opacity-50"
                   )}

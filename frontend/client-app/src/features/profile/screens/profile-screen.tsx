@@ -35,6 +35,7 @@ import { LoadingState } from "@/components/shared/loading-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { ConfirmationDialog } from "@/components/shared/confirmation-dialog";
 import { ModuleHeader } from "@/components/shared/module-header";
+import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
 import { APP_NAME, APP_VERSION, STORAGE_KEYS } from "@/constants";
 
 type ProfileNavigation = NativeStackNavigationProp<ProfileStackParamList>;
@@ -56,6 +57,7 @@ export function ProfileScreen() {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [signOutVisible, setSignOutVisible] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -117,9 +119,14 @@ export function ProfileScreen() {
     void loadData();
   }, [loadData]);
 
-  const onLogout = useCallback(() => {
+  const onLogout = useCallback(async () => {
     setSignOutVisible(false);
-    void logout();
+    setSigningOut(true);
+    try {
+      await logout();
+    } finally {
+      setSigningOut(false);
+    }
   }, [logout]);
 
   if (!user) return null;
@@ -349,9 +356,14 @@ export function ProfileScreen() {
         confirmLabel="Sign out"
         cancelLabel="Cancel"
         destructive
-        onConfirm={onLogout}
+        presentation="drawer"
+        actionsLayout="vertical"
+        onConfirm={() => {
+          void onLogout();
+        }}
         onCancel={() => setSignOutVisible(false)}
       />
+      <LoadingOverlay visible={signingOut} message="Signing out..." />
     </SafeAreaView>
   );
 }

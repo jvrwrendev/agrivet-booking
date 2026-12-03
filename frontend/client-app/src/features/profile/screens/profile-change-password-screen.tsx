@@ -1,5 +1,5 @@
 import { colors } from "@/theme";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -31,6 +31,7 @@ import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
 
 const ICON_COLOR = colors.textSecondary;
 
@@ -95,12 +96,6 @@ export function ProfileChangePasswordScreen() {
     submitted && confirmPassword !== newPassword
       ? "Passwords do not match."
       : undefined;
-
-  useEffect(() => {
-    if (!saved) return;
-    const timer = setTimeout(() => navigation.goBack(), 1000);
-    return () => clearTimeout(timer);
-  }, [saved, navigation]);
 
   const onSubmit = async () => {
     if (saving || saved) return;
@@ -183,7 +178,7 @@ export function ProfileChangePasswordScreen() {
           ) : null}
 
           {/* Input Form Card */}
-          <Card className="gap-4 p-4 rounded-2xl border border-border">
+          <Card className="gap-4 rounded-2xl border-0 bg-transparent p-0">
             {/* Current Password */}
             <Input
               label="Current password"
@@ -379,7 +374,7 @@ export function ProfileChangePasswordScreen() {
           </Card>
 
           {/* Password Requirements Checklist */}
-          <Card className="mt-4 p-4 rounded-2xl border border-border">
+          <Card className="mt-4 rounded-2xl border-0 bg-transparent p-0">
             <View className="flex-row items-center gap-2 mb-3">
               <ShieldCheck size={16} color={ICON_COLOR} />
               <Text
@@ -424,9 +419,10 @@ export function ProfileChangePasswordScreen() {
         </ScrollView>
 
         {/* Action Buttons (pinned to bottom) */}
-        <View className="border-t border-border bg-card px-4 pb-3 pt-4">
+        <View className="border-t border-border bg-transparent px-4 pb-3 pt-4">
           <Button
             label={saved ? "Updated" : "Update password"}
+            variant="primary"
             size="lg"
             fullWidth
             loading={saving}
@@ -438,12 +434,23 @@ export function ProfileChangePasswordScreen() {
               variant="outline"
               size="lg"
               fullWidth
+              className="bg-transparent"
               disabled={saving || saved}
               onPress={() => navigation.goBack()}
             />
           </View>
         </View>
       </KeyboardAvoidingView>
+      <LoadingOverlay
+        visible={saving || saved}
+        message={saving ? "Updating your password..." : "Password updated"}
+        success={saved}
+        successMessage="Password updated"
+        onSuccessComplete={() => {
+          setSaved(false);
+          navigation.goBack();
+        }}
+      />
     </SafeAreaView>
   );
 }

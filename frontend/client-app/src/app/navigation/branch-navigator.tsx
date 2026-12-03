@@ -13,36 +13,25 @@ import { ProfileTermsScreen } from "@/features/profile/screens/profile-terms-scr
 import { BranchDashboardScreen } from "@/features/dashboard/branch-dashboard-screen";
 import { CatalogScreen } from "@/features/catalog/screens/catalog-screen";
 import { CatalogProductDetailScreen } from "@/features/catalog/screens/catalog-product-detail-screen";
+import { NotificationsScreen } from "@/features/notifications/screens/notifications-screen";
 import { OrderCartProvider } from "@/features/branch/orders/hooks/use-order-cart";
 import { branchNavItems } from "./nav-items";
-import { TabIcon, useTabScreenOptions } from "./tab-bar";
+import { CustomTabBar, useTabBarSceneStyle } from "./custom-tab-bar";
 import type { BranchStackParamList, BranchTabParamList } from "./types";
 
 const Stack = createNativeStackNavigator<BranchStackParamList>();
 const Tab = createBottomTabNavigator<BranchTabParamList>();
 
 function BranchTabs() {
-  const { sceneStyle, ...tabOptions } = useTabScreenOptions();
+  const sceneStyle = useTabBarSceneStyle();
 
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => {
-        const item = branchNavItems.find((i) => i.name === route.name);
-        const Icon = item?.Icon;
-        return {
-          ...tabOptions,
-          sceneStyle,
-          tabBarLabel: item?.label ?? route.name,
-          tabBarIcon: Icon
-            ? ({
-                focused,
-                color,
-              }: {
-                focused: boolean;
-                color: string;
-              }) => <TabIcon Icon={Icon} focused={focused} color={color} />
-            : undefined,
-        };
+      tabBar={(props) => <CustomTabBar {...props} items={branchNavItems} />}
+      screenOptions={{
+        headerShown: false,
+        tabBarHideOnKeyboard: true,
+        sceneStyle,
       }}
     >
       <Tab.Screen name="Dashboard" component={BranchDashboardScreen} />
@@ -74,6 +63,7 @@ export function BranchNavigator() {
           options={{ gestureEnabled: false }}
         />
         <Stack.Screen name="OrderDetail" component={OrderDetailScreen} />
+        <Stack.Screen name="Notifications" component={NotificationsScreen} />
         <Stack.Screen name="ProfileEdit" component={ProfileEditScreen} />
         <Stack.Screen
           name="ProfileChangePassword"

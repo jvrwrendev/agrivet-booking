@@ -1,4 +1,5 @@
 import type { NavigatorScreenParams } from "@react-navigation/native";
+import type { NotificationItem } from "@/components/shared/notification-bell";
 
 export type AgentStackParamList = {
   AgentTabs: undefined;
@@ -12,6 +13,7 @@ export type AgentStackParamList = {
     | undefined;
   BookingDetail: { bookingId: string };
   CatalogProductDetail: { productId: string };
+  Notifications: { items: NotificationItem[]; role: "agent" | "branch" };
   ProfileEdit: undefined;
   ProfileChangePassword: undefined;
   ProfileTerms: undefined;
@@ -33,6 +35,7 @@ export type BranchStackParamList = {
     | { initialStep?: "products" | "quantity" | "review" | "submit" }
     | undefined;
   OrderDetail: { orderId: string };
+  Notifications: { items: NotificationItem[]; role: "agent" | "branch" };
   ProfileEdit: undefined;
   ProfileChangePassword: undefined;
   ProfileTerms: undefined;

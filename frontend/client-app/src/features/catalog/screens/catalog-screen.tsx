@@ -19,7 +19,6 @@ import {
   ChevronRight,
   LayoutGrid,
   Package,
-  Search,
   Shapes,
 } from "lucide-react-native";
 import {
@@ -28,18 +27,18 @@ import {
   type RouteProp,
 } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { CategoryFilterButton } from "@/components/shared/category-filter";
+import { useAuth } from "@/hooks/use-auth";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
-import { FavoriteButton } from "@/components/shared/favorite-button";
 import { LoadingState } from "@/components/shared/loading-state";
 import { ModuleHeader } from "@/components/shared/module-header";
-import { ProductImage } from "@/components/shared/product-image";
+import { CategoryChips } from "@/components/shared/category-chips";
+import { ProductCard } from "@/components/shared/product-card";
+import { ProductGridSkeleton } from "@/components/shared/product-grid-skeleton";
+import { ProductSearchBar } from "@/components/shared/product-search-bar";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { listCategories } from "@/services/category.service";
 import { listProductsPage } from "@/services/product.service";
 import type { Category } from "@/types/category";
@@ -71,40 +70,19 @@ type CatalogRoute = RouteProp<
   "Catalog"
 >;
 
-function ProductGridSkeleton({ cardWidth }: { cardWidth: number }) {
-  return (
-    <View className="flex-row flex-wrap" style={{ gap: GRID_GAP }}>
-      {Array.from({ length: 4 }).map((_, index) => (
-        <View key={index} style={{ width: cardWidth }}>
-          <Card padded={false} className="overflow-hidden border-border">
-            <Skeleton
-              className="w-full rounded-none"
-              style={{ aspectRatio: 1 }}
-            />
-            <View className="gap-2 p-3">
-              <Skeleton className="h-3 w-16 rounded-sm" />
-              <Skeleton className="h-4 w-full rounded-sm" />
-              <Skeleton className="h-4 w-4/5 rounded-sm" />
-              <Skeleton className="mt-1 h-4 w-24 rounded-sm" />
-              <Skeleton className="h-5 w-20 rounded-full" />
-            </View>
-          </Card>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 export function CatalogScreen() {
   const navigation = useNavigation<CatalogNavigation>();
   const route = useRoute<CatalogRoute>();
+  const { user } = useAuth();
   const { width } = useWindowDimensions();
   const cardWidth = Math.floor((width - SCREEN_PADDING * 2 - GRID_GAP) / 2);
+  const showFavorite = user?.role !== "AGENT";
 
   const [mode, setMode] = useState<CatalogMode>("products");
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [categoryId, setCategoryId] = useState("all");
+  const [showCategoryChips, setShowCategoryChips] = useState(true);
 
   const [products, setProducts] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
@@ -277,99 +255,6 @@ export function CatalogScreen() {
     return products.map((product) => ({ kind: "product", product }));
   }, [categories, mode, products]);
 
-  const renderProduct = (product: Product) => {
-    const outOfStock = product.stockQuantity <= 0;
-    const lowStock = !outOfStock && product.stockQuantity <= 5;
-
-    return (
-      <Card
-        padded={false}
-        className="overflow-hidden rounded-2xl border border-border bg-card"
-      >
-        <Pressable
-          onPress={() =>
-            navigation.navigate("CatalogProductDetail", {
-              productId: product.id,
-            })
-          }
-          accessibilityRole="button"
-          accessibilityLabel={`View ${product.name}`}
-          className="active:opacity-90"
-        >
-          <View className="relative bg-secondary">
-            <ProductImage
-              source={product.image}
-              className="w-full border-b border-border"
-              style={{ aspectRatio: 1 }}
-              iconSize={28}
-            />
-            {outOfStock ? (
-              <View className="absolute inset-0 items-center justify-center bg-card/55">
-                <View className="rounded-full border border-border bg-card px-2.5 py-1">
-                  <Text className="text-[11px] font-semibold text-foreground">
-                    Out of stock
-                  </Text>
-                </View>
-              </View>
-            ) : null}
-          </View>
-
-          <View className="p-3">
-            <Text
-              numberOfLines={1}
-              className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground"
-            >
-              {product.categoryName || "Uncategorized"}
-            </Text>
-
-            <Text
-              numberOfLines={2}
-              className="mt-1 min-h-[40px] text-[14px] font-semibold leading-5 text-foreground"
-            >
-              {product.name}
-            </Text>
-
-            <View className="mt-2 flex-row items-end justify-between gap-2">
-              <View className="flex-1">
-                <Text className="text-[15px] font-bold text-primary">
-                  {formatCurrency(product.sellingPrice)}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  className="mt-0.5 text-[12px] text-muted-foreground"
-                >
-                  per {product.unit || "unit"}
-                </Text>
-              </View>
-              <ChevronRight size={16} color={colors.textSecondary} />
-            </View>
-
-            <View className="mt-2.5 border-t border-border pt-2.5">
-              <Text
-                numberOfLines={1}
-                className={cn(
-                  "text-[12px] font-medium",
-                  outOfStock
-                    ? "text-danger"
-                    : lowStock
-                      ? "text-warning"
-                      : "text-muted-foreground"
-                )}
-              >
-                {outOfStock
-                  ? "Out of stock"
-                  : `${product.stockQuantity} in stock`}
-              </Text>
-            </View>
-          </View>
-        </Pressable>
-        <View className="absolute right-2 top-2">
-          <FavoriteButton productId={product.id} />
-        </View>
-      </Card>
-    );
-  };
-
   const renderCategory = (category: Category) => (
     <Pressable
       onPress={() => openCategory(category)}
@@ -486,36 +371,25 @@ export function CatalogScreen() {
 
       {mode === "products" ? (
         <View className="mt-4 gap-3">
-          <View className="flex-row items-center gap-2">
-            <Input
-              size="control"
-              containerClassName="flex-1"
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search products"
-              accessibilityLabel="Search products"
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="search"
-              leftIcon={
-                <Search
-                  size={18}
-                  color={colors.textSecondary}
-                  strokeWidth={1.8}
-                />
-              }
-            />
-            <CategoryFilterButton
+          <ProductSearchBar
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search products"
+            onFilterPress={() => setShowCategoryChips((v) => !v)}
+            filterActive={categoryId !== "all" || showCategoryChips}
+          />
+
+          {showCategoryChips ? (
+            <CategoryChips
               categories={categoryNames}
               value={selectedCategoryName}
               onChange={onCategoryFilterChange}
             />
-          </View>
+          ) : null}
+
           <View className="flex-row items-center justify-between">
             <Text className="text-[12px] text-muted-foreground">
-              {hasFilters
-                ? `${total} ${total === 1 ? "result" : "results"}`
-                : "All available products"}
+              {total} {total === 1 ? "product" : "products"}
             </Text>
             {hasFilters ? (
               <Pressable
@@ -560,7 +434,7 @@ export function CatalogScreen() {
       );
     }
 
-    if (loading) return <ProductGridSkeleton cardWidth={cardWidth} />;
+    if (loading) return <ProductGridSkeleton />;
     if (error) {
       return (
         <ErrorState description={error} onRetry={() => void loadProducts()} />
@@ -625,7 +499,16 @@ export function CatalogScreen() {
         renderItem={({ item }) =>
           item.kind === "product" ? (
             <View style={{ width: cardWidth }}>
-              {renderProduct(item.product)}
+              <ProductCard
+                product={item.product}
+                catalogMode
+                showFavorite={showFavorite}
+                onPress={() =>
+                  navigation.navigate("CatalogProductDetail", {
+                    productId: item.product.id,
+                  })
+                }
+              />
             </View>
           ) : (
             renderCategory(item.category)

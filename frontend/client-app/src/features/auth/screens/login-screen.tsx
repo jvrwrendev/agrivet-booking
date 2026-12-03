@@ -25,6 +25,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
 import { Text } from "@/components/ui/text";
 import { APP_FULL_NAME, BUSINESS_NAME } from "@/constants";
 import { useAuth } from "@/hooks/use-auth";
@@ -380,6 +381,7 @@ export function LoginScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <LoadingOverlay visible={submitting} message="Signing in..." />
     </SafeAreaView>
   );
 }

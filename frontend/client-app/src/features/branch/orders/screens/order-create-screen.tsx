@@ -13,7 +13,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import {
   AlertCircle,
   ChevronLeft,
-  ChevronRight,
   Minus,
   Plus,
   Trash2,
@@ -30,7 +29,6 @@ import { listProducts } from "@/services/product.service";
 import { createBranchOrder } from "@/services/branch-order.service";
 import { getBranchById } from "@/services/directory.service";
 import type { Product } from "@/types/product";
-import type { BranchOrderStatus } from "@/types/branch-order";
 import { Text } from "@/components/ui/text";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -40,10 +38,10 @@ import { ErrorState } from "@/components/shared/error-state";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ProductImage } from "@/components/shared/product-image";
 import { ProductDetailsSheet } from "@/components/shared/product-details-sheet";
-import { SuccessDialog } from "@/components/shared/success-dialog";
+import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
 import { ConfirmationDialog } from "@/components/shared/confirmation-dialog";
 import { ProductCard } from "@/components/shared/product-card";
-import { CategoryChips } from "@/components/shared/category-chips";
+import { CategoryPickerModal } from "@/components/shared/category-picker-modal";
 import { ProductSearchBar } from "@/components/shared/product-search-bar";
 import { StepBottomNav } from "@/components/shared/step-bottom-nav";
 import {
@@ -63,13 +61,6 @@ const STEPS: WizardStep<Step>[] = [
 ];
 
 const STEP_ORDER: Step[] = ["products", "quantity", "review", "submit"];
-
-function formatStatus(status: BranchOrderStatus): string {
-  return status
-    .split("_")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
 
 function QuantityField({
   value,
@@ -160,14 +151,14 @@ export function OrderCreateScreen() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [productQuery, setProductQuery] = useState("");
   const [category, setCategory] = useState("all");
-  const [showCategoryChips, setShowCategoryChips] = useState(true);
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmedReference, setConfirmedReference] = useState<string | null>(null);
-  const [confirmedStatus, setConfirmedStatus] = useState<string | null>(null);
+  const [confirmedOrderId, setConfirmedOrderId] = useState<string | null>(null);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
 
   const branchId = user?.branchId ?? "";
 
@@ -294,6 +285,7 @@ export function OrderCreateScreen() {
       setConfirmSubmit(false);
       return;
     }
+    setConfirmSubmit(false);
     setSubmitting(true);
     setError(null);
     try {
@@ -304,8 +296,8 @@ export function OrderCreateScreen() {
       });
       cart.clear();
       setConfirmSubmit(false);
-      setConfirmedReference(order.reference);
-      setConfirmedStatus(formatStatus(order.status));
+      setConfirmedOrderId(order.id);
+      setSubmitSuccess(true);
     } catch (submitError) {
       setError(
         submitError instanceof Error && submitError.message
@@ -319,7 +311,7 @@ export function OrderCreateScreen() {
   };
 
   const bottomBar = (primaryLabel: string, primaryAction: () => void, opts?: { primaryDisabled?: boolean; primaryLoading?: boolean }) => (
-    <View className="border-t border-border bg-card px-6 py-4">
+    <View className="border-t border-border bg-transparent px-6 py-4">
       {error ? (
         <View className="mb-3 flex-row items-start gap-2.5 rounded-md border border-danger/30 bg-danger/5 px-3 py-2.5">
           <AlertCircle size={14} color={colors.error} style={{ marginTop: 2 }} />
@@ -330,21 +322,21 @@ export function OrderCreateScreen() {
       ) : null}
       <View className="flex-row gap-3">
         <Button
-          label="Back"
           variant="outline"
           size="control"
-          className="flex-1"
+          className="flex-[3] bg-transparent"
           fullWidth
-          leftIcon={<ChevronLeft size={18} color={colors.text} />}
           onPress={onBack}
           disabled={submitting}
-        />
+          accessibilityLabel="Back"
+        >
+          <ChevronLeft size={20} color={colors.text} />
+        </Button>
         <Button
           label={primaryLabel}
           size="control"
-          className="flex-1"
+          className="flex-[7]"
           fullWidth
-          rightIcon={!opts?.primaryLoading ? <ChevronRight size={18} color={colors.white} /> : undefined}
           onPress={primaryAction}
           disabled={opts?.primaryDisabled || submitting}
           loading={opts?.primaryLoading}
@@ -373,17 +365,22 @@ export function OrderCreateScreen() {
                 value={productQuery}
                 onChangeText={setProductQuery}
                 placeholder="Search products, SKU, or category"
-                onFilterPress={() => setShowCategoryChips((v) => !v)}
-                filterActive={category !== "all" || showCategoryChips}
+                onFilterPress={() => setCategoryModalOpen(true)}
+                filterActive={category !== "all"}
               />
 
-              {showCategoryChips ? (
-                <CategoryChips
-                  categories={categories}
-                  value={category}
-                  onChange={setCategory}
-                  className="mt-3"
-                />
+              <CategoryPickerModal
+                visible={categoryModalOpen}
+                categories={categories}
+                value={category}
+                onChange={setCategory}
+                onClose={() => setCategoryModalOpen(false)}
+              />
+
+              {!loading && !loadError ? (
+                <Text className="mt-3 text-[12px] text-muted-foreground">
+                  {filteredProducts.length} {filteredProducts.length === 1 ? "product" : "products"}
+                </Text>
               ) : null}
 
               {loading ? (
@@ -722,6 +719,7 @@ export function OrderCreateScreen() {
         description="Your branch order will be submitted for administrator review. Please confirm that the products and quantities are correct."
         confirmLabel={submitting ? "Submitting..." : "Submit Order"}
         cancelLabel="Cancel"
+        presentation="drawer"
         onConfirm={() => {
           void submitOrder();
         }}
@@ -730,18 +728,20 @@ export function OrderCreateScreen() {
         }}
       />
 
-      <SuccessDialog
-        visible={confirmedReference !== null}
-        title="Branch order submitted"
-        description="Your order has been submitted successfully and is now pending review."
-        reference={confirmedReference}
-        statusLabel="Current status"
-        status={confirmedStatus}
-        confirmLabel="Go to Order History"
-        onConfirm={() => {
-          setConfirmedReference(null);
-          setConfirmedStatus(null);
-          navigation.navigate("BranchTabs", { screen: "Orders" });
+      <LoadingOverlay
+        visible={submitting || submitSuccess}
+        message={submitting ? "Submitting your order..." : "Order submitted"}
+        success={submitSuccess}
+        successMessage="Order submitted"
+        onSuccessComplete={() => {
+          const orderId = confirmedOrderId;
+          setSubmitSuccess(false);
+          setConfirmedOrderId(null);
+          if (orderId) {
+            navigation.replace("OrderDetail", { orderId });
+          } else {
+            navigation.navigate("BranchTabs", { screen: "Orders" });
+          }
         }}
       />
     </SafeAreaView>

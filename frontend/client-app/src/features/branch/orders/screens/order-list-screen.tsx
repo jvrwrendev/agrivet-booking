@@ -10,7 +10,7 @@ import { listOrdersForBranch } from "@/services/branch-order.service";
 import type { BranchOrder } from "@/types/branch-order";
 import { Input } from "@/components/ui/input";
 import { OrderCard } from "@/components/shared/order-card";
-import { LoadingState } from "@/components/shared/loading-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/shared/error-state";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ModuleHeader } from "@/components/shared/module-header";
@@ -113,7 +113,15 @@ export function OrderListScreen() {
         }
         ListEmptyComponent={
           loading ? (
-            <LoadingState label="Loading orders..." />
+            <View className="gap-3 py-2">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <View key={i} className="rounded-2xl border border-border bg-card p-4">
+                  <Skeleton className="h-4 w-2/5 rounded-sm" />
+                  <Skeleton className="mt-2 h-3 w-3/5 rounded-sm" />
+                  <Skeleton className="mt-3 h-3 w-1/4 rounded-sm" />
+                </View>
+              ))}
+            </View>
           ) : error ? (
             <ErrorState description={error} onRetry={() => void load()} />
           ) : (

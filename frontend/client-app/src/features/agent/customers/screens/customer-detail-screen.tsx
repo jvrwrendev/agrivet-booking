@@ -1,8 +1,16 @@
 import { colors } from "@/theme";
-import React, { useCallback, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { MapPin, Phone, UserRound } from "lucide-react-native";
+import {
+  MapPin,
+  Phone,
+  UserRound,
+  Pencil,
+  X,
+  ShoppingBag,
+  Receipt,
+} from "lucide-react-native";
 import { useRoute, type RouteProp } from "@react-navigation/native";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -41,6 +49,32 @@ interface CustomerEditForm {
   addressParts: AddressParts;
 }
 
+function InfoRow({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+}) {
+  return (
+    <View className="flex-row items-start gap-3 py-3">
+      <View className="mt-0.5 h-9 w-9 items-center justify-center rounded-full bg-secondary/60">
+        {icon}
+      </View>
+      <View className="flex-1">
+        <Text variant="small" tone="muted">
+          {label}
+        </Text>
+        <Text weight="medium" className="mt-0.5 leading-5">
+          {value}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 export function CustomerDetailScreen() {
   const route = useRoute<RouteProp<AgentStackParamList, "CustomerDetail">>();
   const { user } = useAuth();
@@ -58,27 +92,39 @@ export function CustomerDetailScreen() {
   });
 
   const agentId = user?.agentId ?? "";
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const c = await getCustomerForAgent(route.params.customerId, agentId);
-      setCustomer(c);
-      if (c) {
-        setForm({
-          fullName: c.fullName,
-          contactNumber: c.contactNumber,
-          gender: c.gender ?? "",
-          addressParts: c.addressParts,
-        });
+  useEffect(() => {
+    let cancelled = false;
+    const fetchCustomer = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const c = await getCustomerForAgent(route.params.customerId, agentId);
+        if (cancelled) return;
+        setCustomer(c);
+        if (c) {
+          setForm({
+            fullName: c.fullName,
+            contactNumber: c.contactNumber,
+            gender: c.gender ?? "",
+            addressParts: c.addressParts,
+          });
+        }
+        if (!c) setError("Customer not found.");
+      } catch {
+        if (cancelled) return;
+        setError("Failed to load customer.");
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      if (!c) setError("Customer not found.");
-    } catch {
-      setError("Failed to load customer.");
-    } finally {
-      setLoading(false);
-    }
-  }, [route.params.customerId, agentId]);
+    };
+
+    void fetchCustomer();
+    return () => {
+      cancelled = true;
+    };
+  }, [route.params.customerId, agentId, reloadKey]);
 
   const addressComplete =
     Boolean(form.addressParts.street.trim()) &&
@@ -129,74 +175,107 @@ export function CustomerDetailScreen() {
     }
   };
 
-  React.useEffect(() => {
-    // The loader owns its async state; this keeps the screen in sync on mount.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, [load]);
+  const startEditing = () => {
+    if (!customer) return;
+    setError(null);
+    setForm({
+      fullName: customer.fullName,
+      contactNumber: customer.contactNumber,
+      gender: customer.gender ?? "",
+      addressParts: customer.addressParts,
+    });
+    setEditing(true);
+  };
+
+  const cancelEditing = () => {
+    setError(null);
+    if (customer) {
+      setForm({
+        fullName: customer.fullName,
+        contactNumber: customer.contactNumber,
+        gender: customer.gender ?? "",
+        addressParts: customer.addressParts,
+      });
+    }
+    setEditing(false);
+  };
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-secondary">
-      <ScrollView className="flex-1" contentContainerStyle={{ padding: 24 }}>
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-background">
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ padding: 20, paddingBottom: 32 }}
+        showsVerticalScrollIndicator={false}
+      >
         <ScreenHeader
-          title="Customer Details"
-          subtitle="Profile, contact information, and booking history"
-          bleedX={24}
-          bleedTop={24}
+          title={editing ? "Update Customer" : "Customer Details"}
+          subtitle={editing ? "Edit customer information" : "Profile and booking overview"}
+          bleedX={20}
+          bleedTop={20}
+          action={
+            !loading && customer ? (
+              <Pressable
+                onPress={editing ? cancelEditing : startEditing}
+                accessibilityRole="button"
+                accessibilityLabel={editing ? "Cancel editing" : "Edit customer"}
+                className="h-10 w-10 items-center justify-center rounded-full border border-border bg-transparent active:bg-secondary"
+              >
+                {editing ? (
+                  <X size={18} color={colors.text} />
+                ) : (
+                  <Pencil size={18} color={colors.text} />
+                )}
+              </Pressable>
+            ) : undefined
+          }
         />
 
         {loading ? (
           <LoadingState label="Loading customer..." />
-        ) : error || !customer ? (
+        ) : !customer && error ? (
           <ErrorState
             description={error ?? "Customer not found."}
-            onRetry={() => void load()}
+            onRetry={() => setReloadKey((k) => k + 1)}
           />
-        ) : (
+        ) : customer ? (
           <>
-            <View className="items-center">
-              <View className="h-16 w-16 items-center justify-center rounded-full bg-primary-light">
-                <UserRound size={28} color={colors.primary} />
+            <Card className="mt-2 rounded-2xl border border-border/80 bg-card p-5">
+              <View className="flex-row items-center gap-4">
+                <View className="h-16 w-16 items-center justify-center rounded-full bg-primary-light">
+                  <UserRound size={28} color={colors.primary} />
+                </View>
+                <View className="flex-1">
+                  <Text className="text-[20px] font-bold leading-7 text-foreground" numberOfLines={2}>
+                    {customer.fullName}
+                  </Text>
+                  <View className="mt-2 flex-row items-center gap-2">
+                    <Badge
+                      label={customer.status}
+                      tone={customer.status === "active" ? "success" : "muted"}
+                    />
+                    {customer.gender ? (
+                      <Text variant="small" tone="muted">
+                        {customer.gender}
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
               </View>
-              <Text variant="h1" weight="bold" className="mt-4 text-center">
-                {customer.fullName}
-              </Text>
-              <View className="mt-2">
-                <Badge
-                  label={customer.status}
-                  tone={customer.status === "active" ? "success" : "muted"}
-                />
-              </View>
-            </View>
-
-            <View className="mt-4">
-              <Button
-                label={editing ? "Cancel" : "Edit Customer"}
-                variant={editing ? "outline" : "secondary"}
-                size="control"
-                fullWidth
-                onPress={() => {
-                  setError(null);
-                  if (editing && customer) {
-                    setForm({
-                      fullName: customer.fullName,
-                      contactNumber: customer.contactNumber,
-                      gender: customer.gender ?? "",
-                      addressParts: customer.addressParts,
-                    });
-                  }
-                  setEditing((current) => !current);
-                }}
-              />
-            </View>
+            </Card>
 
             {editing ? (
-              <Card className="mt-4 gap-4">
+              <View className="mt-6 gap-4">
+                <Text variant="label" tone="muted">
+                  CUSTOMER INFORMATION
+                </Text>
+
                 <Input
                   label="Full name"
                   size="control"
                   value={form.fullName}
                   onChangeText={(fullName) => setForm({ ...form, fullName })}
+                  placeholder="Juan Dela Cruz"
+                  leftIcon={<UserRound size={18} className="text-muted-foreground" />}
                 />
                 <Input
                   label="Contact number"
@@ -206,7 +285,10 @@ export function CustomerDetailScreen() {
                   onChangeText={(contactNumber) =>
                     setForm({ ...form, contactNumber })
                   }
+                  placeholder="+63 917 000 0000"
+                  leftIcon={<Phone size={18} className="text-muted-foreground" />}
                 />
+
                 <View>
                   <Text variant="label" tone="muted" className="mb-2">
                     GENDER (OPTIONAL)
@@ -218,17 +300,15 @@ export function CustomerDetailScreen() {
                         <Pressable
                           key={option}
                           onPress={() => setForm({ ...form, gender: option })}
-                          className={`flex-1 items-center rounded-md border px-3 py-3 ${
+                          className={`flex-1 items-center rounded-xl border px-3 py-3 ${
                             selected
                               ? "border-primary bg-primary-light"
-                              : "border-border bg-card"
+                              : "border-border bg-transparent"
                           }`}
                         >
                           <Text
                             weight="semibold"
-                            className={
-                              selected ? "text-primary" : "text-foreground"
-                            }
+                            className={selected ? "text-primary" : "text-foreground"}
                           >
                             {option}
                           </Text>
@@ -238,101 +318,118 @@ export function CustomerDetailScreen() {
                   </View>
                 </View>
 
-                <AddressSelector
-                  value={form.addressParts}
-                  onChange={(addressParts) =>
-                    setForm({ ...form, addressParts })
-                  }
-                  disabled={saving}
-                />
+                <View className="gap-1.5">
+                  <Text variant="label" tone="muted" className="text-xs font-semibold uppercase tracking-wide">
+                    Address
+                  </Text>
+                  <AddressSelector
+                    value={form.addressParts}
+                    onChange={(addressParts) => setForm({ ...form, addressParts })}
+                    disabled={saving}
+                  />
+                </View>
 
                 {!addressComplete ? (
-                  <Text variant="small" tone="danger">
-                    Complete the address and select a region within Mindanao.
-                  </Text>
+                  <View className="rounded-xl border border-warning/30 bg-warning/5 px-3 py-2.5">
+                    <Text variant="small" tone="warning">
+                      Complete the address and select a region within Mindanao.
+                    </Text>
+                  </View>
                 ) : null}
 
                 {error ? (
-                  <Text variant="small" tone="danger">
-                    {error}
-                  </Text>
+                  <View className="rounded-xl border border-danger/30 bg-danger/5 px-3 py-2.5">
+                    <Text variant="small" tone="danger">
+                      {error}
+                    </Text>
+                  </View>
                 ) : null}
 
-                <Button
-                  label="Save Changes"
-                  size="control"
-                  fullWidth
-                  loading={saving}
-                  disabled={!canSave}
-                  onPress={() => {
-                    void onSave();
-                  }}
-                />
-              </Card>
-            ) : null}
-
-            <Card className="mt-6 gap-4">
-              <View className="flex-row items-center gap-3">
-                <Phone size={16} color={colors.textSecondary} />
-                <Text className="flex-1">{customer.contactNumber}</Text>
-              </View>
-              {customer.gender ? (
-                <View className="flex-row items-center gap-3">
-                  <UserRound size={16} color={colors.textSecondary} />
-                  <Text className="flex-1">{customer.gender}</Text>
-                </View>
-              ) : null}
-              <View className="flex-row items-start gap-3">
-                <MapPin
-                  size={16}
-                  color={colors.textSecondary}
-                  style={{ marginTop: 2 }}
-                />
-                <View className="flex-1">
-                  <Text variant="small" tone="muted">
-                    Address
-                  </Text>
-                  <Text className="mt-0.5">
-                    {formatAddress(customer.addressParts) || customer.address}
-                  </Text>
+                <View className="mt-2 gap-3">
+                  <Button
+                    label="Save Changes"
+                    variant="primary"
+                    size="control"
+                    fullWidth
+                    loading={saving}
+                    disabled={!canSave}
+                    onPress={() => {
+                      void onSave();
+                    }}
+                  />
+                  <Button
+                    label="Cancel"
+                    variant="outline"
+                    size="control"
+                    fullWidth
+                    className="bg-transparent"
+                    disabled={saving}
+                    onPress={cancelEditing}
+                  />
                 </View>
               </View>
-            </Card>
+            ) : (
+              <>
+                <Card className="mt-4 rounded-2xl border border-border/80 p-5">
+                  <Text variant="label" tone="muted" className="mb-1">
+                    CONTACT INFORMATION
+                  </Text>
+                  <InfoRow
+                    icon={<Phone size={16} color={colors.textSecondary} />}
+                    label="Contact number"
+                    value={customer.contactNumber || "—"}
+                  />
+                  <View className="h-px bg-border/60" />
+                  <InfoRow
+                    icon={<UserRound size={16} color={colors.textSecondary} />}
+                    label="Gender"
+                    value={customer.gender || "—"}
+                  />
+                  <View className="h-px bg-border/60" />
+                  <InfoRow
+                    icon={<MapPin size={16} color={colors.textSecondary} />}
+                    label="Address"
+                    value={formatAddress(customer.addressParts) || customer.address || "—"}
+                  />
+                </Card>
 
-            <View className="mt-4 flex-row gap-3">
-              <Card className="flex-1">
-                <Text variant="small" tone="muted">
-                  Bookings
-                </Text>
-                <Text
-                  variant="h2"
-                  weight="bold"
-                  tone="primary"
-                  className="mt-1"
-                >
-                  {customer.totalBookings}
-                </Text>
-              </Card>
-              <Card className="flex-1">
-                <Text variant="small" tone="muted">
-                  Total Purchases
-                </Text>
-                <Text variant="h2" weight="bold" className="mt-1">
-                  PHP {customer.totalPurchases.toLocaleString()}
-                </Text>
-              </Card>
-            </View>
+                <View className="mt-4 flex-row gap-3">
+                  <Card className="flex-1 rounded-2xl border border-border/80 p-4">
+                    <View className="mb-2 h-9 w-9 items-center justify-center rounded-full bg-primary-light">
+                      <ShoppingBag size={16} color={colors.primary} />
+                    </View>
+                    <Text variant="small" tone="muted">
+                      Total Bookings
+                    </Text>
+                    <Text className="mt-1 text-[22px] font-bold text-foreground">
+                      {customer.totalBookings}
+                    </Text>
+                  </Card>
+                  <Card className="flex-1 rounded-2xl border border-border/80 p-4">
+                    <View className="mb-2 h-9 w-9 items-center justify-center rounded-full bg-secondary/70">
+                      <Receipt size={16} color={colors.textSecondary} />
+                    </View>
+                    <Text variant="small" tone="muted">
+                      Total Purchases
+                    </Text>
+                    <Text className="mt-1 text-[20px] font-bold text-foreground" numberOfLines={1}>
+                      PHP {customer.totalPurchases.toLocaleString()}
+                    </Text>
+                  </Card>
+                </View>
 
-            {customer.notes ? (
-              <Card className="mt-4">
-                <Text variant="small" tone="muted">
-                  Notes
-                </Text>
-                <Text className="mt-1">{customer.notes}</Text>
-              </Card>
-            ) : null}
+                {customer.notes ? (
+                  <Card className="mt-4 rounded-2xl border border-border/80 p-5">
+                    <Text variant="label" tone="muted">
+                      NOTES
+                    </Text>
+                    <Text className="mt-2 leading-5">{customer.notes}</Text>
+                  </Card>
+                ) : null}
+              </>
+            )}
           </>
-        )}
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

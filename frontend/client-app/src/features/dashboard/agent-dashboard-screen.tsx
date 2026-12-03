@@ -20,6 +20,7 @@ import type {
   AgentTabParamList,
 } from "@/app/navigation/types";
 import { LoadingState } from "@/components/shared/loading-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/shared/error-state";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ModuleHeader } from "@/components/shared/module-header";
@@ -181,17 +182,6 @@ export function AgentDashboardScreen() {
 
   const displayedBookings = searchResults ?? recent;
 
-  const onPressNotification = useCallback(
-    (item: NotificationItem) => {
-      if (item.id.startsWith("BK-")) {
-        navigation.navigate("BookingDetail", { bookingId: item.id });
-      } else {
-        navigation.navigate("Bookings");
-      }
-    },
-    [navigation]
-  );
-
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-primary-dark">
       <StatusBar style="light" />
@@ -218,7 +208,7 @@ export function AgentDashboardScreen() {
               action={
                 <NotificationBell
                   items={notifications}
-                  onPressItem={onPressNotification}
+                  onPress={() => navigation.navigate("Notifications", { items: notifications, role: "agent" })}
                   tone="dark"
                 />
               }
@@ -229,16 +219,24 @@ export function AgentDashboardScreen() {
             </View>
 
             <View className="flex-row flex-wrap gap-3">
-              {statCards.map((stat) => (
-                <StatCard
-                  key={stat.label}
-                  label={stat.label}
-                  value={stat.value}
-                  tone={stat.tone}
-                  icon={stat.icon}
-                  className="min-w-[45%]"
-                />
-              ))}
+              {loading && bookings.length === 0
+                ? Array.from({ length: 4 }).map((_, i) => (
+                    <View key={i} className="min-w-[45%] flex-1 rounded-2xl border border-border bg-card p-4">
+                      <Skeleton className="h-4 w-20 rounded-sm" />
+                      <Skeleton className="mt-3 h-7 w-14 rounded-sm" />
+                      <Skeleton className="mt-2 h-3 w-24 rounded-sm" />
+                    </View>
+                  ))
+                : statCards.map((stat) => (
+                    <StatCard
+                      key={stat.label}
+                      label={stat.label}
+                      value={stat.value}
+                      tone={stat.tone}
+                      icon={stat.icon}
+                      className="min-w-[45%]"
+                    />
+                  ))}
             </View>
 
             <View className="mt-4">

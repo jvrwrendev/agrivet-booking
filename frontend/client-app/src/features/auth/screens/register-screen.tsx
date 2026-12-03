@@ -36,6 +36,7 @@ import {
 import { Text } from "@/components/ui/text";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
 import type { Role } from "@/types/role";
 import type { AddressParts } from "@/types/auth";
 import type { RootStackParamList } from "@/app/navigation/types";
@@ -130,6 +131,8 @@ export function RegisterScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [pickingImage, setPickingImage] = useState(false);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const stepIndex = STEP_ORDER.indexOf(step);
@@ -201,13 +204,19 @@ export function RegisterScreen() {
   };
 
   const onPickAvatar = async () => {
+    if (pickingImage) return;
     setError(null);
-    const result = await pickProfileImage();
-    if (result.error) {
-      setError(result.error);
-      return;
+    setPickingImage(true);
+    try {
+      const result = await pickProfileImage();
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      if (result.dataUrl) setAvatar(result.dataUrl);
+    } finally {
+      setPickingImage(false);
     }
-    if (result.dataUrl) setAvatar(result.dataUrl);
   };
 
   const onBack = () => {
@@ -289,9 +298,7 @@ export function RegisterScreen() {
       return;
     }
 
-    // Registration succeeded — the account is not active until the email is
-    // verified. Send the user to the verification screen.
-    navigation.navigate("VerifyEmail", { email: email.trim().toLowerCase() });
+    setSubmitSuccess(true);
   };
 
   return (
@@ -783,6 +790,22 @@ export function RegisterScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <LoadingOverlay
+        visible={submitting || pickingImage || submitSuccess}
+        message={
+          pickingImage
+            ? "Uploading image..."
+            : submitting
+              ? "Creating your account..."
+              : "Account created"
+        }
+        success={submitSuccess}
+        successMessage="Account created"
+        onSuccessComplete={() => {
+          setSubmitSuccess(false);
+          navigation.navigate("VerifyEmail", { email: email.trim().toLowerCase() });
+        }}
+      />
     </SafeAreaView>
   );
 }

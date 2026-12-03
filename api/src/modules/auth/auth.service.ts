@@ -349,7 +349,7 @@ export async function register(input: RegisterDto): Promise<RegisterResult> {
     to: account.email,
     userName: account.name,
     code,
-    expiresInMinutes: Math.round(verificationTtlMs() / 60_000),
+    expiresInSeconds: Math.round(verificationTtlMs() / 1000),
   }).catch((error) => {
     console.error("Failed to send verification email:", error);
   });
@@ -508,7 +508,7 @@ export async function resendVerificationEmail(
     to: user.email,
     userName: user.name,
     code,
-    expiresInMinutes: Math.round(verificationTtlMs() / 60_000),
+    expiresInSeconds: Math.round(verificationTtlMs() / 1000),
   });
 
   if (!delivery.success) {

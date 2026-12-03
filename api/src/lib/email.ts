@@ -32,7 +32,7 @@ export interface SendVerificationCodeEmailInput {
   to: string;
   userName: string;
   code: string;
-  expiresInMinutes: number;
+  expiresInSeconds: number;
 }
 
 function escapeHtml(value: string): string {
@@ -50,12 +50,19 @@ function escapeHtml(value: string): string {
  * The OTP is only ever sent to the recipient: it is never logged, so a leaked
  * log file cannot be used to verify an account.
  */
+function formatExpiry(seconds: number): string {
+  const safe = Math.max(1, Math.round(seconds));
+  if (safe < 60) return `${safe} ${safe === 1 ? "second" : "seconds"}`;
+  const minutes = Math.round(safe / 60);
+  return `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+}
+
 export async function sendVerificationCodeEmail(
   input: SendVerificationCodeEmailInput,
 ): Promise<{ success: boolean; error?: string }> {
-  const { to, userName, code, expiresInMinutes } = input;
+  const { to, userName, code, expiresInSeconds } = input;
   const safeName = escapeHtml(userName);
-  const minutes = Math.max(1, Math.round(expiresInMinutes));
+  const expiryLabel = formatExpiry(expiresInSeconds);
 
   try {
     await transporter.sendMail({
@@ -73,7 +80,7 @@ export async function sendVerificationCodeEmail(
               <div style="margin: 24px 0; padding: 20px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; text-align: center;">
                 <span style="font-size: 34px; font-weight: 700; letter-spacing: 12px; color: #14532d;">${code}</span>
               </div>
-              <p>This code expires in <strong>${minutes} ${minutes === 1 ? "minute" : "minutes"}</strong> and can be used only once.</p>
+              <p>This code expires in <strong>${expiryLabel}</strong> and can be used only once.</p>
               <p>If you did not create this account, you can safely ignore this email.</p>
               <p style="margin-top: 32px; color: #9ca3af; font-size: 12px;">— The Agrivet Team</p>
             </div>
@@ -86,7 +93,7 @@ Thanks for creating an Agrivet account. Enter this code in the app to verify you
 
 ${code}
 
-This code expires in ${minutes} ${minutes === 1 ? "minute" : "minutes"} and can be used only once.
+This code expires in ${expiryLabel} and can be used only once.
 
 If you did not create this account, you can safely ignore this email.
 

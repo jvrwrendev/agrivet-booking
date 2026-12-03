@@ -1,10 +1,9 @@
-import { colors } from "@/theme";
 import React from "react";
 import { Modal, View, Pressable } from "react-native";
-import { Check } from "lucide-react-native";
 import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { Divider } from "@/components/ui/divider";
+import { SuccessAnimation } from "@/components/ui/SuccessAnimation";
 
 interface SuccessDialogProps {
   visible: boolean;
@@ -45,9 +44,7 @@ export function SuccessDialog({
           className="w-full max-w-md rounded-2xl border border-border bg-card"
         >
           <View className="items-center p-5">
-            <View className="h-14 w-14 items-center justify-center rounded-full border border-success/30 bg-primary-light">
-              <Check size={28} color={colors.primary} strokeWidth={2.5} />
-            </View>
+            <SuccessAnimation size={56} />
             <Text variant="h3" weight="semibold" className="mt-3 text-center">
               {title}
             </Text>

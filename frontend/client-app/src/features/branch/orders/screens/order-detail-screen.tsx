@@ -1,61 +1,116 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRoute, type RouteProp } from "@react-navigation/native";
+import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { Package, Calendar, Store, UserCheck } from "lucide-react-native";
 import { useAuth } from "@/hooks/use-auth";
 import { getOrderForBranch } from "@/services/branch-order.service";
+import { listProducts } from "@/services/product.service";
 import type { BranchOrder } from "@/types/branch-order";
+import type { Product } from "@/types/product";
 import { Text } from "@/components/ui/text";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { StatusTimeline } from "@/components/shared/status-timeline";
 import { ScreenHeader } from "@/components/shared/screen-header";
 import { LoadingState } from "@/components/shared/loading-state";
 import { ErrorState } from "@/components/shared/error-state";
+import { ProductImage } from "@/components/shared/product-image";
+import { formatCurrency } from "@/lib/utils";
+import { colors } from "@/theme";
 import type { BranchStackParamList } from "@/app/navigation/types";
 
+function InfoRow({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+}) {
+  return (
+    <View className="flex-row items-center justify-between py-2">
+      <View className="flex-row items-center gap-2.5">
+        <View className="h-8 w-8 items-center justify-center rounded-full bg-secondary/60">
+          {icon}
+        </View>
+        <Text variant="small" tone="muted">
+          {label}
+        </Text>
+      </View>
+      <Text variant="small" weight="medium" className="flex-1 text-right" numberOfLines={1}>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
 export function OrderDetailScreen() {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<BranchStackParamList>>();
   const route = useRoute<RouteProp<BranchStackParamList, "OrderDetail">>();
   const { user } = useAuth();
 
   const [order, setOrder] = useState<BranchOrder | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const o = await getOrderForBranch(
-        route.params.orderId,
-        user?.branchId ?? ""
-      );
-      setOrder(o);
-      if (!o) setError("Order not found.");
-    } catch (loadError) {
-      setError(
-        loadError instanceof Error && loadError.message
-          ? loadError.message
-          : "Failed to load order."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [route.params.orderId, user]);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    void (async () => {
-      await load();
-    })();
-  }, [load]);
+    let cancelled = false;
+    const fetchOrder = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const [o, p] = await Promise.all([
+          getOrderForBranch(route.params.orderId, user?.branchId ?? ""),
+          listProducts().catch(() => [] as Product[]),
+        ]);
+        if (cancelled) return;
+        setOrder(o);
+        setProducts(p);
+        if (!o) setError("Order not found.");
+      } catch (loadError) {
+        if (cancelled) return;
+        setError(
+          loadError instanceof Error && loadError.message
+            ? loadError.message
+            : "Failed to load order."
+        );
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void fetchOrder();
+    return () => {
+      cancelled = true;
+    };
+  }, [route.params.orderId, user?.branchId, reloadKey]);
+
+  const productImageMap = useMemo(() => {
+    const map = new Map<string, string | undefined>();
+    for (const p of products) map.set(p.id, p.image);
+    return map;
+  }, [products]);
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-secondary">
-      <ScrollView className="flex-1" contentContainerStyle={{ padding: 24 }}>
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-background">
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ padding: 20, paddingBottom: 24 }}
+        showsVerticalScrollIndicator={false}
+      >
         <ScreenHeader
           title="Order Details"
-          subtitle="Items, branch information, and status history"
-          bleedX={24}
-          bleedTop={24}
+          subtitle="Track your branch order status and items"
+          bleedX={20}
+          bleedTop={20}
+          transparent
         />
 
         {loading ? (
@@ -63,123 +118,143 @@ export function OrderDetailScreen() {
         ) : error || !order ? (
           <ErrorState
             description={error ?? "Order not found."}
-            onRetry={() => void load()}
+            onRetry={() => setReloadKey((k) => k + 1)}
           />
         ) : (
           <>
-            <View className="flex-row items-center justify-between">
-              <View>
-                <Text variant="small" tone="muted">
-                  Reference
-                </Text>
-                <Text variant="h2" weight="bold">
-                  {order.reference}
-                </Text>
-              </View>
-              <StatusBadge status={order.status} />
-            </View>
-
-            <Card className="mt-6">
-              <Text variant="label" tone="muted">
-                BRANCH ORDER
-              </Text>
-              <Text weight="semibold" className="mt-1">
-                {order.branchName}
-              </Text>
-              <View className="mt-3 flex-row justify-between">
-                <Text variant="small" tone="muted">
-                  Order date
-                </Text>
-                <Text variant="small" weight="medium">
-                  {order.orderDate}
-                </Text>
-              </View>
-              <View className="mt-1 flex-row justify-between">
-                <Text variant="small" tone="muted">
-                  Total quantity
-                </Text>
-                <Text variant="small" weight="medium">
-                  {order.totalQuantity}
-                </Text>
-              </View>
-              {order.assignedAdminName ? (
-                <View className="mt-1 flex-row justify-between">
+            <Card className="mt-2 rounded-2xl border border-border/80 bg-card p-5">
+              <View className="flex-row items-start justify-between gap-3">
+                <View className="flex-1">
                   <Text variant="small" tone="muted">
-                    Assigned to
+                    Reference
                   </Text>
-                  <Text variant="small" weight="medium">
-                    {order.assignedAdminName}
+                  <Text className="mt-1 text-[22px] font-bold tracking-tight text-foreground">
+                    {order.reference}
+                  </Text>
+                  <Text variant="small" tone="muted" className="mt-1">
+                    Placed on {order.orderDate}
+                  </Text>
+                </View>
+                <StatusBadge status={order.status} />
+              </View>
+
+              {order.status === "pending" ? (
+                <View className="mt-4 rounded-xl bg-primary-light/50 px-3.5 py-3">
+                  <Text className="text-[13px] font-medium text-primary">
+                    Your order is pending review by a system administrator.
                   </Text>
                 </View>
               ) : null}
             </Card>
 
-            {order.status === "pending" ? (
-              <Card className="mt-4">
-                <Text variant="label" tone="muted">
-                  ORDER PENDING
-                </Text>
-                <Text variant="small" tone="muted" className="mt-1">
-                  A system administrator will review and accept this order.
-                </Text>
-              </Card>
-            ) : null}
-
-            <Card className="mt-4">
-              <Text variant="label" tone="muted">
-                ITEMS
+            <Card className="mt-4 rounded-2xl border border-border/80 p-5">
+              <Text variant="label" tone="muted" className="mb-1">
+                ORDER INFORMATION
               </Text>
-              {order.items.map((item) => (
-                <View
-                  key={item.productId}
-                  className="mt-3 flex-row items-center justify-between gap-3"
-                >
-                  <View className="flex-1">
-                    <Text weight="medium">{item.productName}</Text>
-                    <Text variant="small" tone="muted">
-                      {item.sku} · PHP {item.unitPrice.toLocaleString()} ×{" "}
-                      {item.quantity}
-                    </Text>
-                  </View>
-                  <Text weight="semibold">
-                    PHP {item.subtotal.toLocaleString()}
+              <InfoRow
+                icon={<Store size={15} color={colors.textSecondary} />}
+                label="Branch"
+                value={order.branchName}
+              />
+              <InfoRow
+                icon={<Calendar size={15} color={colors.textSecondary} />}
+                label="Order date"
+                value={order.orderDate}
+              />
+              <InfoRow
+                icon={<Package size={15} color={colors.textSecondary} />}
+                label="Total items"
+                value={`${order.totalQuantity}`}
+              />
+              {order.assignedAdminName ? (
+                <InfoRow
+                  icon={<UserCheck size={15} color={colors.textSecondary} />}
+                  label="Assigned to"
+                  value={order.assignedAdminName}
+                />
+              ) : null}
+            </Card>
+
+            <Card className="mt-4 rounded-2xl border border-border/80 p-5">
+              <View className="mb-3 flex-row items-center justify-between">
+                <Text variant="label" tone="muted">
+                  ORDER ITEMS
+                </Text>
+                <View className="rounded-full bg-secondary/70 px-2.5 py-1">
+                  <Text className="text-[11px] font-medium text-muted-foreground">
+                    {order.items.length} {order.items.length === 1 ? "item" : "items"}
                   </Text>
                 </View>
-              ))}
-              <View className="mt-4 border-t border-border pt-3">
-                <View className="flex-row justify-between">
-                  <Text tone="muted">Subtotal</Text>
-                  <Text weight="semibold">
-                    PHP {order.subtotal.toLocaleString()}
-                  </Text>
+              </View>
+
+              <View className="gap-3">
+                {order.items.map((item) => {
+                  const image = productImageMap.get(item.productId);
+                  return (
+                    <View
+                      key={item.productId}
+                      className="flex-row items-center gap-3 rounded-xl border border-border/60 bg-background/60 p-3"
+                    >
+                      <ProductImage
+                        source={image}
+                        className="h-16 w-16 rounded-xl border border-border/60 bg-secondary/40"
+                        iconSize={22}
+                      />
+                      <View className="flex-1">
+                        <Text weight="semibold" numberOfLines={2} className="text-[14px] leading-5">
+                          {item.productName}
+                        </Text>
+                        <Text variant="small" tone="muted" className="mt-0.5" numberOfLines={1}>
+                          SKU: {item.sku || "—"}
+                        </Text>
+                        <Text variant="small" tone="muted" className="mt-1">
+                          {formatCurrency(item.unitPrice)} × {item.quantity}
+                        </Text>
+                      </View>
+                      <View className="items-end">
+                        <Text weight="semibold" className="text-[14px] text-foreground">
+                          {formatCurrency(item.subtotal)}
+                        </Text>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+
+              <View className="mt-4 rounded-xl bg-secondary/30 px-4 py-3">
+                <View className="flex-row justify-between py-1">
+                  <Text variant="small" tone="muted">Subtotal</Text>
+                  <Text variant="small" weight="medium">{formatCurrency(order.subtotal)}</Text>
                 </View>
                 {order.discount > 0 ? (
-                  <View className="mt-1 flex-row justify-between">
-                    <Text tone="muted">Discount</Text>
-                    <Text weight="medium" tone="danger">
-                      −PHP {order.discount.toLocaleString()}
+                  <View className="flex-row justify-between py-1">
+                    <Text variant="small" tone="muted">Discount</Text>
+                    <Text variant="small" weight="medium" tone="danger">
+                      -{formatCurrency(order.discount)}
                     </Text>
                   </View>
                 ) : null}
-                <View className="mt-1 flex-row justify-between">
+                <View className="mt-1 flex-row items-center justify-between border-t border-border/60 pt-3">
                   <Text weight="semibold">Total</Text>
-                  <Text variant="h3" weight="bold" tone="primary">
-                    PHP {order.totalAmount.toLocaleString()}
+                  <Text className="text-[18px] font-bold text-primary">
+                    {formatCurrency(order.totalAmount)}
                   </Text>
                 </View>
               </View>
             </Card>
 
             {order.notes ? (
-              <Card className="mt-4">
+              <Card className="mt-4 rounded-2xl border border-border/80 p-5">
                 <Text variant="label" tone="muted">
                   NOTES
                 </Text>
-                <Text className="mt-1">{order.notes}</Text>
+                <Text className="mt-2 text-[14px] leading-5 text-foreground">
+                  {order.notes}
+                </Text>
               </Card>
             ) : null}
 
-            <Card className="mt-4">
+            <Card className="mt-4 rounded-2xl border border-border/80 p-5">
               <Text variant="label" tone="muted">
                 STATUS HISTORY
               </Text>
@@ -190,6 +265,18 @@ export function OrderDetailScreen() {
           </>
         )}
       </ScrollView>
+
+      {order ? (
+        <View className="border-t border-border bg-background px-5 py-4">
+          <Button
+            label="Return to Home"
+            variant="outline"
+            size="control"
+            fullWidth
+            onPress={() => navigation.navigate("BranchTabs", { screen: "Dashboard" })}
+          />
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }

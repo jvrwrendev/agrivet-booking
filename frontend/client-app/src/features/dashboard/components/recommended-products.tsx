@@ -46,9 +46,11 @@ function CardSkeleton() {
 function ProductCard({
   product,
   onPress,
+  className,
 }: {
   product: Product;
   onPress: () => void;
+  className?: string;
 }) {
   const stockStatus = getProductStockStatus(product);
   const outOfStock = stockStatus === "out_of_stock";
@@ -64,8 +66,8 @@ function ProductCard({
   return (
     <Card
       padded={false}
-      className="overflow-hidden"
-      style={{ width: CARD_WIDTH }}
+      className={className ?? "overflow-hidden"}
+      style={className ? undefined : { width: CARD_WIDTH }}
     >
       <Pressable
         onPress={onPress}
@@ -183,6 +185,7 @@ export function RecommendedProducts({
             <ProductCard
               key={product.id}
               product={product}
+              className="w-[160px] flex-none"
               onPress={() => onPressProduct(product)}
             />
           ))}

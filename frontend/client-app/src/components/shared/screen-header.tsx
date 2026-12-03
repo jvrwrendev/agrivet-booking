@@ -13,6 +13,7 @@ interface ScreenHeaderProps {
   className?: string;
   bleedX?: number;
   bleedTop?: number;
+  transparent?: boolean;
 }
 
 export function ScreenHeader({
@@ -22,13 +23,17 @@ export function ScreenHeader({
   className,
   bleedX = 16,
   bleedTop = 16,
+  transparent = true,
 }: ScreenHeaderProps) {
   const navigation = useNavigation();
 
   return (
     <View
       className={cn(
-        "mb-6 flex-row items-center gap-3 border-b border-border bg-card px-4 py-4",
+        "mb-6 flex-row items-center gap-3 px-4 py-4",
+        transparent
+          ? "border-b border-transparent bg-transparent"
+          : "border-b border-border bg-card",
         className
       )}
       style={{ marginHorizontal: -bleedX, marginTop: -bleedTop }}
@@ -38,7 +43,10 @@ export function ScreenHeader({
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel="Go back"
-        className="h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-card active:bg-primary-light"
+        className={cn(
+          "h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border active:bg-primary-light",
+          transparent ? "bg-transparent" : "bg-card"
+        )}
       >
         <ArrowLeft size={20} color={colors.text} />
       </Pressable>

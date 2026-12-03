@@ -14,35 +14,24 @@ import { ProfileTermsScreen } from "@/features/profile/screens/profile-terms-scr
 import { AgentDashboardScreen } from "@/features/dashboard/agent-dashboard-screen";
 import { CatalogScreen } from "@/features/catalog/screens/catalog-screen";
 import { CatalogProductDetailScreen } from "@/features/catalog/screens/catalog-product-detail-screen";
+import { NotificationsScreen } from "@/features/notifications/screens/notifications-screen";
 import { agentNavItems } from "./nav-items";
-import { TabIcon, useTabScreenOptions } from "./tab-bar";
+import { CustomTabBar, useTabBarSceneStyle } from "./custom-tab-bar";
 import type { AgentTabParamList } from "./types";
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator<AgentTabParamList>();
 
 function AgentTabs() {
-  const { sceneStyle, ...tabOptions } = useTabScreenOptions();
+  const sceneStyle = useTabBarSceneStyle();
 
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => {
-        const item = agentNavItems.find((i) => i.name === route.name);
-        const Icon = item?.Icon;
-        return {
-          ...tabOptions,
-          sceneStyle,
-          tabBarLabel: item?.label ?? route.name,
-          tabBarIcon: Icon
-            ? ({
-                focused,
-                color,
-              }: {
-                focused: boolean;
-                color: string;
-              }) => <TabIcon Icon={Icon} focused={focused} color={color} />
-            : undefined,
-        };
+      tabBar={(props) => <CustomTabBar {...props} items={agentNavItems} />}
+      screenOptions={{
+        headerShown: false,
+        tabBarHideOnKeyboard: true,
+        sceneStyle,
       }}
     >
       <Tab.Screen name="Dashboard" component={AgentDashboardScreen} />
@@ -70,6 +59,7 @@ export function AgentNavigator() {
         name="CatalogProductDetail"
         component={CatalogProductDetailScreen}
       />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="ProfileEdit" component={ProfileEditScreen} />
       <Stack.Screen
         name="ProfileChangePassword"
