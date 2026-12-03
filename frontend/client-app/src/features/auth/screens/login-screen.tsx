@@ -47,6 +47,7 @@ export function LoginScreen() {
   const [rememberMe, setRememberMe] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingApproval, setPendingApproval] = useState(false);
   const [forgot, setForgot] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [unverified, setUnverified] = useState(false);
@@ -92,6 +93,7 @@ export function LoginScreen() {
     setSubmitting(false);
     if (!result.success) {
       setUnverified(result.code === "EMAIL_NOT_VERIFIED");
+      setPendingApproval(result.code === "ACCOUNT_PENDING_APPROVAL");
       setError(result.error ?? "Login failed. Please try again.");
     }
   };
@@ -282,18 +284,22 @@ export function LoginScreen() {
 
                 {error ? (
                   <View
-                    className="rounded-xl border border-danger/25 bg-danger/8 p-4"
+                    className={pendingApproval
+                      ? "rounded-xl border border-warning/30 bg-warning/5 p-4"
+                      : "rounded-xl border border-danger/25 bg-danger/8 p-4"}
                     accessibilityRole="alert"
                   >
                     <View className="flex-row items-start gap-3">
                       <AlertCircle
                         size={18}
-                        color={colors.error}
+                        color={pendingApproval ? colors.warning : colors.error}
                         strokeWidth={2}
                         style={{ marginTop: 2 }}
                       />
                       <View className="flex-1 gap-3">
-                        <Text className="text-[14px] font-medium leading-5 text-danger">
+                        <Text className={pendingApproval
+                          ? "text-[14px] font-medium leading-5 text-foreground"
+                          : "text-[14px] font-medium leading-5 text-danger"}>
                           {error}
                         </Text>
                         {unverified ? (

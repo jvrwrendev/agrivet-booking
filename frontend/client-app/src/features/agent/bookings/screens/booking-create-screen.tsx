@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AlertCircle, Search, ShoppingCart, Trash2 } from "lucide-react-native";
+import { AlertCircle, Search, Trash2 } from "lucide-react-native";
 import {
   useNavigation,
   useRoute,
@@ -29,11 +29,14 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { QuantitySelector } from "@/components/shared/quantity-selector";
 import { LoadingState } from "@/components/shared/loading-state";
+import { ProductGridSkeleton } from "@/components/shared/product-grid-skeleton";
 import { ProductImage } from "@/components/shared/product-image";
 import { ProductDetailsSheet } from "@/components/shared/product-details-sheet";
 import { SuccessDialog } from "@/components/shared/success-dialog";
 import { ProductCard } from "@/components/shared/product-card";
-import { CategoryFilterButton } from "@/components/shared/category-filter";
+import { CategoryChips } from "@/components/shared/category-chips";
+import { ProductSearchBar } from "@/components/shared/product-search-bar";
+import { StepBottomNav } from "@/components/shared/step-bottom-nav";
 import { WizardHeader } from "@/components/shared/wizard-header";
 import type { AgentStackParamList } from "@/app/navigation/types";
 
@@ -66,6 +69,7 @@ export function BookingCreateScreen() {
   const [customerQuery, setCustomerQuery] = useState("");
   const [productQuery, setProductQuery] = useState("");
   const [category, setCategory] = useState("all");
+  const [showCategoryChips, setShowCategoryChips] = useState(true);
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -146,8 +150,6 @@ export function BookingCreateScreen() {
       return matchesQuery && matchesCategory;
     });
   }, [products, productQuery, category]);
-
-  const canContinueFromProducts = cart.items.length > 0;
 
   const detailInCart = detailProduct
     ? (cart.items.find((i) => i.productId === detailProduct.id)?.quantity ?? 0)
@@ -253,93 +255,104 @@ export function BookingCreateScreen() {
         ) : null}
 
         {step === "products" ? (
-          <View className="flex-1 px-6 pt-4">
-            {cart.customer ? (
-              <Card className="mb-3 flex-row items-center justify-between">
-                <View className="flex-1">
-                  <Text variant="small" tone="muted">
-                    Customer
-                  </Text>
-                  <Text weight="semibold">{cart.customer.fullName}</Text>
-                </View>
-                <Pressable onPress={() => setStep("customer")} hitSlop={8}>
-                  <Text variant="small" weight="medium" tone="primary">
-                    Change
-                  </Text>
-                </Pressable>
-              </Card>
-            ) : null}
-            <View className="flex-row gap-2">
-              <Input
-                size="control"
-                containerClassName="flex-1"
+          <View className="flex-1">
+            <View className="flex-1 px-4 pt-3">
+              {cart.customer ? (
+                <Card className="mb-3 flex-row items-center justify-between rounded-xl border border-border px-3 py-2.5">
+                  <View className="flex-1">
+                    <Text variant="small" tone="muted">
+                      Customer
+                    </Text>
+                    <Text weight="semibold" numberOfLines={1}>{cart.customer.fullName}</Text>
+                  </View>
+                  <Pressable onPress={() => setStep("customer")} hitSlop={8} accessibilityRole="button">
+                    <Text variant="small" weight="medium" tone="primary">
+                      Change
+                    </Text>
+                  </Pressable>
+                </Card>
+              ) : null}
+
+              <ProductSearchBar
                 value={productQuery}
                 onChangeText={setProductQuery}
-                placeholder="Search products"
-                autoCapitalize="none"
-                leftIcon={<Search size={18} color={colors.textSecondary} />}
+                placeholder="Search products, SKU, or category"
+                onFilterPress={() => setShowCategoryChips((v) => !v)}
+                filterActive={category !== "all" || showCategoryChips}
               />
-              <CategoryFilterButton
-                categories={categories}
-                value={category}
-                onChange={setCategory}
-              />
-            </View>
-            {loading ? (
-              <LoadingState label="Loading products..." />
-            ) : (
-              <FlatList
-                data={filteredProducts}
-                keyExtractor={(p) => p.id}
-                className="mt-4"
-                numColumns={2}
-                columnWrapperStyle={{ gap: 12 }}
-                contentContainerStyle={{ gap: 12 }}
-                ListEmptyComponent={
-                  <Text
-                    tone={error ? "danger" : "muted"}
-                    className="mt-8 text-center"
-                  >
-                    {error
-                      ? error
-                      : category !== "all"
-                        ? `No products in ${category}.`
-                        : "No products found."}
-                  </Text>
-                }
-                renderItem={({ item }) => (
-                  <ProductCard
-                    product={item}
-                    showFavorite={false}
-                    hideQuantityControls
-                    inCart={
-                      cart.items.find((i) => i.productId === item.id)
-                        ?.quantity ?? 0
-                    }
-                    onIncrement={() => cart.addItem(item, 1)}
-                    onDecrement={() =>
-                      cart.setQuantity(
-                        item.id,
-                        (cart.items.find((i) => i.productId === item.id)
-                          ?.quantity ?? 0) - 1
-                      )
-                    }
-                    onInfo={() => setDetailProduct(item)}
-                  />
-                )}
-              />
-            )}
-            {canContinueFromProducts ? (
-              <View className="py-4">
-                <Button
-                  label={`View cart (${cart.totalQuantity})`}
-                  size="control"
-                  fullWidth
-                  leftIcon={<ShoppingCart size={18} color={colors.white} />}
-                  onPress={() => setStep("cart")}
+
+              {showCategoryChips ? (
+                <CategoryChips
+                  categories={categories}
+                  value={category}
+                  onChange={setCategory}
+                  className="mt-3"
                 />
-              </View>
-            ) : null}
+              ) : null}
+
+              {loading ? (
+                <ProductGridSkeleton />
+              ) : (
+                <FlatList
+                  data={(filteredProducts.length % 2 === 1
+                    ? [...filteredProducts, null]
+                    : filteredProducts) as (Product | null)[]}
+                  keyExtractor={(p, i) => p?.id ?? `placeholder-${i}`}
+                  className="mt-3"
+                  numColumns={2}
+                  columnWrapperStyle={{ gap: 12 }}
+                  contentContainerStyle={{ gap: 12, paddingBottom: 16, flexGrow: 1 }}
+                  keyboardShouldPersistTaps="handled"
+                  ListEmptyComponent={
+                    <Text
+                      tone={error ? "danger" : "muted"}
+                      className="mt-8 text-center"
+                    >
+                      {error
+                        ? error
+                        : category !== "all" || productQuery.trim()
+                          ? "No products found. Try adjusting your search or category filter."
+                          : "No products available."}
+                    </Text>
+                  }
+                  renderItem={({ item }) => {
+                    if (!item) return <View className="flex-1" />;
+                    const inCart =
+                      cart.items.find((i) => i.productId === item.id)?.quantity ?? 0;
+                    return (
+                      <ProductCard
+                        product={item}
+                        showFavorite={false}
+                        hideQuantityControls
+                        inCart={inCart}
+                        onIncrement={() => {
+                          if (inCart > 0) {
+                            cart.removeItem(item.id);
+                            return;
+                          }
+                          if (item.stockQuantity <= 0) return;
+                          cart.addItem(item, 1);
+                        }}
+                        onDecrement={() =>
+                          cart.setQuantity(item.id, Math.max(0, inCart - 1))
+                        }
+                        onInfo={() => setDetailProduct(item)}
+                      />
+                    );
+                  }}
+                />
+              )}
+            </View>
+
+            <StepBottomNav
+              onBack={() => setStep("customer")}
+              onContinue={() => setStep("cart")}
+              continueLabel={
+                cart.items.length > 0 ? `Continue (${cart.totalQuantity})` : "Continue"
+              }
+              continueDisabled={cart.items.length === 0}
+              error={error}
+            />
           </View>
         ) : null}
 

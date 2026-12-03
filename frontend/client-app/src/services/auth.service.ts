@@ -34,7 +34,9 @@ function toAuthUser(apiUser: ApiUser): AuthUser {
     email: apiUser.email,
     username: apiUser.email.split("@")[0],
     role: apiUser.role as Role,
-    status: apiUser.status === "ACTIVE" ? "active" : "inactive",
+    status: (apiUser.status === "ACTIVE" || apiUser.status === "APPROVED"
+      ? "active"
+      : apiUser.status.toLowerCase()) as AuthUser["status"],
     emailVerified: Boolean(apiUser.emailVerified),
     contactNumber: apiUser.contactNumber ?? undefined,
     address: apiUser.address ?? undefined,

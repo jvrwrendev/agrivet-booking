@@ -65,17 +65,6 @@ export async function setUserStatus(
   return toAuthUser(user);
 }
 
-/** `PATCH /api/v1/users/:id/password` — admin-set, no current password needed. */
-export async function setUserPassword(
-  id: string,
-  password: string
-): Promise<{ message: string }> {
-  return request<{ message: string }>(`/users/${id}/password`, {
-    method: "PATCH",
-    body: { password },
-  });
-}
-
 /** `DELETE /api/v1/users/:id` — hard delete; 409 protects the last super admin. */
 export async function deleteUser(id: string): Promise<{ message: string }> {
   return request<{ message: string }>(`/users/${id}`, { method: "DELETE" });

@@ -1,19 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Eye, MoreHorizontal, Phone } from "lucide-react";
+import { Phone } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable, type DataTableColumn } from "@/components/common/DataTable";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { AccountApprovalActions } from "@/components/common/AccountApprovalActions";
 import { getStatusVariant, humanize } from "@/lib/status";
-import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
@@ -25,12 +19,16 @@ import {
 import type { Agent } from "@/types/agent";
 import { useAgentsStore } from "../hooks/useAgentsStore";
 import { useBookingsStore } from "@/features/bookings/hooks/useBookingsStore";
+import { usePermissions } from "@/hooks/usePermissions";
 import { formatDate, initials } from "@/lib/utils";
 
 export function AgentsListPage() {
-  const { agents, loading, error, refresh } = useAgentsStore();
+  const { agents, loading, error, refresh, toggleStatus } = useAgentsStore();
   const { bookings } = useBookingsStore();
+  const { can } = usePermissions();
   const [statusFilter, setStatusFilter] = useState<string>("all");
+
+  const canManage = can("agents.manage");
 
   const filtered = useMemo(
     () =>
@@ -111,7 +109,7 @@ export function AgentsListPage() {
     },
     {
       id: "joined",
-      header: "Date Joined",
+      header: "Registered",
       cell: (a) => (
         <span className="text-xs text-muted-foreground">
           {formatDate(a.dateJoined)}
@@ -122,29 +120,32 @@ export function AgentsListPage() {
       className: "hidden md:table-cell",
     },
     {
+      id: "approved",
+      header: "Approval",
+      cell: (a) => (
+        <div className="text-xs">
+          <div className="text-muted-foreground">
+            {a.approvedAt ? formatDate(a.approvedAt) : "—"}
+          </div>
+          {a.approvedByName ? (
+            <div className="text-muted-foreground">by {a.approvedByName}</div>
+          ) : null}
+        </div>
+      ),
+      className: "hidden xl:table-cell",
+    },
+    {
       id: "actions",
       header: "",
       className: "w-12",
       cell: (a) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="iconSm"
-              aria-label={`Actions for ${a.fullName}`}
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link to={`/agents/${a.id}`}>
-                <Eye className="h-4 w-4" />
-                View details
-              </Link>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <AccountApprovalActions
+          targetName={a.fullName}
+          status={a.status}
+          canManage={canManage}
+          onChangeStatus={(status, reason) => toggleStatus(a.id, status, reason)}
+          viewHref={`/agents/${a.id}`}
+        />
       ),
     },
   ];
@@ -168,14 +169,17 @@ export function AgentsListPage() {
         onRetry={refresh}
         toolbar={
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger aria-label="Filter by status" className="h-10 w-full sm:w-[140px]">
+            <SelectTrigger aria-label="Filter by status" className="h-10 w-full sm:w-[160px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All status</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="approved">Approved</SelectItem>
               <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="inactive">Inactive</SelectItem>
+              <SelectItem value="declined">Declined</SelectItem>
               <SelectItem value="suspended">Suspended</SelectItem>
+              <SelectItem value="inactive">Inactive</SelectItem>
             </SelectContent>
           </Select>
         }

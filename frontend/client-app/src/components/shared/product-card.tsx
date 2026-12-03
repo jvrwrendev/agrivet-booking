@@ -32,41 +32,83 @@ export function ProductCard({
   const lowStock = !outOfStock && product.stockQuantity <= 5;
   const atMax = !outOfStock && inCart >= product.stockQuantity;
   const canAdd = !outOfStock && !atMax;
+  const selected = inCart > 0;
+
+  const stockLabel = outOfStock
+    ? "Out of stock"
+    : lowStock
+      ? `Low stock: ${product.stockQuantity}`
+      : `${product.stockQuantity} in stock`;
 
   return (
-    <Card padded={false} className="flex-1 justify-between overflow-hidden rounded-2xl border border-border bg-card">
+    <Card
+      padded={false}
+      className={cn(
+        "flex-1 overflow-hidden rounded-2xl border bg-card",
+        selected ? "border-primary" : "border-border",
+        outOfStock && !selected && "opacity-95"
+      )}
+    >
       <Pressable
         onPress={() => {
-          if (!canAdd) return;
-          onIncrement();
+          if (outOfStock) return;
+          if (hideQuantityControls) {
+            onIncrement();
+            return;
+          }
+          if (canAdd) onIncrement();
         }}
-        disabled={outOfStock}
+        disabled={outOfStock && !hideQuantityControls}
         accessibilityRole="button"
         accessibilityLabel={
           outOfStock
-            ? `${product.name} is out of stock`
-            : `Add ${product.name} to cart`
+            ? `${product.name}, out of stock`
+            : selected
+              ? `${product.name}, selected`
+              : `Select ${product.name}`
         }
-        className={cn("active:opacity-90", outOfStock && "opacity-60")}
+        className="flex-1 active:opacity-95"
       >
-        <View className="relative bg-secondary">
+        <View className="relative bg-secondary/40">
           <ProductImage
             source={product.image}
             className="w-full border-b border-border"
             style={{ aspectRatio: 1 }}
             iconSize={28}
           />
+
+          {showFavorite ? (
+            <View className="absolute left-2 top-2">
+              <FavoriteButton productId={product.id} />
+            </View>
+          ) : null}
+
+          <Pressable
+            onPress={onInfo}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={`View details for ${product.name}`}
+            className="absolute right-2 top-2 h-8 w-8 items-center justify-center rounded-full border border-border bg-card/95 active:bg-accent"
+          >
+            <Info size={15} color={colors.textSecondary} />
+          </Pressable>
+
+          {selected ? (
+            <View className="absolute bottom-2 right-2 h-6 w-6 items-center justify-center rounded-full bg-primary">
+              <Check size={14} color={colors.white} strokeWidth={3} />
+            </View>
+          ) : null}
+
           {outOfStock ? (
-            <View className="absolute inset-0 items-center justify-center bg-card/55">
-              <View className="rounded-full border border-border bg-card px-2.5 py-1">
-                <Text className="text-[11px] font-semibold text-foreground">
-                  Out of stock
-                </Text>
-              </View>
+            <View className="absolute inset-x-0 bottom-0 bg-danger/90 px-2 py-1.5">
+              <Text className="text-center text-[11px] font-semibold text-white">
+                Out of stock
+              </Text>
             </View>
           ) : null}
         </View>
-        <View className="p-3">
+
+        <View className="flex-1 p-3">
           <Text
             numberOfLines={1}
             className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground"
@@ -81,30 +123,20 @@ export function ProductCard({
             {product.name}
           </Text>
 
-          <View className="mt-2 flex-row items-end justify-between gap-2">
-            <View className="flex-1">
-              <Text className="text-[15px] font-bold text-primary">
-                {formatCurrency(product.sellingPrice)}
-              </Text>
-              <Text
-                numberOfLines={1}
-                className="mt-0.5 text-[12px] text-muted-foreground"
-              >
-                per {product.unit || "unit"}
-              </Text>
-            </View>
-            <Pressable
-              onPress={onInfo}
-              hitSlop={6}
-              accessibilityRole="button"
-              accessibilityLabel={`View details for ${product.name}`}
-              className="h-9 w-9 items-center justify-center rounded-full border border-border bg-card active:bg-accent"
-            >
-              <Info size={15} color={colors.textSecondary} />
-            </Pressable>
+          <Text numberOfLines={1} className="mt-1 text-[11px] text-muted-foreground">
+            SKU: {product.sku || "—"}
+          </Text>
+
+          <View className="mt-2 flex-row items-baseline gap-1">
+            <Text className="text-[16px] font-bold text-primary">
+              {formatCurrency(product.sellingPrice)}
+            </Text>
+            <Text numberOfLines={1} className="flex-1 text-[12px] text-muted-foreground">
+              / {product.unit || "unit"}
+            </Text>
           </View>
 
-          <View className="mt-2.5 border-t border-border pt-2.5">
+          <View className="mt-2 border-t border-border pt-2">
             <Text
               numberOfLines={1}
               className={cn(
@@ -116,50 +148,53 @@ export function ProductCard({
                     : "text-muted-foreground"
               )}
             >
-              {outOfStock
-                ? "Out of stock"
-                : `${product.stockQuantity} in stock`}
+              {stockLabel}
             </Text>
           </View>
         </View>
       </Pressable>
-      <View className="absolute right-2 top-2">
-        {showFavorite ? <FavoriteButton productId={product.id} /> : null}
-      </View>
+
       <View className="px-3 pb-3">
         {hideQuantityControls ? (
-          <View
+          <Pressable
+            onPress={() => {
+              if (outOfStock) return;
+              onIncrement();
+            }}
+            disabled={outOfStock}
+            accessibilityRole="button"
+            accessibilityLabel={selected ? `Remove ${product.name}` : `Select ${product.name}`}
             className={cn(
-              "h-11 flex-row items-center justify-center gap-1.5 overflow-hidden rounded-full border",
-              inCart > 0
-                ? "border-primary/20 bg-primary-light"
-                : "border-border bg-card"
+              "h-10 flex-row items-center justify-center gap-1.5 rounded-full border",
+              selected
+                ? "border-primary bg-primary-light"
+                : outOfStock
+                  ? "border-border bg-secondary/40"
+                  : "border-primary/30 bg-card"
             )}
           >
-            {inCart > 0 ? (
+            {selected ? (
               <>
-                <Check size={14} color={colors.primary} strokeWidth={3} />
+                <Check size={14} color={colors.primary} strokeWidth={2.5} />
                 <Text variant="small" weight="semibold" tone="primary">
-                  Added ({inCart})
+                  Selected
                 </Text>
               </>
             ) : (
               <Text
                 variant="small"
                 weight="medium"
-                tone={outOfStock ? "muted" : "default"}
+                className={outOfStock ? "text-muted-foreground" : "text-primary"}
               >
-                {outOfStock ? "Out of stock" : "Tap to add"}
+                {outOfStock ? "Unavailable" : "Select"}
               </Text>
             )}
-          </View>
+          </Pressable>
         ) : (
           <View
             className={cn(
               "flex-row items-center overflow-hidden rounded-full border",
-              inCart > 0
-                ? "border-primary/20 bg-primary-light"
-                : "border-border bg-card"
+              selected ? "border-primary/20 bg-primary-light" : "border-border bg-card"
             )}
           >
             <Pressable
@@ -169,21 +204,14 @@ export function ProductCard({
               accessibilityRole="button"
               accessibilityLabel={`Remove one ${product.name} from cart`}
               className={cn(
-                "h-11 w-11 items-center justify-center active:bg-secondary",
+                "h-10 w-10 items-center justify-center active:bg-secondary",
                 inCart === 0 && "opacity-40"
               )}
             >
-              <Minus
-                size={16}
-                color={inCart === 0 ? colors.textSecondary : colors.primary}
-              />
+              <Minus size={16} color={inCart === 0 ? colors.textSecondary : colors.primary} />
             </Pressable>
             <View className="flex-1 items-center justify-center">
-              <Text
-                variant="small"
-                weight="semibold"
-                tone={inCart > 0 ? "primary" : "muted"}
-              >
+              <Text variant="small" weight="semibold" tone={selected ? "primary" : "muted"}>
                 {inCart}
               </Text>
             </View>
@@ -194,14 +222,11 @@ export function ProductCard({
               accessibilityRole="button"
               accessibilityLabel={`Add one ${product.name} to cart`}
               className={cn(
-                "h-11 w-11 items-center justify-center active:bg-secondary",
+                "h-10 w-10 items-center justify-center active:bg-secondary",
                 !canAdd && "opacity-40"
               )}
             >
-              <Plus
-                size={16}
-                color={canAdd ? colors.primary : colors.textSecondary}
-              />
+              <Plus size={16} color={canAdd ? colors.primary : colors.textSecondary} />
             </Pressable>
           </View>
         )}

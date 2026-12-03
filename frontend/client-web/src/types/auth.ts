@@ -1,6 +1,12 @@
 import type { Role } from "@/lib/permissions";
 
-export type AccountStatus = "active" | "inactive" | "suspended";
+export type AccountStatus =
+  | "active"
+  | "inactive"
+  | "suspended"
+  | "pending"
+  | "approved"
+  | "declined";
 
 export interface AuthUser {
   id: string;
@@ -9,6 +15,12 @@ export interface AuthUser {
   role: Role;
   status: AccountStatus;
   createdAt: string;
+  approvedAt?: string | null;
+  approvedByName?: string | null;
+  declinedAt?: string | null;
+  declineReason?: string | null;
+  suspendedAt?: string | null;
+  suspendReason?: string | null;
   /**
    * Only present on mock fixtures. The API has no `username` column — login
    * is by email, and the API's `PublicUser` carries no such field.

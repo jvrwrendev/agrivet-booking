@@ -16,7 +16,6 @@ import {
   ChevronRight,
   Minus,
   Plus,
-  Search,
   Trash2,
 } from "lucide-react-native";
 import {
@@ -36,7 +35,7 @@ import { Text } from "@/components/ui/text";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { LoadingState } from "@/components/shared/loading-state";
+import { ProductGridSkeleton } from "@/components/shared/product-grid-skeleton";
 import { ErrorState } from "@/components/shared/error-state";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ProductImage } from "@/components/shared/product-image";
@@ -44,7 +43,9 @@ import { ProductDetailsSheet } from "@/components/shared/product-details-sheet";
 import { SuccessDialog } from "@/components/shared/success-dialog";
 import { ConfirmationDialog } from "@/components/shared/confirmation-dialog";
 import { ProductCard } from "@/components/shared/product-card";
-import { CategoryFilterButton } from "@/components/shared/category-filter";
+import { CategoryChips } from "@/components/shared/category-chips";
+import { ProductSearchBar } from "@/components/shared/product-search-bar";
+import { StepBottomNav } from "@/components/shared/step-bottom-nav";
 import {
   WizardHeader,
   type WizardStep,
@@ -159,6 +160,7 @@ export function OrderCreateScreen() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [productQuery, setProductQuery] = useState("");
   const [category, setCategory] = useState("all");
+  const [showCategoryChips, setShowCategoryChips] = useState(true);
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -366,26 +368,26 @@ export function OrderCreateScreen() {
 
         {step === "products" ? (
           <View className="flex-1">
-            <View className="flex-1 px-6 pt-4">
-              <View className="flex-row gap-2">
-                <Input
-                  size="control"
-                  containerClassName="flex-1"
-                  value={productQuery}
-                  onChangeText={setProductQuery}
-                  placeholder="Search products"
-                  autoCapitalize="none"
-                  leftIcon={<Search size={18} color={colors.textSecondary} />}
-                />
-                <CategoryFilterButton
+            <View className="flex-1 px-4 pt-3">
+              <ProductSearchBar
+                value={productQuery}
+                onChangeText={setProductQuery}
+                placeholder="Search products, SKU, or category"
+                onFilterPress={() => setShowCategoryChips((v) => !v)}
+                filterActive={category !== "all" || showCategoryChips}
+              />
+
+              {showCategoryChips ? (
+                <CategoryChips
                   categories={categories}
                   value={category}
                   onChange={setCategory}
+                  className="mt-3"
                 />
-              </View>
+              ) : null}
 
               {loading ? (
-                <LoadingState label="Loading products..." />
+                <ProductGridSkeleton />
               ) : loadError ? (
                 <ErrorState
                   description={loadError}
@@ -396,24 +398,27 @@ export function OrderCreateScreen() {
                 />
               ) : (
                 <FlatList
-                  data={filteredProducts}
-                  keyExtractor={(p) => p.id}
-                  className="mt-4"
+                  data={(filteredProducts.length % 2 === 1
+                    ? [...filteredProducts, null]
+                    : filteredProducts) as (Product | null)[]}
+                  keyExtractor={(p, i) => p?.id ?? `placeholder-${i}`}
+                  className="mt-3"
                   numColumns={2}
                   columnWrapperStyle={{ gap: 12 }}
-                  contentContainerStyle={{ gap: 12, paddingBottom: 16 }}
+                  contentContainerStyle={{ gap: 12, paddingBottom: 16, flexGrow: 1 }}
                   keyboardShouldPersistTaps="handled"
                   ListEmptyComponent={
                     <EmptyState
                       title="No products found"
                       description={
-                        category !== "all"
-                          ? `No products available in ${category}.`
-                          : "Try adjusting your search."
+                        category !== "all" || productQuery.trim()
+                          ? "Try adjusting your search or category filter."
+                          : "No products are available right now."
                       }
                     />
                   }
                   renderItem={({ item }) => {
+                    if (!item) return <View className="flex-1" />;
                     const inCart =
                       cart.items.find((i) => i.productId === item.id)?.quantity ?? 0;
                     return (
@@ -438,11 +443,15 @@ export function OrderCreateScreen() {
               )}
             </View>
 
-            {bottomBar(
-              cart.items.length > 0 ? `Continue (${cart.totalQuantity})` : "Continue",
-              onContinue,
-              { primaryDisabled: cart.items.length === 0 },
-            )}
+            <StepBottomNav
+              onBack={onBack}
+              onContinue={onContinue}
+              continueLabel={
+                cart.items.length > 0 ? `Continue (${cart.totalQuantity})` : "Continue"
+              }
+              continueDisabled={cart.items.length === 0}
+              error={error}
+            />
           </View>
         ) : null}
 

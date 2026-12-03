@@ -22,7 +22,7 @@ const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator<AgentTabParamList>();
 
 function AgentTabs() {
-  const tabOptions = useTabScreenOptions();
+  const { sceneStyle, ...tabOptions } = useTabScreenOptions();
 
   return (
     <Tab.Navigator
@@ -31,6 +31,7 @@ function AgentTabs() {
         const Icon = item?.Icon;
         return {
           ...tabOptions,
+          sceneStyle,
           tabBarLabel: item?.label ?? route.name,
           tabBarIcon: Icon
             ? ({

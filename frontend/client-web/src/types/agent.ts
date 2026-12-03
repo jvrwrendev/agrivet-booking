@@ -1,6 +1,12 @@
 import type { AddressParts } from "@/lib/utils";
 
-export type AgentStatus = "active" | "inactive" | "suspended";
+export type AgentStatus =
+  | "active"
+  | "inactive"
+  | "suspended"
+  | "pending"
+  | "approved"
+  | "declined";
 
 export interface Agent {
   id: string;
@@ -14,6 +20,12 @@ export interface Agent {
   dateJoined: string;
   createdAt: string;
   updatedAt: string;
+  approvedAt?: string | null;
+  approvedByName?: string | null;
+  declinedAt?: string | null;
+  declineReason?: string | null;
+  suspendedAt?: string | null;
+  suspendReason?: string | null;
 }
 
 export interface AgentFormValues {

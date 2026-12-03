@@ -73,8 +73,8 @@ export const authenticate: RequestHandler = asyncHandler(
 
     const user = toPublicUser(session.user);
 
-    if (user.status !== "ACTIVE") {
-      throw Errors.unauthorized("Account is inactive or suspended");
+    if (user.status !== "ACTIVE" && user.status !== "APPROVED") {
+      throw Errors.unauthorized("Account is not active or approved");
     }
 
     if (!user.emailVerified) {

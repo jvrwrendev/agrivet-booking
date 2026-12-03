@@ -22,7 +22,13 @@ export interface ApiFailure {
 
 export type ApiEnvelope<T> = ApiSuccess<T> | ApiFailure;
 
-export type AccountStatusDto = "ACTIVE" | "INACTIVE" | "SUSPENDED";
+export type AccountStatusDto =
+  | "ACTIVE"
+  | "INACTIVE"
+  | "SUSPENDED"
+  | "PENDING"
+  | "APPROVED"
+  | "DECLINED";
 export type RoleDto = "SUPER_ADMIN" | "ADMIN" | "AGENT" | "BRANCH";
 
 export interface AddressRefDto {
@@ -53,6 +59,14 @@ export interface PublicUserDto {
   avatar: string | null;
   agentId: string | null;
   branchId: string | null;
+  approvedAt: string | null;
+  approvedById: string | null;
+  approvedByName: string | null;
+  declinedAt: string | null;
+  declineReason: string | null;
+  suspendedAt: string | null;
+  suspendReason: string | null;
+  statusChangedAt: string | null;
   /** JSON date string. */
   createdAt: string;
   /** JSON date string. */
@@ -167,6 +181,14 @@ export interface BranchDto {
   totalProducts: number;
   totalStock: number;
   status: "active" | "inactive";
+  accountId: string | null;
+  accountStatus: AccountStatusDto | null;
+  approvedAt: string | null;
+  approvedByName: string | null;
+  declinedAt: string | null;
+  declineReason: string | null;
+  suspendedAt: string | null;
+  suspendReason: string | null;
   createdAt: string;
   updatedAt: string;
 }

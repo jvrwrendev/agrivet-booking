@@ -33,6 +33,16 @@ export function toBranch(dto: BranchDto): Branch {
     totalProducts: dto.totalProducts,
     totalStock: dto.totalStock,
     status: dto.status,
+    accountId: dto.accountId,
+    accountStatus: dto.accountStatus
+      ? (dto.accountStatus.toLowerCase() as Branch["accountStatus"])
+      : null,
+    approvedAt: dto.approvedAt,
+    approvedByName: dto.approvedByName,
+    declinedAt: dto.declinedAt,
+    declineReason: dto.declineReason,
+    suspendedAt: dto.suspendedAt,
+    suspendReason: dto.suspendReason,
     createdAt: dto.createdAt,
     updatedAt: dto.updatedAt,
   };
@@ -118,6 +128,36 @@ export async function setBranchStatus(
     },
   );
   return toBranch(branch);
+}
+
+const ACCOUNT_STATUS_TO_API: Record<
+  NonNullable<Branch["accountStatus"]>,
+  import("@/types/api").AccountStatusDto
+> = {
+  active: "ACTIVE",
+  inactive: "INACTIVE",
+  suspended: "SUSPENDED",
+  pending: "PENDING",
+  approved: "APPROVED",
+  declined: "DECLINED",
+};
+
+export async function setBranchAccountStatus(
+  branch: Branch,
+  status: NonNullable<Branch["accountStatus"]>,
+  reason?: string,
+): Promise<Branch> {
+  if (!branch.accountId) {
+    throw new Error("This branch does not have a linked account.");
+  }
+  await request<{ user: import("@/types/api").PublicUserDto }>(
+    `/users/${branch.accountId}/status`,
+    {
+      method: "PATCH",
+      body: { status: ACCOUNT_STATUS_TO_API[status], reason },
+    },
+  );
+  return getBranch(branch.id);
 }
 
 export async function deleteBranch(id: string): Promise<void> {

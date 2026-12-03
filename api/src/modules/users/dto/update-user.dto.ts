@@ -25,7 +25,9 @@ export const updateUserDto = z
       .toLowerCase()
       .optional(),
     role: z.enum(["SUPER_ADMIN", "ADMIN", "AGENT", "BRANCH"]).optional(),
-    status: z.enum(["ACTIVE", "INACTIVE", "SUSPENDED"]).optional(),
+    status: z
+      .enum(["ACTIVE", "INACTIVE", "SUSPENDED", "PENDING", "APPROVED", "DECLINED"])
+      .optional(),
     contactNumber: z.string().trim().max(40).nullable().optional(),
     addressParts: addressPartsDto.nullable().optional(),
   })

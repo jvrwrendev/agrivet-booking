@@ -35,7 +35,13 @@ export type StockStatus = "in_stock" | "low_stock" | "critical" | "out_of_stock"
 
 export type ProductStatus = "active" | "inactive" | "out_of_stock";
 
-export type RecordStatus = "active" | "inactive" | "suspended";
+export type RecordStatus =
+  | "active"
+  | "inactive"
+  | "suspended"
+  | "pending"
+  | "approved"
+  | "declined";
 
 export interface StatusOption {
   value: string;
@@ -89,6 +95,9 @@ const PRODUCT_STATUS_VARIANTS: Record<string, StatusVariant> = {
 
 const RECORD_STATUS_VARIANTS: Record<string, StatusVariant> = {
   active: "success",
+  approved: "success",
+  pending: "warning",
+  declined: "destructive",
   inactive: "muted",
   suspended: "muted",
 };

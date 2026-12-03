@@ -9,7 +9,6 @@ import { NotFound } from "@/components/common/NotFound";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { BookingRecordsTable, CustomerRecordsTable } from "@/components/common/related-records";
 import {
-  EntityActionsMenu,
   EntityBackButton,
   EntityDetailSkeleton,
   EntityDetailTabs,
@@ -18,6 +17,7 @@ import {
   EntityStatsGrid,
   useEntityTab,
 } from "@/components/common/entity-detail";
+import { AccountApprovalActions } from "@/components/common/AccountApprovalActions";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -45,7 +45,7 @@ export function AgentDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { can } = usePermissions();
-  const { getAgent, loading, refresh } = useAgentsStore();
+  const { getAgent, loading, refresh, toggleStatus } = useAgentsStore();
   const { customers, loading: customersLoading, error: customersError, refresh: refreshCustomers } = useCustomersStore();
   const [tab, setTab] = useEntityTab("overview", TABS.map((t) => t.id));
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -120,10 +120,18 @@ export function AgentDetailsPage() {
         badge={<StatusBadge variant={getStatusVariant(agent.status)} label={humanize(agent.status)} />}
         breadcrumbs={[{ label: "People" }, { label: "Agents", href: "/agents" }, { label: agent.fullName }]}
         actions={can("agents.manage") ? (
-          <EntityActionsMenu>
-            <DropdownMenuItem onSelect={() => setEditing(true)}><Pencil className="h-4 w-4" />Edit</DropdownMenuItem>
-            <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleting(true)}><Trash2 className="h-4 w-4" />Delete</DropdownMenuItem>
-          </EntityActionsMenu>
+          <AccountApprovalActions
+            targetName={agent.fullName}
+            status={agent.status}
+            canManage
+            onChangeStatus={(status, reason) => toggleStatus(agent.id, status, reason)}
+            extraItems={
+              <>
+                <DropdownMenuItem onSelect={() => setEditing(true)}><Pencil className="h-4 w-4" />Edit</DropdownMenuItem>
+                <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleting(true)}><Trash2 className="h-4 w-4" />Delete</DropdownMenuItem>
+              </>
+            }
+          />
         ) : undefined}
       />
 
@@ -148,6 +156,10 @@ export function AgentDetailsPage() {
               { label: "Address", value: agent.address || "—" },
               { label: "Account status", value: humanize(agent.status) },
               { label: "Date joined", value: formatDate(agent.dateJoined) },
+              { label: "Approved at", value: agent.approvedAt ? formatDate(agent.approvedAt) : "—" },
+              { label: "Approved by", value: agent.approvedByName || "—" },
+              ...(agent.declineReason ? [{ label: "Decline reason", value: agent.declineReason }] : []),
+              ...(agent.suspendReason ? [{ label: "Suspension reason", value: agent.suspendReason }] : []),
             ]} />
           </EntityInfoCard>
           <EntityInfoCard title="Latest location & activity">

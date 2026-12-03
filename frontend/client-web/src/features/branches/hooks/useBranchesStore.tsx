@@ -16,6 +16,7 @@ import {
   deleteBranch as deleteBranchRequest,
   listAllBranches,
   setBranchStatus,
+  setBranchAccountStatus,
   updateBranch as updateBranchRequest,
 } from "../services/branches.service";
 
@@ -27,6 +28,11 @@ interface BranchesContextValue {
   addBranch: (data: BranchFormValues) => Promise<Branch>;
   updateBranch: (id: string, data: BranchFormValues) => Promise<Branch>;
   toggleStatus: (id: string, status: Branch["status"]) => Promise<void>;
+  updateAccountStatus: (
+    branch: Branch,
+    status: NonNullable<Branch["accountStatus"]>,
+    reason?: string,
+  ) => Promise<void>;
   deleteBranch: (id: string) => Promise<void>;
   getBranch: (id: string) => Branch | undefined;
 }
@@ -120,6 +126,30 @@ export function BranchesProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const updateAccountStatus = useCallback(
+    async (
+      branch: Branch,
+      status: NonNullable<Branch["accountStatus"]>,
+      reason?: string,
+    ) => {
+      try {
+        const updated = await setBranchAccountStatus(branch, status, reason);
+        setBranches((previous) =>
+          previous.map((item) => (item.id === updated.id ? updated : item)),
+        );
+        toast.success("Branch account status updated", {
+          description: `${updated.name} is now ${updated.accountStatus ?? status}.`,
+        });
+      } catch (err) {
+        toast.error("Could not update branch account status", {
+          description: messageFor(err, "Please try again."),
+        });
+        throw err;
+      }
+    },
+    [],
+  );
+
   const deleteBranch = useCallback(async (id: string) => {
     const target = branches.find((b) => b.id === id);
     try {
@@ -145,10 +175,11 @@ export function BranchesProvider({ children }: { children: ReactNode }) {
       addBranch,
       updateBranch,
       toggleStatus,
+      updateAccountStatus,
       deleteBranch,
       getBranch: (id) => branches.find((branch) => branch.id === id),
     }),
-    [branches, loading, error, refresh, addBranch, updateBranch, toggleStatus, deleteBranch],
+    [branches, loading, error, refresh, addBranch, updateBranch, toggleStatus, updateAccountStatus, deleteBranch],
   );
 
   return (

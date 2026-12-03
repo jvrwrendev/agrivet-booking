@@ -19,6 +19,9 @@ enum AccountStatus {
   ACTIVE
   INACTIVE
   SUSPENDED
+  PENDING
+  APPROVED
+  DECLINED
 }
 
 enum CategoryStatus {
@@ -108,6 +111,14 @@ model User {
   agentId                    String?                 @unique
   branchId                   String?                 @unique
   branch                     Branch?                 @relation("BranchAccount", fields: [branchId], references: [id], onDelete: Cascade)
+  approvedAt                 DateTime?
+  approvedById               String?
+  approvedByName             String?
+  declinedAt                 DateTime?
+  declineReason              String?
+  suspendedAt                DateTime?
+  suspendReason              String?
+  statusChangedAt            DateTime?
   createdAt                  DateTime                @default(now())
   updatedAt                  DateTime                @updatedAt
   sessions                   Session[]
@@ -124,8 +135,24 @@ model User {
   loginHistory               LoginHistory[]          @relation("LoginHistoryUser")
   notifications              Notification[]          @relation("NotificationRecipient")
   updatedSystemSettings       SystemSetting[]         @relation("SystemSettingUpdater")
+  accountStatusHistory       AccountStatusHistory[]
 
   @@map("users")
+}
+
+model AccountStatusHistory {
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  previousStatus AccountStatus?
+  status         AccountStatus
+  reason         String?
+  actorId        String?
+  actorName      String?
+  createdAt      DateTime      @default(now())
+
+  @@index([userId, createdAt])
+  @@map("account_status_history")
 }
 
 model Session {

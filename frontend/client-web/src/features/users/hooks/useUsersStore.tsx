@@ -17,7 +17,6 @@ import {
   createUser as createUserRequest,
   deleteUser as deleteUserRequest,
   listUsers,
-  setUserPassword as setUserPasswordRequest,
   setUserStatus as setUserStatusRequest,
   updateUser as updateUserRequest,
 } from "../services/users.service";
@@ -62,7 +61,6 @@ interface UsersContextValue {
   addUser: (values: UserFormValues) => Promise<AuthUser>;
   editUser: (id: string, values: UserFormValues) => Promise<AuthUser>;
   setStatus: (id: string, status: AccountStatus) => Promise<void>;
-  setPassword: (id: string, password: string) => Promise<void>;
   removeUser: (id: string, name: string) => Promise<void>;
 }
 
@@ -98,8 +96,8 @@ export function UsersProvider({ children }: { children: ReactNode }) {
           page: nextPage,
           pageSize: size,
           search: debouncedSearch || undefined,
-          role: filters.role,
-          status: filters.status,
+          role: filters.role === "all" ? undefined : filters.role,
+          status: filters.status === "all" ? undefined : filters.status,
         });
         setUsers(result.users.map(toAuthUser));
         setTotal(result.total);
@@ -215,23 +213,6 @@ export function UsersProvider({ children }: { children: ReactNode }) {
     [page, pageSize, load]
   );
 
-  const setPassword = useCallback(
-    async (id: string, password: string) => {
-      try {
-        await setUserPasswordRequest(id, password);
-        toast.success("Password updated", {
-          description: "Share the new password with the user securely.",
-        });
-      } catch (err) {
-        toast.error("Could not set password", {
-          description: messageFor(err, "Please try again."),
-        });
-        throw err;
-      }
-    },
-    []
-  );
-
   const removeUser = useCallback(
     async (id: string, name: string) => {
       try {
@@ -270,7 +251,6 @@ export function UsersProvider({ children }: { children: ReactNode }) {
       addUser,
       editUser,
       setStatus,
-      setPassword,
       removeUser,
     }),
     [
@@ -289,7 +269,6 @@ export function UsersProvider({ children }: { children: ReactNode }) {
       addUser,
       editUser,
       setStatus,
-      setPassword,
       removeUser,
       changePageSize,
     ]

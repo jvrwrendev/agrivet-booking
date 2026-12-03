@@ -8,7 +8,6 @@ import { NotFound } from "@/components/common/NotFound";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { BookingRecordsTable, InventoryTransactionsTable } from "@/components/common/related-records";
 import {
-  EntityActionsMenu,
   EntityBackButton,
   EntityDetailSkeleton,
   EntityDetailTabs,
@@ -17,6 +16,7 @@ import {
   EntityStatsGrid,
   useEntityTab,
 } from "@/components/common/entity-detail";
+import { AccountApprovalActions } from "@/components/common/AccountApprovalActions";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { usePermissions } from "@/hooks/usePermissions";
 import { getStatusVariant, humanize } from "@/lib/status";
@@ -38,7 +38,7 @@ export function BranchDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { can } = usePermissions();
-  const { getBranch, loading, deleteBranch } = useBranchesStore();
+  const { getBranch, loading, deleteBranch, updateAccountStatus } = useBranchesStore();
   const [tab, setTab] = useEntityTab("overview", TABS.map((t) => t.id));
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [summary, setSummary] = useState({ total: 0, completedAmount: 0 });
@@ -94,13 +94,21 @@ export function BranchDetailsPage() {
         icon={<Building2 className="h-7 w-7" aria-hidden />}
         title={branch.name}
         subtitle={`${branch.code} · ${branch.manager || "No manager assigned"}`}
-        badge={<StatusBadge variant={getStatusVariant(branch.status)} label={humanize(branch.status)} />}
+        badge={<StatusBadge variant={getStatusVariant(branch.accountStatus ?? branch.status)} label={humanize(branch.accountStatus ?? branch.status)} />}
         breadcrumbs={[{ label: "People" }, { label: "Branches", href: "/branches" }, { label: branch.name }]}
         actions={can("branches.manage") ? (
-          <EntityActionsMenu>
-            <DropdownMenuItem onSelect={() => setEditing(true)}><Pencil className="h-4 w-4" />Edit</DropdownMenuItem>
-            <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleting(true)}><Trash2 className="h-4 w-4" />Delete</DropdownMenuItem>
-          </EntityActionsMenu>
+          <AccountApprovalActions
+            targetName={branch.name}
+            status={branch.accountStatus ?? (branch.status === "active" ? "active" : "inactive")}
+            canManage={!!branch.accountId}
+            onChangeStatus={(status, reason) => updateAccountStatus(branch, status, reason)}
+            extraItems={
+              <>
+                <DropdownMenuItem onSelect={() => setEditing(true)}><Pencil className="h-4 w-4" />Edit</DropdownMenuItem>
+                <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleting(true)}><Trash2 className="h-4 w-4" />Delete</DropdownMenuItem>
+              </>
+            }
+          />
         ) : undefined}
       />
 
@@ -120,8 +128,13 @@ export function BranchDetailsPage() {
             { label: "Email", value: branch.email || "—" },
             { label: "Contact number", value: branch.contactNumber || "—" },
             { label: "Operational status", value: humanize(branch.status) },
+            { label: "Account status", value: branch.accountStatus ? humanize(branch.accountStatus) : "—" },
             { label: "Complete address", value: branch.address || "—" },
             { label: "Established", value: formatDate(branch.createdAt) },
+            { label: "Approved at", value: branch.approvedAt ? formatDate(branch.approvedAt) : "—" },
+            { label: "Approved by", value: branch.approvedByName || "—" },
+            ...(branch.declineReason ? [{ label: "Decline reason", value: branch.declineReason }] : []),
+            ...(branch.suspendReason ? [{ label: "Suspension reason", value: branch.suspendReason }] : []),
           ]} />
         </EntityInfoCard>
       )}

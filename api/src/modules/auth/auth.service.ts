@@ -10,6 +10,7 @@ import {
   PUBLIC_USER_SELECT,
   toPublicUser,
 } from "../../lib/user-select.js";
+import { notifyAdmins } from "../notifications/notifications.service.js";
 import type { AuthUser, SessionView } from "./auth.types.js";
 import type {
   ChangePasswordDto,
@@ -157,17 +158,39 @@ export async function login(
       throw Errors.unauthorized("Invalid email or password");
     }
 
-    if (account.status !== "ACTIVE") {
+    if (account.status !== "ACTIVE" && account.status !== "APPROVED") {
+      const reasonByStatus: Record<string, string> = {
+        PENDING: "ACCOUNT_PENDING_APPROVAL",
+        DECLINED: "ACCOUNT_DECLINED",
+        SUSPENDED: "ACCOUNT_SUSPENDED",
+        INACTIVE: "ACCOUNT_INACTIVE",
+      };
       await recordLoginHistory({
         userId: account.id,
         email: normalizedEmail,
         success: false,
-        reason: "ACCOUNT_INACTIVE",
+        reason: reasonByStatus[account.status] ?? "ACCOUNT_INACTIVE",
         ip: meta.ip,
         userAgent: meta.userAgent,
       });
+
+      if (account.status === "PENDING") {
+        throw new AppError(403, "Your registration is awaiting administrator approval. Please wait for approval before signing in.", {
+          code: "ACCOUNT_PENDING_APPROVAL",
+        });
+      }
+      if (account.status === "DECLINED") {
+        throw new AppError(403, "Your registration was declined. Please contact the administrator for more information.", {
+          code: "ACCOUNT_DECLINED",
+        });
+      }
+      if (account.status === "SUSPENDED") {
+        throw new AppError(403, "Your account has been suspended. Please contact the administrator.", {
+          code: "ACCOUNT_SUSPENDED",
+        });
+      }
       throw Errors.unauthorized(
-        "This account is inactive or suspended. Contact your administrator.",
+        "This account is inactive. Contact your administrator.",
       );
     }
 
@@ -281,6 +304,7 @@ export async function register(input: RegisterDto): Promise<RegisterResult> {
           manager: ownerName,
           address,
           addressParts: addressParts as Prisma.InputJsonValue,
+          status: "INACTIVE",
         },
       });
     }
@@ -291,6 +315,7 @@ export async function register(input: RegisterDto): Promise<RegisterResult> {
         email: input.email,
         passwordHash,
         role: input.role,
+        status: "PENDING",
         contactNumber: input.contactNumber,
         address,
         addressParts: addressParts as Prisma.InputJsonValue,
@@ -301,6 +326,16 @@ export async function register(input: RegisterDto): Promise<RegisterResult> {
       },
       select: PUBLIC_USER_SELECT,
     });
+  });
+
+  void notifyAdmins({
+    type: "REGISTRATION_PENDING_APPROVAL",
+    title: `${input.role === "AGENT" ? "Agent" : "Branch"} registration awaiting approval`,
+    description: `${account.name} (${account.email}) submitted a ${input.role === "AGENT" ? "an agent" : "a branch"} registration and is awaiting approval.`,
+    href: input.role === "AGENT" ? `/agents/${account.id}` : `/branches/${branchId ?? account.id}`,
+    dedupeKey: `registration-pending-${account.id}`,
+  }).catch((error) => {
+    console.error("Failed to notify admins of registration:", error);
   });
 
   // Issue a single-use, time-limited six-digit code. Only its argon2 hash is

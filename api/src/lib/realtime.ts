@@ -73,7 +73,10 @@ export function initRealtime(server: HttpServer) {
       if (!session || session.revokedAt || session.expiresAt <= new Date()) {
         return next(new Error("Unauthorized"));
       }
-      if (session.user.status !== "ACTIVE" || !session.user.emailVerified) {
+      if (
+        (session.user.status !== "ACTIVE" && session.user.status !== "APPROVED") ||
+        !session.user.emailVerified
+      ) {
         return next(new Error("Unauthorized"));
       }
       socket.data.user = { id: session.user.id, role: session.user.role };

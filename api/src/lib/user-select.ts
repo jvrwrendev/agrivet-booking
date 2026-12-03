@@ -14,6 +14,14 @@ export const PUBLIC_USER_SELECT = {
   avatar: true,
   agentId: true,
   branchId: true,
+  approvedAt: true,
+  approvedById: true,
+  approvedByName: true,
+  declinedAt: true,
+  declineReason: true,
+  suspendedAt: true,
+  suspendReason: true,
+  statusChangedAt: true,
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.UserSelect;
@@ -35,6 +43,14 @@ export interface PublicUser {
   avatar: string | null;
   agentId: string | null;
   branchId: string | null;
+  approvedAt: Date | null;
+  approvedById: string | null;
+  approvedByName: string | null;
+  declinedAt: Date | null;
+  declineReason: string | null;
+  suspendedAt: Date | null;
+  suspendReason: string | null;
+  statusChangedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
