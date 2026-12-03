@@ -1,6 +1,7 @@
 import { colors } from "@/theme";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Pressable,
   RefreshControl,
   ScrollView,
   useWindowDimensions,
@@ -32,14 +33,13 @@ import {
   NotificationBell,
   type NotificationItem,
 } from "@/components/shared/notification-bell";
-import { CategoryStrip } from "@/features/dashboard/components/category-strip";
 import { RecommendedProducts } from "@/features/dashboard/components/recommended-products";
 import { listOrdersForBranch } from "@/services/branch-order.service";
-import { listCategories } from "@/services/category.service";
 import { listProductsPage } from "@/services/product.service";
+import { useFavorites } from "@/hooks/use-favorites";
+import { ProductCard } from "@/components/shared/product-card";
 import { formatDateTime } from "@/lib/utils";
 import type { BranchOrder } from "@/types/branch-order";
-import type { Category } from "@/types/category";
 import type { Product } from "@/types/product";
 import type {
   BranchStackParamList,
@@ -78,7 +78,6 @@ export function BranchDashboardScreen() {
   const { width } = useWindowDimensions();
 
   const [orders, setOrders] = useState<BranchOrder[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [productCount, setProductCount] = useState(0);
 
@@ -90,6 +89,7 @@ export function BranchDashboardScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState("");
   const branchId = user?.branchId ?? "";
+  const { favoriteIds } = useFavorites();
 
   const layoutWidth = Math.min(width, CONTENT_MAX_WIDTH);
   const statColumns = layoutWidth >= 768 ? 4 : 2;
@@ -115,17 +115,13 @@ export function BranchDashboardScreen() {
   const loadCatalog = useCallback(async () => {
     setCatalogError(null);
     try {
-      const [categoryList, productPage] = await Promise.all([
-        listCategories(),
-        listProductsPage({
-          page: 1,
-          pageSize: 100,
-          status: "active",
-          sortBy: "createdAt",
-          sortOrder: "desc",
-        }),
-      ]);
-      setCategories(categoryList);
+      const productPage = await listProductsPage({
+        page: 1,
+        pageSize: 100,
+        status: "active",
+        sortBy: "createdAt",
+        sortOrder: "desc",
+      });
       setProducts(productPage.products);
       setProductCount(productPage.total);
     } catch {
@@ -166,6 +162,11 @@ export function BranchDashboardScreen() {
       ).length,
     }),
     [orders]
+  );
+
+  const favoriteProducts = useMemo(
+    () => products.filter((p) => favoriteIds.includes(p.id)),
+    [products, favoriteIds]
   );
 
   const recent = useMemo(
@@ -383,16 +384,61 @@ export function BranchDashboardScreen() {
 
           <View className="mt-6">
             <SectionHeader
-              title="Product Categories"
-              subtitle="Browse the catalog by category"
+              title="Favorites"
+              subtitle="Your saved products"
+              action={
+                <View className="flex-row items-center gap-2">
+                  <Pressable
+                    onPress={() => navigation.navigate("Favorites")}
+                    accessibilityRole="button"
+                    accessibilityLabel="View favorites"
+                    className="h-9 w-9 items-center justify-center rounded-full border border-border bg-transparent active:bg-secondary"
+                  >
+                    <Heart size={16} color={colors.primary} />
+                  </Pressable>
+                  <Button
+                    size="sm"
+                    label="Create Order"
+                    leftIcon={<Plus size={14} color={colors.white} />}
+                    onPress={() => navigation.navigate("OrderCreate")}
+                  />
+                </View>
+              }
             />
-            <CategoryStrip
-              categories={categories}
-              onSelect={openCatalog}
-              loading={loadingCatalog}
-              error={catalogError}
-              onRetry={() => void loadCatalog()}
-            />
+
+            {loadingCatalog ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 4 }}>
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <View key={index} className="w-[160px] rounded-2xl border border-border bg-card p-3">
+                    <Skeleton className="h-28 w-full rounded-xl" />
+                    <Skeleton className="mt-3 h-3 w-3/4" />
+                    <Skeleton className="mt-2 h-3 w-1/2" />
+                  </View>
+                ))}
+              </ScrollView>
+            ) : favoriteProducts.length === 0 ? (
+              <EmptyState
+                icon={<Heart size={24} color={colors.textSecondary} />}
+                title="No favorites yet"
+                description="Tap the heart on a product to save it here."
+                actionLabel="Browse catalog"
+                onAction={() => openCatalog()}
+              />
+            ) : (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 4 }}>
+                {favoriteProducts.map((product) => (
+                  <View key={product.id} style={{ width: 168 }}>
+                    <ProductCard
+                      product={product}
+                      catalogMode
+                      onPress={() =>
+                        navigation.navigate("ProductDetail", { productId: product.id })
+                      }
+                    />
+                  </View>
+                ))}
+              </ScrollView>
+            )}
           </View>
 
           <View className="mt-6">
@@ -422,14 +468,7 @@ export function BranchDashboardScreen() {
                   ? "Matches across references, statuses, and items"
                   : "Latest orders from your branch"
               }
-              action={
-                <Button
-                  size="sm"
-                  label="Create Order"
-                  leftIcon={<Plus size={14} color={colors.white} />}
-                  onPress={() => navigation.navigate("OrderCreate")}
-                />
-              }
+
             />
 
             {loadingOrders ? (
