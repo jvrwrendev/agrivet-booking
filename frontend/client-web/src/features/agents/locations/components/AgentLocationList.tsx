@@ -1,6 +1,6 @@
 import { MapPinOff, MapPin } from "lucide-react";
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/common/EmptyState";
 import { cn, initials, relativeTime } from "@/lib/utils";
 import {
@@ -60,6 +60,7 @@ export function AgentLocationList({
               )}
 
               <Avatar className="mt-0.5 h-8 w-8 shrink-0">
+                <AvatarImage src={location.avatar ?? undefined} alt={location.agentName} />
                 <AvatarFallback className="text-xs">
                   {initials(location.agentName)}
                 </AvatarFallback>

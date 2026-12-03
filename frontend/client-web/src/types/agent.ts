@@ -15,6 +15,7 @@ export interface Agent {
   contactNumber: string;
   address: string;
   addressParts: AddressParts;
+  avatar?: string | null;
   totalBookings: number;
   status: AgentStatus;
   dateJoined: string;

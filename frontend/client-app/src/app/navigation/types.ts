@@ -35,6 +35,7 @@ export type BranchStackParamList = {
     | { initialStep?: "products" | "quantity" | "review" | "submit" }
     | undefined;
   OrderDetail: { orderId: string };
+  FavoriteProducts: undefined;
   Notifications: { items: NotificationItem[]; role: "agent" | "branch" };
   ProfileEdit: undefined;
   ProfileChangePassword: undefined;

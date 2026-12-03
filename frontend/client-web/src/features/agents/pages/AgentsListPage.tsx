@@ -7,7 +7,7 @@ import { DataTable, type DataTableColumn } from "@/components/common/DataTable";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { AccountApprovalActions } from "@/components/common/AccountApprovalActions";
 import { getStatusVariant, humanize } from "@/lib/status";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Select,
   SelectContent,
@@ -54,6 +54,7 @@ export function AgentsListPage() {
       cell: (a) => (
         <div className="flex items-center gap-2.5">
           <Avatar className="h-8 w-8">
+            <AvatarImage src={a.avatar ?? undefined} alt={a.fullName} />
             <AvatarFallback>{initials(a.fullName)}</AvatarFallback>
           </Avatar>
           <div>

@@ -35,6 +35,7 @@ export function toAgent(dto: PublicUserDto): Agent {
     contactNumber: dto.contactNumber ?? "",
     address: dto.address ?? "",
     addressParts: normalizeAddress(dto.addressParts),
+    avatar: dto.avatar,
     totalBookings: 0,
     status: STATUS_TO_UI[dto.status],
     dateJoined: dto.createdAt,

@@ -26,6 +26,7 @@ const BRANCH_SELECT = {
       id: true,
       name: true,
       email: true,
+      avatar: true,
       status: true,
       contactNumber: true,
       address: true,
@@ -50,6 +51,7 @@ export interface BranchView {
   contactNumber: string;
   address: string;
   addressParts: AddressPartsDto | null;
+  avatar: string | null;
   totalProducts: number;
   totalStock: number;
   status: "active" | "inactive";
@@ -84,6 +86,7 @@ function toBranchView(branch: BranchRecord): BranchView {
       branch.contactNumber ?? branch.account?.contactNumber ?? "",
     address: branch.address ?? branch.account?.address ?? "",
     addressParts: branch.addressParts as AddressPartsDto | null,
+    avatar: branch.account?.avatar ?? null,
     totalProducts: 0,
     totalStock: 0,
     status: branch.status === "ACTIVE" ? "active" : "inactive",

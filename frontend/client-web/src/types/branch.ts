@@ -9,6 +9,7 @@ export interface Branch {
   contactNumber: string;
   address: string;
   addressParts: AddressParts;
+  avatar?: string | null;
   totalProducts: number;
   totalStock: number;
   status: "active" | "inactive";

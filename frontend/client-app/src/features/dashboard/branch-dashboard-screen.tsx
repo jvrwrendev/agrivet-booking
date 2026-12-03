@@ -1,7 +1,6 @@
 import { colors } from "@/theme";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Pressable,
   RefreshControl,
   ScrollView,
   useWindowDimensions,
@@ -36,8 +35,6 @@ import {
 import { RecommendedProducts } from "@/features/dashboard/components/recommended-products";
 import { listOrdersForBranch } from "@/services/branch-order.service";
 import { listProductsPage } from "@/services/product.service";
-import { useFavorites } from "@/hooks/use-favorites";
-import { ProductCard } from "@/components/shared/product-card";
 import { formatDateTime } from "@/lib/utils";
 import type { BranchOrder } from "@/types/branch-order";
 import type { Product } from "@/types/product";
@@ -89,7 +86,6 @@ export function BranchDashboardScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState("");
   const branchId = user?.branchId ?? "";
-  const { favoriteIds } = useFavorites();
 
   const layoutWidth = Math.min(width, CONTENT_MAX_WIDTH);
   const statColumns = layoutWidth >= 768 ? 4 : 2;
@@ -162,11 +158,6 @@ export function BranchDashboardScreen() {
       ).length,
     }),
     [orders]
-  );
-
-  const favoriteProducts = useMemo(
-    () => products.filter((p) => favoriteIds.includes(p.id)),
-    [products, favoriteIds]
   );
 
   const recent = useMemo(
@@ -382,63 +373,24 @@ export function BranchDashboardScreen() {
             ))}
           </View>
 
-          <View className="mt-6">
-            <SectionHeader
-              title="Favorites"
-              subtitle="Your saved products"
-              action={
-                <View className="flex-row items-center gap-2">
-                  <Pressable
-                    onPress={() => navigation.navigate("Favorites")}
-                    accessibilityRole="button"
-                    accessibilityLabel="View favorites"
-                    className="h-9 w-9 items-center justify-center rounded-full border border-border bg-transparent active:bg-secondary"
-                  >
-                    <Heart size={16} color={colors.primary} />
-                  </Pressable>
-                  <Button
-                    size="sm"
-                    label="Create Order"
-                    leftIcon={<Plus size={14} color={colors.white} />}
-                    onPress={() => navigation.navigate("OrderCreate")}
-                  />
-                </View>
-              }
+          <View className="mt-6 flex-row gap-3">
+            <Button
+              label="Create Order"
+              size="control"
+              className="flex-1"
+              fullWidth
+              leftIcon={<Plus size={16} color={colors.white} />}
+              onPress={() => navigation.navigate("OrderCreate")}
             />
-
-            {loadingCatalog ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 4 }}>
-                {Array.from({ length: 3 }).map((_, index) => (
-                  <View key={index} className="w-[160px] rounded-2xl border border-border bg-card p-3">
-                    <Skeleton className="h-28 w-full rounded-xl" />
-                    <Skeleton className="mt-3 h-3 w-3/4" />
-                    <Skeleton className="mt-2 h-3 w-1/2" />
-                  </View>
-                ))}
-              </ScrollView>
-            ) : favoriteProducts.length === 0 ? (
-              <EmptyState
-                icon={<Heart size={24} color={colors.textSecondary} />}
-                title="No favorites yet"
-                description="Tap the heart on a product to save it here."
-                actionLabel="Browse catalog"
-                onAction={() => openCatalog()}
-              />
-            ) : (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 4 }}>
-                {favoriteProducts.map((product) => (
-                  <View key={product.id} style={{ width: 168 }}>
-                    <ProductCard
-                      product={product}
-                      catalogMode
-                      onPress={() =>
-                        navigation.navigate("ProductDetail", { productId: product.id })
-                      }
-                    />
-                  </View>
-                ))}
-              </ScrollView>
-            )}
+            <Button
+              label="Favorites"
+              variant="outline"
+              size="control"
+              className="flex-1 bg-transparent"
+              fullWidth
+              leftIcon={<Heart size={16} color={colors.primary} />}
+              onPress={() => navigation.navigate("FavoriteProducts")}
+            />
           </View>
 
           <View className="mt-6">

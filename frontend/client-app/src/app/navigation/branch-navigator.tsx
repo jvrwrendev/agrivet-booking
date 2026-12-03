@@ -14,6 +14,7 @@ import { BranchDashboardScreen } from "@/features/dashboard/branch-dashboard-scr
 import { CatalogScreen } from "@/features/catalog/screens/catalog-screen";
 import { CatalogProductDetailScreen } from "@/features/catalog/screens/catalog-product-detail-screen";
 import { NotificationsScreen } from "@/features/notifications/screens/notifications-screen";
+import { FavoriteProductsScreen } from "@/features/branch/favorites/screens/favorite-products-screen";
 import { OrderCartProvider } from "@/features/branch/orders/hooks/use-order-cart";
 import { branchNavItems } from "./nav-items";
 import { CustomTabBar, useTabBarSceneStyle } from "./custom-tab-bar";
@@ -63,6 +64,7 @@ export function BranchNavigator() {
           options={{ gestureEnabled: false }}
         />
         <Stack.Screen name="OrderDetail" component={OrderDetailScreen} />
+        <Stack.Screen name="FavoriteProducts" component={FavoriteProductsScreen} />
         <Stack.Screen name="Notifications" component={NotificationsScreen} />
         <Stack.Screen name="ProfileEdit" component={ProfileEditScreen} />
         <Stack.Screen

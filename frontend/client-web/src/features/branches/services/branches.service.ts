@@ -30,6 +30,7 @@ export function toBranch(dto: BranchDto): Branch {
     contactNumber: dto.contactNumber,
     address: dto.address,
     addressParts: normalizeAddress(dto.addressParts),
+    avatar: dto.avatar,
     totalProducts: dto.totalProducts,
     totalStock: dto.totalStock,
     status: dto.status,

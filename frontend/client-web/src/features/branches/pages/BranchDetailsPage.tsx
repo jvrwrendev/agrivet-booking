@@ -17,10 +17,11 @@ import {
   useEntityTab,
 } from "@/components/common/entity-detail";
 import { AccountApprovalActions } from "@/components/common/AccountApprovalActions";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { usePermissions } from "@/hooks/usePermissions";
 import { getStatusVariant, humanize } from "@/lib/status";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, initials } from "@/lib/utils";
 import type { Booking } from "@/types/booking";
 import type { InventoryTransaction } from "@/types/inventory";
 import { listBookings } from "@/features/bookings/services/bookings.service";
@@ -91,7 +92,14 @@ export function BranchDetailsPage() {
     <div className="space-y-6">
       <EntityBackButton href="/branches" label="Back to branches" />
       <EntityPageHeader
-        icon={<Building2 className="h-7 w-7" aria-hidden />}
+        icon={
+          <Avatar className="h-14 w-14 rounded-xl">
+            <AvatarImage src={branch.avatar ?? undefined} alt={branch.name} />
+            <AvatarFallback className="rounded-xl bg-primary-light text-primary-dark">
+              {branch.avatar ? initials(branch.name) : <Building2 className="h-7 w-7" />}
+            </AvatarFallback>
+          </Avatar>
+        }
         title={branch.name}
         subtitle={`${branch.code} · ${branch.manager || "No manager assigned"}`}
         badge={<StatusBadge variant={getStatusVariant(branch.accountStatus ?? branch.status)} label={humanize(branch.accountStatus ?? branch.status)} />}

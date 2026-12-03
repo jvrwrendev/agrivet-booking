@@ -178,6 +178,7 @@ export interface BranchDto {
   contactNumber: string;
   address: string;
   addressParts: AddressPartsDto | null;
+  avatar: string | null;
   totalProducts: number;
   totalStock: number;
   status: "active" | "inactive";
