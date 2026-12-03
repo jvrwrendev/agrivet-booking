@@ -40,7 +40,15 @@ export const registerDto = z
     contactNumber: z.string().trim().max(40).optional(),
     address: z.string().trim().max(500).optional(),
     addressParts: addressPartsDto,
-    avatar: z.string().trim().url("Avatar must be a valid URL").max(500).optional(),
+    avatar: z
+      .string()
+      .trim()
+      .max(7_000_000, "Avatar image is too large")
+      .refine(
+        (value) => value.startsWith("data:image/") || /^https?:\/\//.test(value),
+        "Avatar must be a valid image URL",
+      )
+      .optional(),
     role: z.enum(["AGENT", "BRANCH"], {
       errorMap: () => ({ message: "Role must be AGENT or BRANCH" }),
     }),

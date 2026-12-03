@@ -2,7 +2,7 @@ import { colors } from "@/theme";
 import React from "react";
 import { Platform, ScrollView, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { CheckCircle2 } from "lucide-react-native";
+import { CheckCircle2, Clock3 } from "lucide-react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Text } from "@/components/ui/text";
@@ -49,9 +49,17 @@ export function VerificationSuccessScreen() {
               tone="muted"
               className="mt-2 text-center text-sm leading-relaxed"
             >
-              Your email address has been verified successfully. You can now
-              sign in to your {BUSINESS_NAME} account.
+              Your email address has been verified successfully.
             </Text>
+
+            <View className="mt-5 w-full flex-row items-start gap-2.5 rounded-xl border border-warning/30 bg-warning/5 p-3.5">
+              <Clock3 size={16} color={colors.warning} style={{ marginTop: 1 }} />
+              <Text variant="small" className="flex-1 text-xs leading-5 text-foreground">
+                Your registration is awaiting administrator approval. You will
+                be able to sign in once your {BUSINESS_NAME} account has been
+                approved.
+              </Text>
+            </View>
 
             <Button
               size="control"

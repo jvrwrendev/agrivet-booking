@@ -64,7 +64,10 @@ export async function createNotification(data: {
 
 export async function notifyAdmins(data: Omit<Parameters<typeof createNotification>[0], "recipientId">) {
   const admins = await prisma.user.findMany({
-    where: { role: { in: ["SUPER_ADMIN", "ADMIN"] }, status: "ACTIVE" },
+    where: {
+      role: { in: ["SUPER_ADMIN", "ADMIN"] },
+      status: { in: ["ACTIVE", "APPROVED"] },
+    },
     select: { id: true },
   });
   const settings = await (await import("../settings/settings.service.js")).getSettings();

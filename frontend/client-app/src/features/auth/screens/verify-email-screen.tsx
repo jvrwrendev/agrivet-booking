@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { OtpInput } from "@/components/ui/otp-input";
-import { APP_FULL_NAME, BUSINESS_NAME } from "@/constants";
+import { BUSINESS_NAME } from "@/constants";
 import type { RootStackParamList } from "@/app/navigation/types";
 
 const MUTED_ICON = colors.textSecondary;
@@ -143,7 +143,10 @@ export function VerifyEmailScreen() {
           ? "A new verification code has been sent. Check your inbox."
           : "A code was sent recently. Please use it or wait for the cooldown."
       );
-      setCooldown(result.retryAfterSeconds ?? RESEND_COOLDOWN_SECONDS);
+      // Resend cooldown is capped at 60 seconds.
+      setCooldown(
+        Math.min(result.retryAfterSeconds ?? RESEND_COOLDOWN_SECONDS, 60)
+      );
       setExpiresIn(result.expiresInSeconds ?? CODE_TTL_SECONDS);
       resetCode();
     } else {
@@ -172,7 +175,7 @@ export function VerifyEmailScreen() {
             className="w-full self-center"
             style={{ maxWidth: CONTENT_MAX_WIDTH }}
           >
-            {/* Top bar */}
+            {/* Header */}
             <View className="flex-row items-center justify-between">
               <Pressable
                 onPress={() => navigation.navigate("Login")}
@@ -196,48 +199,40 @@ export function VerifyEmailScreen() {
               </View>
             </View>
 
-            {/* Brand */}
-            <View className="mt-5 flex-row items-center gap-3">
-              <BrandLogo size={44} />
-              <View className="flex-1">
-                <Text weight="semibold" className="text-base tracking-tight">
-                  {BUSINESS_NAME}
-                </Text>
-                <Text variant="small" tone="muted" className="mt-0.5 text-xs">
-                  {APP_FULL_NAME}
-                </Text>
+            {/* Intro */}
+            <View className="mt-8 items-center">
+              <View className="h-14 w-14 items-center justify-center rounded-full bg-primary-light">
+                <Mail size={26} color={PRIMARY} />
               </View>
-            </View>
-
-            {/* Title */}
-            <View className="mt-7">
               <Text
                 variant="h1"
-                className="text-2xl font-bold tracking-tight text-foreground"
+                className="mt-4 text-center text-[26px] font-bold leading-8 tracking-tight text-foreground"
               >
-                Check your email
+                Verify your email
               </Text>
-              <Text tone="muted" className="mt-2 text-sm leading-relaxed">
-                We sent a six-digit verification code to:
-              </Text>
-              <View
-                className="mt-3 flex-row items-center gap-2 rounded-full border border-border bg-secondary/60 px-3 py-1.5"
-                style={{ alignSelf: "flex-start", maxWidth: "100%" }}
+              <Text
+                tone="muted"
+                className="mt-2 text-center text-sm leading-5"
               >
-                <Mail size={14} color={MUTED_ICON} />
-                <Text
-                  variant="small"
-                  weight="semibold"
-                  numberOfLines={1}
-                  className="shrink text-xs"
-                >
-                  {email || "your email address"}
+                We sent a six-digit verification code to
+              </Text>
+              <Text
+                weight="semibold"
+                numberOfLines={1}
+                className="mt-1 text-center text-sm text-foreground"
+              >
+                {email || "your email address"}
+              </Text>
+              <View className="mt-3 flex-row items-center gap-2">
+                <BrandLogo size={18} />
+                <Text variant="small" tone="muted" className="text-xs">
+                  {BUSINESS_NAME}
                 </Text>
               </View>
             </View>
 
-            {/* Verification panel */}
-            <View className="mt-6 rounded-2xl border border-border bg-card p-5 ">
+            {/* Verification card */}
+            <View className="mt-6 rounded-2xl border border-border bg-card p-5">
               <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center gap-1.5">
                   <Clock3
@@ -258,7 +253,7 @@ export function VerifyEmailScreen() {
                 </Text>
               </View>
 
-              <View className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
+              <View className="mt-2 h-1 overflow-hidden rounded-full bg-secondary">
                 <View
                   className={
                     codeExpired || expiringSoon ? "bg-danger" : "bg-primary"
@@ -334,54 +329,52 @@ export function VerifyEmailScreen() {
                 disabled={buttonDisabled || verifying}
                 fullWidth
               />
-            </View>
 
-            {/* Resend */}
-            <View className="mt-5 flex-row flex-wrap items-center justify-center gap-x-1.5 gap-y-1">
-              <Text variant="small" tone="muted" className="text-sm">
-                Didn&apos;t receive the code?
-              </Text>
-              <Pressable
-                onPress={() => {
-                  void onResend();
-                }}
-                disabled={cooldown > 0 || resending}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Resend verification code"
-                accessibilityState={{
-                  disabled: cooldown > 0 || resending,
-                  busy: resending,
-                }}
-              >
-                <Text
-                  variant="small"
-                  weight="semibold"
-                  tone={cooldown > 0 ? "muted" : "primary"}
-                  className="text-sm"
-                >
-                  {resending
-                    ? "Sending…"
-                    : cooldown > 0
-                      ? `Resend in ${formatCountdown(cooldown)}`
-                      : codeExpired
-                        ? "Send a new code"
-                        : "Resend code"}
+              <View className="mt-5 flex-row flex-wrap items-center justify-center gap-x-1.5 gap-y-1">
+                <Text variant="small" tone="muted" className="text-sm">
+                  Didn&apos;t receive the code?
                 </Text>
-              </Pressable>
+                <Pressable
+                  onPress={() => {
+                    void onResend();
+                  }}
+                  disabled={cooldown > 0 || resending}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Resend verification code"
+                  accessibilityState={{
+                    disabled: cooldown > 0 || resending,
+                    busy: resending,
+                  }}
+                >
+                  <Text
+                    variant="small"
+                    weight="semibold"
+                    tone={cooldown > 0 ? "muted" : "primary"}
+                    className="text-sm tabular-nums"
+                  >
+                    {resending
+                      ? "Sending…"
+                      : cooldown > 0
+                        ? `Resend in ${formatCountdown(cooldown)}`
+                        : codeExpired
+                          ? "Send a new code"
+                          : "Resend code"}
+                  </Text>
+                </Pressable>
+              </View>
             </View>
 
             {/* Security note */}
-            <View className="mt-6 flex-row items-start gap-2.5 rounded-xl border border-border/70 bg-secondary/40 p-3.5">
+            <View className="mt-5 flex-row items-start gap-2.5 rounded-xl border border-border/70 bg-secondary/40 p-3.5">
               <Lock size={14} color={MUTED_ICON} style={{ marginTop: 1.5 }} />
               <Text
                 variant="small"
                 tone="muted"
                 className="flex-1 text-xs leading-5"
               >
-                For your security, the code expires after 10 minutes, allows
-                five attempts, and can be used only once. Never share it with
-                anyone.
+                The code expires after 10 minutes, allows five attempts, and
+                can be used only once. Never share it with anyone.
               </Text>
             </View>
 

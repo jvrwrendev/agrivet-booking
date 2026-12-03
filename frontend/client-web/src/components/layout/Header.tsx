@@ -22,7 +22,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -96,7 +96,7 @@ export function Header({ onMenuClick }: HeaderProps) {
         id: c.id,
         title: c.fullName,
         subtitle: c.contactNumber,
-        href: `/customers?view=${c.id}`,
+        href: `/customers/${c.id}`,
         icon: Users,
       }));
 
@@ -346,6 +346,7 @@ export function Header({ onMenuClick }: HeaderProps) {
               aria-label="Account menu"
             >
               <Avatar className="h-10 w-10 shrink-0 rounded-full">
+                <AvatarImage src={user.avatar} alt={user.fullName} />
                 <AvatarFallback className="rounded-full bg-primary-light text-xs font-semibold text-primary-dark">
                   {initials(user.fullName)}
                 </AvatarFallback>

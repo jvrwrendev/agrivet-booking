@@ -13,6 +13,11 @@ export const getSystemInfoController = asyncHandler(async (_req: AuthenticatedRe
   return sendSuccess(res, { system: info });
 });
 
+export const getBrandingController = asyncHandler(async (_req, res) => {
+  const branding = await settingsService.getBranding();
+  return sendSuccess(res, { branding });
+});
+
 export const updateSettingsController = asyncHandler(async (req: AuthenticatedRequest, res) => {
   const { section, values, version } = req.body as {
     section: "general" | "booking" | "inventory" | "system" | "tracking" | "appearance";

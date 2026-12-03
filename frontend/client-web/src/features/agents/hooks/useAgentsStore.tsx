@@ -25,7 +25,7 @@ interface AgentsContextValue {
   refresh: () => Promise<void>;
   addAgent: (data: AgentFormValues) => Promise<Agent>;
   updateAgent: (id: string, data: AgentFormValues) => Promise<Agent>;
-  toggleStatus: (id: string, status: Agent["status"]) => Promise<void>;
+  toggleStatus: (id: string, status: Agent["status"], reason?: string) => Promise<void>;
   getAgent: (id: string) => Agent | undefined;
 }
 
@@ -92,9 +92,9 @@ export function AgentsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toggleStatus = useCallback(
-    async (id: string, status: Agent["status"]) => {
+    async (id: string, status: Agent["status"], reason?: string) => {
       try {
-        const updated = await setAgentStatus(id, status);
+        const updated = await setAgentStatus(id, status, reason);
         setAgents((previous) =>
           previous.map((agent) => (agent.id === updated.id ? updated : agent)),
         );

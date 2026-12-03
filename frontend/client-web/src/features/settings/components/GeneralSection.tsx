@@ -10,8 +10,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { ImageUpload } from "@/components/common/ImageUpload";
 import { getSettings, updateSettingsSection } from "../services/settings.service";
+import { useBranding } from "../hooks/useBranding";
 
 export function GeneralSection() {
+  const { refreshBranding } = useBranding();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [version, setVersion] = useState(1);
@@ -55,6 +57,7 @@ export function GeneralSection() {
     try {
       const s = await updateSettingsSection("general", form, version);
       setVersion(s.version);
+      await refreshBranding();
       toast.success("General settings saved");
     } catch (e: any) {
       toast.error(e?.message ?? "Failed to save");

@@ -38,9 +38,13 @@ function loadRolePermissions(): RolePermissionsMap {
       for (const role of ALL_ROLES) {
         const stored = parsed?.[role];
         if (Array.isArray(stored)) {
-          base[role] = stored.filter(
+          const valid = stored.filter(
             (p): p is Permission => ALL_PERMISSIONS.includes(p as Permission)
           );
+          // Keep stored grants/revocations, but ensure baseline defaults are present
+          // so newly added permissions (e.g. bookings.process) are not hidden by stale localStorage.
+          const defaults = ROLE_PERMISSIONS[role] ?? [];
+          base[role] = Array.from(new Set([...valid, ...defaults]));
         }
       }
     }

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { Link } from "react-router-dom";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,7 @@ interface StatisticsCardProps {
   /** Small marker rendered next to the label — e.g. a "Sample data" chip. */
   badge?: ReactNode;
   hint?: string;
+  to?: string;
   className?: string;
 }
 
@@ -26,27 +28,36 @@ export function StatisticsCard({
   trend,
   badge,
   hint,
+  to,
   className,
 }: StatisticsCardProps) {
   const trendPositive = trend?.direction === "up";
-  return (
-    <Card className={cn("bg-card", className)}>
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1.5">
+  const card = (
+    <Card
+      className={cn(
+        "h-full bg-card",
+        to && "transition-colors hover:border-primary/30 hover:bg-primary-light/20",
+        className,
+      )}
+    >
+      <CardContent className="flex h-full items-center p-5">
+        <div className="flex w-full items-center gap-4">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary-dark">
+            {icon}
+          </div>
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 {label}
               </span>
               {badge}
             </div>
-            <div className="text-2xl font-semibold tracking-tight tabular-nums text-foreground">
+            <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-foreground">
               {value}
             </div>
-            {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
-          </div>
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary-dark">
-            {icon}
+            <div className="min-h-[16px] text-xs text-muted-foreground line-clamp-1">
+              {hint ?? "\u00A0"}
+            </div>
           </div>
         </div>
         {trend && (
@@ -73,4 +84,14 @@ export function StatisticsCard({
       </CardContent>
     </Card>
   );
+
+  if (to) {
+    return (
+      <Link to={to} className="block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        {card}
+      </Link>
+    );
+  }
+
+  return card;
 }

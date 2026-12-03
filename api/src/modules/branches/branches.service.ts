@@ -29,6 +29,12 @@ const BRANCH_SELECT = {
       status: true,
       contactNumber: true,
       address: true,
+      approvedAt: true,
+      approvedByName: true,
+      declinedAt: true,
+      declineReason: true,
+      suspendedAt: true,
+      suspendReason: true,
     },
   },
 } satisfies Prisma.BranchSelect;
@@ -47,6 +53,14 @@ export interface BranchView {
   totalProducts: number;
   totalStock: number;
   status: "active" | "inactive";
+  accountId: string | null;
+  accountStatus: string | null;
+  approvedAt: Date | null;
+  approvedByName: string | null;
+  declinedAt: Date | null;
+  declineReason: string | null;
+  suspendedAt: Date | null;
+  suspendReason: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -73,6 +87,14 @@ function toBranchView(branch: BranchRecord): BranchView {
     totalProducts: 0,
     totalStock: 0,
     status: branch.status === "ACTIVE" ? "active" : "inactive",
+    accountId: branch.account?.id ?? null,
+    accountStatus: branch.account?.status ?? null,
+    approvedAt: branch.account?.approvedAt ?? null,
+    approvedByName: branch.account?.approvedByName ?? null,
+    declinedAt: branch.account?.declinedAt ?? null,
+    declineReason: branch.account?.declineReason ?? null,
+    suspendedAt: branch.account?.suspendedAt ?? null,
+    suspendReason: branch.account?.suspendReason ?? null,
     createdAt: branch.createdAt,
     updatedAt: branch.updatedAt,
   };

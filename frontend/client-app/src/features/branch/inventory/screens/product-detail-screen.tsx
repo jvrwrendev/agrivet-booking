@@ -122,7 +122,7 @@ export function ProductDetailScreen() {
               </Text>
               <View className="mt-3 flex-row items-center gap-3">
                 <Text variant="h3" weight="bold" tone="primary">
-                  ₱{product.sellingPrice.toLocaleString()}
+                  PHP {product.sellingPrice.toLocaleString()}
                 </Text>
                 <Text variant="small" tone="muted">
                   / {product.unit}
@@ -220,7 +220,7 @@ export function ProductDetailScreen() {
                     fullWidth
                     onPress={() =>
                       navigation.navigate("OrderCreate", {
-                        initialStep: "cart",
+                        initialStep: "quantity",
                       })
                     }
                   />

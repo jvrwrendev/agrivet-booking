@@ -26,11 +26,11 @@ export type AgentTabParamList = {
 };
 
 export type BranchStackParamList = {
-  BranchTabs: undefined;
+  BranchTabs: NavigatorScreenParams<BranchTabParamList> | undefined;
   ProductDetail: { productId: string };
   CatalogProductDetail: { productId: string };
   OrderCreate:
-    | { initialStep?: "products" | "cart" | "review" }
+    | { initialStep?: "products" | "quantity" | "review" | "submit" }
     | undefined;
   OrderDetail: { orderId: string };
   ProfileEdit: undefined;

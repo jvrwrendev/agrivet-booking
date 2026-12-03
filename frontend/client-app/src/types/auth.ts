@@ -14,13 +14,21 @@ export interface AddressParts {
   region: AddressRef;
 }
 
+export type AccountStatus =
+  | "active"
+  | "inactive"
+  | "suspended"
+  | "pending"
+  | "approved"
+  | "declined";
+
 export interface AuthUser {
   id: string;
   fullName: string;
   email: string;
   username: string;
   role: Role;
-  status: "active" | "inactive";
+  status: AccountStatus;
   emailVerified: boolean;
   avatar?: string;
   contactNumber?: string;
@@ -47,6 +55,7 @@ export interface RegisterCredentials {
   addressParts: AddressParts;
   password: string;
   confirmPassword: string;
+  avatar?: string;
 }
 
 export interface UpdateProfileInput {

@@ -117,8 +117,24 @@ export async function getTrackingSettings(): Promise<TrackingSettings> {
   return s.tracking;
 }
 
+export async function getBranding(): Promise<{
+  logo: string | null;
+  businessName: string;
+}> {
+  const row = await prisma.systemSetting.findUnique({
+    where: { id: "global" },
+    select: { general: true },
+  });
+  const general = (row?.general as Record<string, unknown> | null) ?? {};
+  const logo = typeof general.logo === "string" && general.logo.trim() ? general.logo : null;
+  const businessName =
+    typeof general.businessName === "string" && general.businessName.trim()
+      ? general.businessName
+      : settingsDefaults.general.businessName;
+  return { logo, businessName };
+}
+
 export async function getSystemInfo() {
-  const { prisma } = await import("../../lib/prisma.js");
   const start = Date.now();
   await prisma.$queryRaw`SELECT 1`;
   const dbLatencyMs = Date.now() - start;

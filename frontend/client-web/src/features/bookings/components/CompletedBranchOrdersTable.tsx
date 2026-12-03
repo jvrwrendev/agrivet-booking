@@ -68,24 +68,6 @@ export function CompletedBranchOrdersTable() {
       sortKey: "branchName",
     },
     {
-      id: "customer",
-      header: "Customer",
-      cell: () => (
-        <span className="text-sm text-muted-foreground" aria-label="No customer">
-          —
-        </span>
-      ),
-    },
-    {
-      id: "agent",
-      header: "Agent",
-      cell: () => (
-        <span className="text-sm text-muted-foreground" aria-label="No agent">
-          —
-        </span>
-      ),
-    },
-    {
       id: "items",
       header: "Items",
       cell: (o) => <span className="text-sm font-medium">{o.items.length}</span>,

@@ -13,12 +13,18 @@ const STATUS_TO_API: Record<AgentStatus, AccountStatusDto> = {
   active: "ACTIVE",
   inactive: "INACTIVE",
   suspended: "SUSPENDED",
+  pending: "PENDING",
+  approved: "APPROVED",
+  declined: "DECLINED",
 };
 
 const STATUS_TO_UI: Record<AccountStatusDto, AgentStatus> = {
   ACTIVE: "active",
   INACTIVE: "inactive",
   SUSPENDED: "suspended",
+  PENDING: "pending",
+  APPROVED: "approved",
+  DECLINED: "declined",
 };
 
 export function toAgent(dto: PublicUserDto): Agent {
@@ -34,6 +40,12 @@ export function toAgent(dto: PublicUserDto): Agent {
     dateJoined: dto.createdAt,
     createdAt: dto.createdAt,
     updatedAt: dto.updatedAt,
+    approvedAt: dto.approvedAt,
+    approvedByName: dto.approvedByName,
+    declinedAt: dto.declinedAt,
+    declineReason: dto.declineReason,
+    suspendedAt: dto.suspendedAt,
+    suspendReason: dto.suspendReason,
   };
 }
 
@@ -109,12 +121,13 @@ export async function updateAgent(
 export async function setAgentStatus(
   id: string,
   status: AgentStatus,
+  reason?: string,
 ): Promise<Agent> {
   const { user } = await request<{ user: PublicUserDto }>(
     `/users/${id}/status`,
     {
       method: "PATCH",
-      body: { status: STATUS_TO_API[status] },
+      body: { status: STATUS_TO_API[status], reason },
     },
   );
   return toAgent(user);

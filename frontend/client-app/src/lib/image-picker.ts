@@ -2,6 +2,8 @@ import * as ImagePicker from "expo-image-picker";
 
 export interface PickImageResult {
   uri?: string;
+  /** Base64 data URL suitable for the API's avatar field. */
+  dataUrl?: string;
   error?: string;
 }
 
@@ -19,9 +21,16 @@ export async function pickProfileImage(): Promise<PickImageResult> {
     allowsEditing: true,
     aspect: [1, 1],
     quality: 0.7,
+    base64: true,
   });
 
   if (result.canceled) return {};
 
-  return { uri: result.assets[0]?.uri };
+  const asset = result.assets[0];
+  if (!asset) return {};
+
+  const mimeType = asset.mimeType || "image/jpeg";
+  const dataUrl = asset.base64 ? `data:${mimeType};base64,${asset.base64}` : undefined;
+
+  return { uri: asset.uri, dataUrl };
 }

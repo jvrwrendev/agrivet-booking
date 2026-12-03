@@ -79,6 +79,9 @@ export function AgentLocationsProvider({
       })
       .catch(() => {
         if (!cancelled) setError("Could not load agent locations.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
 
     const unsubscribe = service.subscribe((next) => {

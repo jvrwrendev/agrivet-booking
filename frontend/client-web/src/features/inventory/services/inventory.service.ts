@@ -38,6 +38,8 @@ export interface ListTransactionsParams {
   search?: string;
   productId?: string;
   branchId?: string;
+  referenceType?: string;
+  referenceIds?: string[];
   type?: string;
   dateFrom?: string;
   dateTo?: string;
@@ -185,6 +187,8 @@ export async function listInventoryTransactions(
           params.branchId && params.branchId !== "all"
             ? params.branchId
             : undefined,
+        referenceType: params.referenceType,
+        referenceIds: params.referenceIds?.join(","),
         type:
           params.type && params.type !== "all"
             ? (params.type.toUpperCase() as InventoryTransactionTypeDto)

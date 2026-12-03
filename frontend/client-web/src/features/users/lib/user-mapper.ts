@@ -18,12 +18,18 @@ const STATUS_TO_UI: Record<AccountStatusDto, AccountStatus> = {
   ACTIVE: "active",
   INACTIVE: "inactive",
   SUSPENDED: "suspended",
+  PENDING: "pending",
+  APPROVED: "approved",
+  DECLINED: "declined",
 };
 
 const STATUS_TO_API: Record<AccountStatus, AccountStatusDto> = {
   active: "ACTIVE",
   inactive: "INACTIVE",
   suspended: "SUSPENDED",
+  pending: "PENDING",
+  approved: "APPROVED",
+  declined: "DECLINED",
 };
 
 export function toAuthUser(dto: PublicUserDto): AuthUser {
@@ -34,6 +40,14 @@ export function toAuthUser(dto: PublicUserDto): AuthUser {
     role: dto.role as AuthUser["role"],
     status: STATUS_TO_UI[dto.status],
     createdAt: dto.createdAt,
+    avatar: dto.avatar ?? undefined,
+    contactNumber: dto.contactNumber ?? undefined,
+    approvedAt: dto.approvedAt,
+    approvedByName: dto.approvedByName,
+    declinedAt: dto.declinedAt,
+    declineReason: dto.declineReason,
+    suspendedAt: dto.suspendedAt,
+    suspendReason: dto.suspendReason,
   };
 }
 

@@ -8,7 +8,7 @@ import type { ApiEnvelope } from "@/types/api";
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "/api/v1";
 
 /** `api/src/config/env.ts` — `PUBLIC_PATHS` are the only unauthenticated routes. */
-const PUBLIC_PATHS = new Set(["/auth/login", "/auth/logout", "/auth/status"]);
+const PUBLIC_PATHS = new Set(["/auth/login", "/auth/logout", "/auth/status", "/settings/branding"]);
 
 /**
  * Fallback credential channel.

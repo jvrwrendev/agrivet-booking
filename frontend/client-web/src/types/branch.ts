@@ -12,6 +12,14 @@ export interface Branch {
   totalProducts: number;
   totalStock: number;
   status: "active" | "inactive";
+  accountId: string | null;
+  accountStatus: import("@/types/auth").AccountStatus | null;
+  approvedAt?: string | null;
+  approvedByName?: string | null;
+  declinedAt?: string | null;
+  declineReason?: string | null;
+  suspendedAt?: string | null;
+  suspendReason?: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -10,6 +10,7 @@ import {
 import { FormField } from "@/components/common/FormPageLayout";
 import { ImageUpload } from "@/components/common/ImageUpload";
 import { SupplierPicker } from "@/features/suppliers/components/SupplierPicker";
+import { formatCurrency } from "@/lib/utils";
 
 import type { Category } from "@/types/category";
 import type { Product, ProductFormValues } from "@/types/product";
@@ -158,7 +159,7 @@ export function ProductPricingSection({
   return (
     <div className="grid gap-5 sm:grid-cols-2">
       <FormField
-        label="Cost price (₱)"
+        label="Cost price (PHP)"
         required
         htmlFor="costPrice"
         hint="The amount you pay per unit."
@@ -176,7 +177,7 @@ export function ProductPricingSection({
         />
       </FormField>
       <FormField
-        label="Selling price (₱)"
+        label="Selling price (PHP)"
         required
         htmlFor="sellingPrice"
         hint="The price customers pay per unit."
@@ -202,7 +203,7 @@ export function ProductPricingSection({
           tabIndex={-1}
           value={
             values.costPrice > 0
-              ? `₱${margin.toFixed(2)} (${marginPercent}%)`
+              ? `${formatCurrency(margin)} (${marginPercent}%)`
               : "—"
           }
           className="h-10 bg-muted/40"

@@ -100,7 +100,7 @@ export async function listUsers(query: ListUsersQueryDto): Promise<ListUsersResu
       { email: { contains: query.search, mode: "insensitive" } },
     ];
   }
-  if (query.role) where.role = query.role;
+  where.role = query.role ?? { in: ["SUPER_ADMIN", "ADMIN"] };
   if (query.status) where.status = query.status;
 
   const [users, total] = await Promise.all([
@@ -208,6 +208,8 @@ export async function updateUser(
   }
 }
 
+const RESTRICTED_STATUSES = new Set(["PENDING", "DECLINED", "SUSPENDED", "INACTIVE"]);
+
 export async function updateUserStatus(
   actor: UserActor,
   id: string,
@@ -217,11 +219,83 @@ export async function updateUserStatus(
   assertCanManage(actor, target);
   assertNotSelf(actor.id, id);
 
-  return prisma.user.update({
-    where: { id },
-    data: { status: input.status },
-    select: PUBLIC_USER_SELECT,
+  const reason = input.reason?.trim() || null;
+  if ((input.status === "DECLINED" || input.status === "SUSPENDED") && !reason) {
+    throw Errors.badRequest(
+      input.status === "DECLINED"
+        ? "A decline reason is required"
+        : "A suspension reason is required",
+    );
+  }
+
+  const actorRecord = await prisma.user.findUnique({
+    where: { id: actor.id },
+    select: { name: true },
   });
+  const actorName = actorRecord?.name ?? null;
+  const now = new Date();
+
+  const data: Prisma.UserUpdateInput = {
+    status: input.status,
+    statusChangedAt: now,
+  };
+
+  if (input.status === "APPROVED" || input.status === "ACTIVE") {
+    data.approvedAt = target.approvedAt ?? now;
+    data.approvedById = actor.id;
+    data.approvedByName = actorName;
+    data.declinedAt = null;
+    data.declineReason = null;
+    data.suspendedAt = null;
+    data.suspendReason = null;
+  } else if (input.status === "DECLINED") {
+    data.declinedAt = now;
+    data.declineReason = reason;
+  } else if (input.status === "SUSPENDED") {
+    data.suspendedAt = now;
+    data.suspendReason = reason;
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const user = await tx.user.update({
+      where: { id },
+      data,
+      select: PUBLIC_USER_SELECT,
+    });
+
+    await tx.accountStatusHistory.create({
+      data: {
+        userId: id,
+        previousStatus: target.status,
+        status: input.status,
+        reason,
+        actorId: actor.id,
+        actorName,
+      },
+    });
+
+    if (RESTRICTED_STATUSES.has(input.status)) {
+      await tx.session.updateMany({
+        where: { userId: id, revokedAt: null },
+        data: { revokedAt: now },
+      });
+    }
+
+    if (target.role === "BRANCH" && target.branchId) {
+      const branchOperationalStatus =
+        input.status === "ACTIVE" || input.status === "APPROVED"
+          ? "ACTIVE"
+          : "INACTIVE";
+      await tx.branch.update({
+        where: { id: target.branchId },
+        data: { status: branchOperationalStatus },
+      });
+    }
+
+    return user;
+  });
+
+  return updated;
 }
 
 export async function setUserPassword(

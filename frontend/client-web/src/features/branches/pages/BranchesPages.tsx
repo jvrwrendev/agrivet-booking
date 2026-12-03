@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { Building2, Eye, Mail, MoreHorizontal, Phone, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Building2, Mail, Phone, Trash2 } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable, type DataTableColumn } from "@/components/common/DataTable";
-import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -12,42 +11,33 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { AccountApprovalActions } from "@/components/common/AccountApprovalActions";
 import { getStatusVariant, humanize } from "@/lib/status";
 
 import type { Branch } from "@/types/branch";
 import { useBranchesStore } from "../hooks/useBranchesStore";
-import { BranchDetailDialog } from "../components/BranchDetailDialog";
-import { formatNumber } from "@/lib/utils";
+import { formatDate, formatNumber } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 
 export function BranchesListPage() {
   const { can } = usePermissions();
-  const { branches, loading, error, refresh, deleteBranch } = useBranchesStore();
-  const [searchParams] = useSearchParams();
+  const { branches, loading, error, refresh, deleteBranch, updateAccountStatus } = useBranchesStore();
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [viewing, setViewing] = useState<Branch | null>(null);
   const [deleting, setDeleting] = useState<Branch | null>(null);
   const [deletePending, setDeletePending] = useState(false);
 
-  useEffect(() => {
-    const id = searchParams.get("view");
-    if (!id) return;
-    const found = branches.find((b) => b.id === id);
-    if (found) setViewing(found);
-  }, [searchParams, branches]);
+  const canManage = can("branches.manage");
+
+  const statusOf = (branch: Branch): string =>
+    branch.accountStatus ?? branch.status;
 
   const filtered = useMemo(
     () =>
       branches.filter((b) => {
-        if (statusFilter !== "all" && b.status !== statusFilter) return false;
+        if (statusFilter !== "all" && statusOf(b) !== statusFilter) return false;
         return true;
       }),
     [branches, statusFilter]
@@ -63,13 +53,9 @@ export function BranchesListPage() {
             <Building2 className="h-4 w-4" />
           </div>
           <div>
-            <button
-              type="button"
-              onClick={() => setViewing(b)}
-              className="text-left text-sm font-medium hover:text-primary-dark"
-            >
+            <Link to={`/branches/${b.id}`} className="text-sm font-medium hover:text-primary-dark">
               {b.name}
-            </button>
+            </Link>
             <div className="font-mono text-xs text-muted-foreground">
               {b.code}
             </div>
@@ -121,35 +107,52 @@ export function BranchesListPage() {
     },
     {
       id: "status",
-      header: "Status",
+      header: "Account status",
       cell: (b) => (
         <StatusBadge
-          variant={getStatusVariant(b.status)}
-          label={humanize(b.status)}
+          variant={getStatusVariant(statusOf(b))}
+          label={humanize(statusOf(b))}
         />
       ),
+    },
+    {
+      id: "registered",
+      header: "Registered",
+      cell: (b) => (
+        <span className="text-xs text-muted-foreground">
+          {formatDate(b.createdAt)}
+        </span>
+      ),
+      className: "hidden md:table-cell",
+    },
+    {
+      id: "approved",
+      header: "Approval",
+      cell: (b) => (
+        <div className="text-xs">
+          <div className="text-muted-foreground">
+            {b.approvedAt ? formatDate(b.approvedAt) : "—"}
+          </div>
+          {b.approvedByName ? (
+            <div className="text-muted-foreground">by {b.approvedByName}</div>
+          ) : null}
+        </div>
+      ),
+      className: "hidden xl:table-cell",
     },
     {
       id: "actions",
       header: "",
       className: "w-12",
       cell: (b) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="iconSm"
-              aria-label={`Actions for ${b.name}`}
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setViewing(b)}>
-              <Eye className="h-4 w-4" />
-              View details
-            </DropdownMenuItem>
-            {can("branches.manage") && (
+        <AccountApprovalActions
+          targetName={b.name}
+          status={b.accountStatus ?? (b.status === "active" ? "active" : "inactive")}
+          canManage={canManage && !!b.accountId}
+          onChangeStatus={(status, reason) => updateAccountStatus(b, status, reason)}
+          viewHref={`/branches/${b.id}`}
+          extraItems={
+            canManage ? (
               <DropdownMenuItem
                 className="text-destructive focus:text-destructive"
                 onSelect={() => setDeleting(b)}
@@ -157,9 +160,9 @@ export function BranchesListPage() {
                 <Trash2 className="h-4 w-4" aria-hidden />
                 Delete
               </DropdownMenuItem>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+            ) : null
+          }
+        />
       ),
     },
   ];
@@ -183,23 +186,22 @@ export function BranchesListPage() {
         onRetry={refresh}
         toolbar={
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger aria-label="Filter by status" className="h-10 w-full sm:w-[140px]">
+            <SelectTrigger aria-label="Filter by status" className="h-10 w-full sm:w-[160px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All status</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="approved">Approved</SelectItem>
               <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="declined">Declined</SelectItem>
+              <SelectItem value="suspended">Suspended</SelectItem>
               <SelectItem value="inactive">Inactive</SelectItem>
             </SelectContent>
           </Select>
         }
       />
 
-      <BranchDetailDialog
-        branch={viewing}
-        open={!!viewing}
-        onOpenChange={(o) => !o && setViewing(null)}
-      />
 
       <ConfirmDialog
         open={!!deleting}

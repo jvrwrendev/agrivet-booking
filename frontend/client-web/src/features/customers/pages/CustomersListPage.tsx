@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { Eye, MapPin, MoreHorizontal, Phone } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -25,24 +25,14 @@ import {
 
 import type { Customer } from "@/types/customer";
 import { useCustomersStore } from "../hooks/useCustomersStore";
-import { CustomerDetailDialog } from "../components/CustomerDetailDialog";
 import { formatCurrency, formatDate, initials } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 
 export function CustomersListPage() {
   const { can } = usePermissions();
   const { customers, toggleStatus, loading, error, refresh } = useCustomersStore();
-  const [searchParams] = useSearchParams();
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [statusTarget, setStatusTarget] = useState<Customer | null>(null);
-  const [viewing, setViewing] = useState<Customer | null>(null);
-
-  useEffect(() => {
-    const id = searchParams.get("view");
-    if (!id) return;
-    const found = customers.find((c) => c.id === id);
-    if (found) setViewing(found);
-  }, [searchParams, customers]);
 
   const filtered = useMemo(
     () =>
@@ -63,13 +53,9 @@ export function CustomersListPage() {
             <AvatarFallback>{initials(c.fullName)}</AvatarFallback>
           </Avatar>
           <div>
-            <button
-              type="button"
-              onClick={() => setViewing(c)}
-              className="text-left text-sm font-medium hover:text-primary-dark"
-            >
+            <Link to={`/customers/${c.id}`} className="text-sm font-medium hover:text-primary-dark">
               {c.fullName}
-            </button>
+            </Link>
             <div className="text-xs text-muted-foreground">
               {c.contactNumber || "No contact number"}
             </div>
@@ -95,7 +81,7 @@ export function CustomersListPage() {
       header: "Assigned Agent",
       cell: (c) => (
         <Link
-          to={`/agents?view=${c.assignedAgentId}`}
+          to={`/agents/${c.assignedAgentId}`}
           className="text-sm text-primary-dark hover:underline"
         >
           {c.assignedAgentName || "Unassigned"}
@@ -166,9 +152,11 @@ export function CustomersListPage() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setViewing(c)}>
-              <Eye className="h-4 w-4" />
-              View details
+            <DropdownMenuItem asChild>
+              <Link to={`/customers/${c.id}`}>
+                <Eye className="h-4 w-4" />
+                View details
+              </Link>
             </DropdownMenuItem>
             {can("customers.manage") && (
               <DropdownMenuItem onSelect={() => setStatusTarget(c)}>
@@ -213,11 +201,6 @@ export function CustomersListPage() {
         }
       />
 
-      <CustomerDetailDialog
-        customer={viewing}
-        open={!!viewing}
-        onOpenChange={(o) => !o && setViewing(null)}
-      />
 
       <ConfirmDialog
         open={!!statusTarget}

@@ -1,6 +1,7 @@
 import { colors } from "@/theme";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  Image,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -13,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import {
   AlertCircle,
   Building2,
+  Camera,
   Eye,
   EyeOff,
   Lock,
@@ -24,6 +26,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuth } from "@/hooks/use-auth";
 import { cn, formatAddress, validateEmail } from "@/lib/utils";
+import { pickProfileImage } from "@/lib/image-picker";
 import { isMindanaoRegion } from "@/lib/psgc-api";
 import { AddressSelector } from "@/components/shared/address-selector";
 import {
@@ -120,6 +123,7 @@ export function RegisterScreen() {
   const [email, setEmail] = useState("");
   const [contactNumber, setContactNumber] = useState("");
   const [addressParts, setAddressParts] = useState<AddressParts>(EMPTY_ADDRESS);
+  const [avatar, setAvatar] = useState<string | undefined>();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -196,6 +200,16 @@ export function RegisterScreen() {
     setError(null);
   };
 
+  const onPickAvatar = async () => {
+    setError(null);
+    const result = await pickProfileImage();
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    if (result.dataUrl) setAvatar(result.dataUrl);
+  };
+
   const onBack = () => {
     setError(null);
     if (stepIndex === 0) {
@@ -266,6 +280,7 @@ export function RegisterScreen() {
       },
       password,
       confirmPassword,
+      avatar,
     });
     setSubmitting(false);
 
@@ -411,6 +426,40 @@ export function RegisterScreen() {
                       Change
                     </Text>
                   </Pressable>
+                </View>
+
+                <View className="gap-2">
+                  <Text variant="small" weight="medium">
+                    Profile image
+                  </Text>
+                  <View className="flex-row items-center gap-3">
+                    <Pressable
+                      onPress={onPickAvatar}
+                      accessibilityRole="button"
+                      accessibilityLabel="Choose profile image"
+                      className="h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-dashed border-border bg-secondary/40"
+                    >
+                      {avatar ? (
+                        <Image source={{ uri: avatar }} className="h-full w-full" resizeMode="cover" />
+                      ) : (
+                        <Camera size={22} color={MUTED_ICON} />
+                      )}
+                    </Pressable>
+                    <View className="flex-1 gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onPress={onPickAvatar}
+                        label={avatar ? "Change image" : "Upload image"}
+                        leftIcon={<Camera size={16} color={MUTED_ICON} />}
+                      />
+                      {avatar ? (
+                        <Pressable onPress={() => setAvatar(undefined)} accessibilityRole="button" accessibilityLabel="Remove profile image">
+                          <Text variant="small" tone="danger">Remove</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  </View>
                 </View>
 
                 <Input

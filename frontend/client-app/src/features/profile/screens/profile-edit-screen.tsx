@@ -1,6 +1,7 @@
 import { colors } from "@/theme";
 import React, { useEffect, useState } from "react";
 import {
+  Image,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -11,6 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   AlertCircle,
+  Camera,
   CheckCircle2,
   Mail,
   Phone,
@@ -21,6 +23,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuth } from "@/hooks/use-auth";
 import { useRole } from "@/hooks/use-role";
 import { validateEmail, normalizeAddress, formatAddress } from "@/lib/utils";
+import { pickProfileImage } from "@/lib/image-picker";
 import { isMindanaoRegion } from "@/lib/psgc-api";
 import type { AddressParts } from "@/types/auth";
 import { AddressSelector } from "@/components/shared/address-selector";
@@ -31,15 +34,6 @@ import { Text } from "@/components/ui/text";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Divider } from "@/components/ui/divider";
-
-const EMPTY_ADDRESS: AddressParts = {
-  street: "",
-  purok: "",
-  barangay: { code: "", name: "" },
-  city: { code: "", name: "" },
-  province: { code: "", name: "" },
-  region: { code: "", name: "" },
-};
 
 export function ProfileEditScreen() {
   const navigation =
@@ -55,6 +49,7 @@ export function ProfileEditScreen() {
   const [addressParts, setAddressParts] = useState<AddressParts>(
     normalizeAddress(user?.addressParts)
   );
+  const [avatar, setAvatar] = useState<string | undefined>(user?.avatar);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -88,6 +83,16 @@ export function ProfileEditScreen() {
     return () => clearTimeout(timer);
   }, [saved, navigation]);
 
+  const onPickAvatar = async () => {
+    setError(null);
+    const result = await pickProfileImage();
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    if (result.dataUrl) setAvatar(result.dataUrl);
+  };
+
   const onSave = async () => {
     if (saving || saved) return;
     setSubmitted(true);
@@ -110,6 +115,7 @@ export function ProfileEditScreen() {
       contactNumber: form.contactNumber.trim(),
       address: formatAddress(addressParts),
       addressParts,
+      avatar,
     });
     setSaving(false);
 
@@ -166,6 +172,40 @@ export function ProfileEditScreen() {
 
           {/* Form Controls Container */}
           <Card className="gap-4 p-4 rounded-2xl border border-border">
+            <View className="gap-2">
+              <Text variant="small" weight="medium">
+                Profile image
+              </Text>
+              <View className="flex-row items-center gap-3">
+                <Pressable
+                  onPress={onPickAvatar}
+                  accessibilityRole="button"
+                  accessibilityLabel="Choose profile image"
+                  className="h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-dashed border-border bg-secondary/40"
+                >
+                  {avatar ? (
+                    <Image source={{ uri: avatar }} className="h-full w-full" resizeMode="cover" />
+                  ) : (
+                    <Camera size={22} color={colors.textSecondary} />
+                  )}
+                </Pressable>
+                <View className="flex-1 gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onPress={onPickAvatar}
+                    label={avatar ? "Change image" : "Upload image"}
+                    leftIcon={<Camera size={16} color={colors.textSecondary} />}
+                  />
+                  {avatar ? (
+                    <Pressable onPress={() => setAvatar(undefined)} accessibilityRole="button" accessibilityLabel="Remove profile image">
+                      <Text variant="small" tone="danger">Remove</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              </View>
+            </View>
+
             <Input
               label="Full Name"
               size="control"

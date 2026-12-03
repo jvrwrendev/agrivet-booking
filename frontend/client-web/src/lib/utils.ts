@@ -9,6 +9,7 @@ export function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-PH", {
     style: "currency",
     currency: "PHP",
+    currencyDisplay: "code",
     maximumFractionDigits: 0,
   }).format(value);
 }

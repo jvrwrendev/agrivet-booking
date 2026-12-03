@@ -61,7 +61,7 @@ export function NotificationsCard() {
             className="border-0 py-10"
           />
         ) : (
-          <ul className="max-h-[240px] divide-y overflow-y-auto scrollbar-thin">
+          <ul className="max-h-[240px] divide-y overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             {notifications.map((n) => (
               <li key={n.id} className="py-2.5">
                 <Link
