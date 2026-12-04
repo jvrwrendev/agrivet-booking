@@ -7,12 +7,16 @@ import {
   Route,
   ShoppingCart,
   Store,
+  Trash2,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable, type DataTableColumn } from "@/components/common/DataTable";
 import { AssignedAdminCell } from "@/components/common/AssignedAdminCell";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { TypedConfirmDialog } from "@/components/common/TypedConfirmDialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   getStatusVariant,
   humanize,
@@ -38,6 +42,7 @@ import {
 import { CompletedBranchOrdersTable } from "../components/CompletedBranchOrdersTable";
 import { useBookingList } from "../hooks/useBookingList";
 import { useBookingLookups } from "../hooks/useBookingLookups";
+import { bulkDeleteBookings } from "../services/bookings.service";
 import type { Booking } from "@/types/booking";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -55,6 +60,10 @@ export function BookingsListPage() {
 
   const canAssign = can("bookings.assign");
   const isSuperAdmin = canAssign;
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteMode, setDeleteMode] = useState<"selected" | "all">("selected");
+  const [deleting, setDeleting] = useState(false);
 
   const active = useBookingList(
     {
@@ -66,7 +75,75 @@ export function BookingsListPage() {
     10,
   );
 
+  const pageIds = active.bookings.map((b) => b.id);
+  const allOnPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.has(id));
+  const someOnPageSelected = pageIds.some((id) => selectedIds.has(id));
+
+  const toggleOne = (id: string, checked: boolean) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+  const toggleAllOnPage = (checked: boolean) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      for (const id of pageIds) {
+        if (checked) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  };
+
+  const openDelete = (mode: "selected" | "all") => {
+    setDeleteMode(mode);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleBulkDelete = async () => {
+    setDeleting(true);
+    try {
+      const res = await bulkDeleteBookings(
+        deleteMode === "all" ? { all: true } : { ids: Array.from(selectedIds) },
+      );
+      toast.success(res.message || "Bookings deleted");
+      setSelectedIds(new Set());
+      setDeleteDialogOpen(false);
+      active.refresh();
+    } catch (e) {
+      toast.error("Delete failed", { description: e instanceof Error ? e.message : "Could not delete bookings." });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const columns: DataTableColumn<Booking>[] = [
+    ...(isSuperAdmin
+      ? [
+          {
+            id: "select",
+            header: (
+              <Checkbox
+                checked={allOnPageSelected ? true : someOnPageSelected ? "indeterminate" : false}
+                onCheckedChange={(v) => toggleAllOnPage(v === true)}
+                aria-label="Select all bookings on page"
+              />
+            ),
+            cell: (b: Booking) => (
+              <Checkbox
+                checked={selectedIds.has(b.id)}
+                onCheckedChange={(v) => toggleOne(b.id, v === true)}
+                aria-label={`Select booking ${b.reference}`}
+                onClick={(e) => e.stopPropagation()}
+              />
+            ),
+            className: "w-10",
+          } as DataTableColumn<Booking>,
+        ]
+      : []),
     {
       id: "reference",
       header: "Booking No.",
@@ -211,6 +288,30 @@ export function BookingsListPage() {
             loading={active.loading}
             error={active.error}
             onRetry={active.refresh}
+            globalActions={
+              isSuperAdmin ? (
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-destructive hover:text-destructive"
+                    disabled={selectedIds.size === 0}
+                    onClick={() => openDelete("selected")}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden />
+                    Delete Selected ({selectedIds.size})
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => openDelete("all")}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden />
+                    Delete All
+                  </Button>
+                </div>
+              ) : undefined
+            }
             serverMode={{
               search: active.searchInput,
               onSearchChange: active.setSearchInput,
@@ -277,6 +378,21 @@ export function BookingsListPage() {
           <CompletedBranchOrdersTable />
         </TabsContent>
       </Tabs>
+
+      <TypedConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title={deleteMode === "all" ? "Delete all agent orders?" : `Delete ${selectedIds.size} selected order(s)?`}
+        description={
+          deleteMode === "all"
+            ? "This will permanently delete all agent orders. Orders with committed stock that has not been released cannot be deleted."
+            : "This will permanently delete the selected agent orders. Orders with committed stock that has not been released cannot be deleted."
+        }
+        confirmationText="confirm delete"
+        confirmLabel={deleteMode === "all" ? "Delete All" : "Delete Selected"}
+        loading={deleting}
+        onConfirm={handleBulkDelete}
+      />
     </div>
   );
 }

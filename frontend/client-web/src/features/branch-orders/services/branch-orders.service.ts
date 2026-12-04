@@ -191,3 +191,10 @@ export async function applyBranchOrderDiscount(
   );
   return toBranchOrder(branchOrder);
 }
+
+export async function bulkDeleteBranchOrders(input: { ids?: string[]; all?: boolean }): Promise<{ deleted: number; message: string }> {
+  return request<{ deleted: number; message: string }>("/branch-orders/bulk-delete", {
+    method: "POST",
+    body: input,
+  });
+}

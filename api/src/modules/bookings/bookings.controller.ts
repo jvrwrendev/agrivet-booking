@@ -5,6 +5,7 @@ import * as bookingsService from "./bookings.service.js";
 import type {
   ApplyBookingDiscountDto,
   AssignBookingDto,
+  BulkDeleteBookingsDto,
   RecordBookingDepositDto,
   CreateBookingDto,
   ListBookingsQueryDto,
@@ -71,6 +72,13 @@ export const deleteBookingController = asyncHandler(
   async (req: AuthenticatedRequest<{ id: string }>, res) => {
     await bookingsService.deleteBooking(req.params.id, actor(req));
     return sendSuccess(res, { message: "Booking deleted successfully" });
+  },
+);
+
+export const bulkDeleteBookingsController = asyncHandler(
+  async (req: AuthenticatedRequest<Record<string, never>, unknown, BulkDeleteBookingsDto>, res) => {
+    const result = await bookingsService.bulkDeleteBookings(req.body, actor(req));
+    return sendSuccess(res, { ...result, message: `${result.deleted} booking(s) deleted` });
   },
 );
 

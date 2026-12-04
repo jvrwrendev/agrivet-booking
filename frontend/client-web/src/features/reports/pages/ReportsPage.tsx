@@ -1,7 +1,21 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Bar,
-  BarChart,
+  BarChart3,
+  Building2,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Loader2,
+  Package,
+  PhilippinePeso,
+  Printer,
+  RefreshCw,
+  ShoppingCart,
+  TrendingUp,
+  Users,
+  Wallet,
+} from "lucide-react";
+import {
   CartesianGrid,
   Cell,
   Legend,
@@ -14,14 +28,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import {
-  Download,
-  FileSpreadsheet,
-  FileText,
-  Loader2,
-  RefreshCw,
-  ShoppingCart,
-} from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -29,9 +35,9 @@ import { ChartCard } from "@/components/common/ChartCard";
 import { StatisticsCard } from "@/components/common/StatisticsCard";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -43,12 +49,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
-import {
   Table,
   TableBody,
   TableCell,
@@ -56,173 +56,171 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { StatusBadge } from "@/components/common/StatusBadge";
-import { getStatusVariant, ORDER_STATUS_OPTIONS } from "@/lib/status";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ApiError } from "@/lib/api-client";
+import { axisProps, CHART_COLORS, gridProps, legendProps, tooltipProps } from "@/lib/chart-theme";
+import { formatCurrency, formatNumber } from "@/lib/utils";
+import { listInventoryBranches } from "@/features/inventory/services/inventory.service";
+import { listBookingAgents, type BookingAgentOption } from "@/features/bookings/services/bookings.service";
+import { listProducts } from "@/features/products/services/products.service";
+import { listCategories } from "@/features/categories/services/categories.service";
+import type { InventoryBranch } from "@/types/inventory";
+import type { ReportExportFormat, ReportSection, ReportsBundleDto, ComparisonMetricDto } from "@/types/api";
 import {
   downloadReport,
   getReports,
   type ReportFilters,
+  type ReportPeriod,
 } from "../services/reports.service";
-import type {
-  ReportExportFormat,
-  ReportSection,
-  ReportsBundleDto,
-} from "@/types/api";
-import type { InventoryBranch } from "@/types/inventory";
-import { listInventoryBranches } from "@/features/inventory/services/inventory.service";
-import {
-  listBookingAgents,
-  type BookingAgentOption,
-} from "@/features/bookings/services/bookings.service";
-import { formatCurrency, formatNumber } from "@/lib/utils";
-import {
-  axisProps,
-  CHART_COLORS,
-  gridProps,
-  legendProps,
-  tooltipProps,
-} from "@/lib/chart-theme";
 
-type ReportTab = "inventory" | "bookings" | "branches" | "agents";
+type TabKey = "overview" | "sales" | "financial" | "agents" | "branches" | "inventory";
 
-function reportErrorMessage(error: unknown): string {
-  return error instanceof ApiError
-    ? error.message
-    : "Could not load reports. Please try again.";
+const PERIODS: { value: ReportPeriod; label: string }[] = [
+  { value: "daily", label: "Daily" },
+  { value: "weekly", label: "Weekly" },
+  { value: "monthly", label: "Monthly" },
+  { value: "yearly", label: "Yearly" },
+];
+
+function errMsg(error: unknown) {
+  return error instanceof ApiError ? error.message : "Could not load analytics. Please try again.";
 }
 
-function FilterBar({
-  filters,
-  branches,
-  agents,
-  onChange,
-  onReset,
-  onRefresh,
-  loading,
+function pctLabel(v: number | null | undefined) {
+  if (v === null || v === undefined) return "No prior data";
+  const sign = v > 0 ? "+" : "";
+  return `${sign}${v.toFixed(1)}% vs previous period`;
+}
+
+function metricTrend(m?: ComparisonMetricDto | null) {
+  if (!m || m.changePercent === null) return undefined;
+  return {
+    value: Number(Math.abs(m.changePercent).toFixed(1)),
+    direction: m.changePercent >= 0 ? ("up" as const) : ("down" as const),
+    label: "vs previous period",
+  };
+}
+
+function money(v: number | null | undefined) {
+  if (v === null || v === undefined) return "N/A";
+  return formatCurrency(v);
+}
+
+function MetricCard({
+  label,
+  metric,
+  icon,
+  moneyFormat,
+  unavailable,
+  unavailableNote,
+}: {
+  label: string;
+  metric?: ComparisonMetricDto | null;
+  icon: React.ReactNode;
+  moneyFormat?: boolean;
+  unavailable?: boolean;
+  unavailableNote?: string;
+}) {
+  if (unavailable) {
+    return (
+      <StatisticsCard
+        label={label}
+        value="Unavailable"
+        icon={icon}
+        hint={unavailableNote ?? "Not available"}
+      />
+    );
+  }
+  const value = metric ? (moneyFormat ? formatCurrency(metric.value) : formatNumber(metric.value)) : "—";
+  return (
+    <StatisticsCard
+      label={label}
+      value={value}
+      icon={icon}
+      trend={metricTrend(metric)}
+      hint={metric ? pctLabel(metric.changePercent) : undefined}
+    />
+  );
+}
+
+function Filters({
+  filters, branches, agents, products, categories, onChange, onReset, onRefresh, loading,
 }: {
   filters: ReportFilters;
   branches: InventoryBranch[];
   agents: BookingAgentOption[];
-  onChange: (key: keyof ReportFilters, value: string) => void;
+  products: { id: string; name: string }[];
+  categories: { id: string; name: string }[];
+  onChange: (k: keyof ReportFilters, v: string) => void;
   onReset: () => void;
   onRefresh: () => void;
   loading: boolean;
 }) {
   return (
-    <div className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2 lg:grid-cols-6">
+    <div className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2 xl:grid-cols-8">
       <div className="space-y-1">
-        <Label htmlFor="report-from" className="text-xs">
-          From
-        </Label>
-        <Input
-          id="report-from"
-          type="date"
-          value={filters.dateFrom ?? ""}
-          onChange={(event) => onChange("dateFrom", event.target.value)}
-        />
+        <Label htmlFor="rf-from" className="text-xs">From</Label>
+        <Input id="rf-from" type="date" value={filters.dateFrom ?? ""} onChange={(e) => onChange("dateFrom", e.target.value)} />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="report-to" className="text-xs">
-          To
-        </Label>
-        <Input
-          id="report-to"
-          type="date"
-          value={filters.dateTo ?? ""}
-          onChange={(event) => onChange("dateTo", event.target.value)}
-        />
+        <Label htmlFor="rf-to" className="text-xs">To</Label>
+        <Input id="rf-to" type="date" value={filters.dateTo ?? ""} onChange={(e) => onChange("dateTo", e.target.value)} />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="report-branch" className="text-xs">
-          Branch
-        </Label>
-        <Select
-          value={filters.branchId ?? "all"}
-          onValueChange={(value) => onChange("branchId", value)}
-        >
-          <SelectTrigger id="report-branch" aria-label="Filter by branch">
-            <SelectValue placeholder="All branches" />
-          </SelectTrigger>
+        <Label className="text-xs">Order Type</Label>
+        <Select value={filters.orderType ?? "all"} onValueChange={(v) => onChange("orderType", v)}>
+          <SelectTrigger aria-label="Filter by order type"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Orders</SelectItem>
+            <SelectItem value="agent">Agent Orders</SelectItem>
+            <SelectItem value="branch">Branch Orders</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-1">
+        <Label className="text-xs">Branch</Label>
+        <Select value={filters.branchId ?? "all"} onValueChange={(v) => onChange("branchId", v)}>
+          <SelectTrigger aria-label="Filter by branch"><SelectValue placeholder="All branches" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All branches</SelectItem>
-            {branches.map((branch) => (
-              <SelectItem key={branch.id} value={branch.id}>
-                {branch.name}
-              </SelectItem>
-            ))}
+            {branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
       <div className="space-y-1">
-        <Label htmlFor="report-agent" className="text-xs">
-          Agent
-        </Label>
-        <Select
-          value={filters.agentId ?? "all"}
-          onValueChange={(value) => onChange("agentId", value)}
-        >
-          <SelectTrigger id="report-agent" aria-label="Filter by agent">
-            <SelectValue placeholder="All agents" />
-          </SelectTrigger>
+        <Label className="text-xs">Agent</Label>
+        <Select value={filters.agentId ?? "all"} onValueChange={(v) => onChange("agentId", v)}>
+          <SelectTrigger aria-label="Filter by agent"><SelectValue placeholder="All agents" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All agents</SelectItem>
-            {agents
-              .filter((agent) => agent.agentId)
-              .map((agent) => (
-                <SelectItem key={agent.id} value={agent.agentId ?? agent.id}>
-                  {agent.name}
-                </SelectItem>
-              ))}
+            {agents.filter((a) => a.agentId).map((a) => <SelectItem key={a.id} value={a.agentId ?? a.id}>{a.name}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
       <div className="space-y-1">
-        <Label htmlFor="report-status" className="text-xs">
-          Booking status
-        </Label>
-        <Select
-          value={filters.status ?? "all"}
-          onValueChange={(value) => onChange("status", value)}
-        >
-          <SelectTrigger id="report-status" aria-label="Filter by status">
-            <SelectValue placeholder="All statuses" />
-          </SelectTrigger>
+        <Label className="text-xs">Product</Label>
+        <Select value={filters.productId ?? "all"} onValueChange={(v) => onChange("productId", v)}>
+          <SelectTrigger aria-label="Filter by product"><SelectValue placeholder="All products" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
-            {ORDER_STATUS_OPTIONS.filter(
-              (option) => option.value !== "all",
-            ).map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
+            <SelectItem value="all">All products</SelectItem>
+            {products.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-1">
+        <Label className="text-xs">Category</Label>
+        <Select value={filters.categoryId ?? "all"} onValueChange={(v) => onChange("categoryId", v)}>
+          <SelectTrigger aria-label="Filter by category"><SelectValue placeholder="All categories" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All categories</SelectItem>
+            {categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
       <div className="flex items-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="flex-1"
-          onClick={onReset}
-        >
-          Reset
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="flex-1"
-          onClick={onRefresh}
-          disabled={loading}
-        >
-          <RefreshCw
-            className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
-            aria-hidden
-          />
-          Refresh
+        <Button type="button" variant="outline" size="sm" className="flex-1" onClick={onReset}>Reset</Button>
+        <Button type="button" variant="outline" size="sm" className="flex-1" onClick={onRefresh} disabled={loading}>
+          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden />Refresh
         </Button>
       </div>
     </div>
@@ -230,600 +228,449 @@ function FilterBar({
 }
 
 export function ReportsPage() {
-  const [activeTab, setActiveTab] = useState<ReportTab>("inventory");
-  const [filters, setFilters] = useState<ReportFilters>({});
+  const [tab, setTab] = useState<TabKey>("overview");
+  const [filters, setFilters] = useState<ReportFilters>({ period: "monthly" });
   const [report, setReport] = useState<ReportsBundleDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState<ReportExportFormat | null>(null);
   const [branches, setBranches] = useState<InventoryBranch[]>([]);
   const [agents, setAgents] = useState<BookingAgentOption[]>([]);
-  const requestId = useRef(0);
+  const [products, setProducts] = useState<{ id: string; name: string }[]>([]);
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
+  const reqId = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
-    listInventoryBranches()
-      .then((result) => {
-        if (!cancelled) setBranches(result);
-      })
-      .catch(() => {
-        // The branch filter simply stays empty if lookups fail.
-      });
-    listBookingAgents()
-      .then((result) => {
-        if (!cancelled) setAgents(result);
-      })
-      .catch(() => {
-        // The agent filter simply stays empty if lookups fail.
-      });
-    return () => {
-      cancelled = true;
-    };
+    listInventoryBranches().then((r) => !cancelled && setBranches(r)).catch(() => {});
+    listBookingAgents().then((r) => !cancelled && setAgents(r)).catch(() => {});
+    listProducts({ pageSize: 100 }).then((r) => !cancelled && setProducts(r.products.map((p) => ({ id: p.id, name: p.name })))).catch(() => {});
+    listCategories({ pageSize: 100 }).then((r) => !cancelled && setCategories(r.categories.map((c) => ({ id: c.id, name: c.name })))).catch(() => {});
+    return () => { cancelled = true; };
   }, []);
 
   const load = useCallback(async () => {
-    const currentRequest = ++requestId.current;
+    const id = ++reqId.current;
     setLoading(true);
     try {
       const data = await getReports(filters);
-      if (currentRequest !== requestId.current) return;
+      if (id !== reqId.current) return;
       setReport(data);
       setError(null);
-    } catch (err) {
-      if (currentRequest !== requestId.current) return;
-      setError(reportErrorMessage(err));
+    } catch (e) {
+      if (id !== reqId.current) return;
+      setError(errMsg(e));
     } finally {
-      if (currentRequest === requestId.current) setLoading(false);
+      if (id === reqId.current) setLoading(false);
     }
   }, [filters]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
-  const handleFilterChange = (key: keyof ReportFilters, value: string) => {
-    setFilters((prev) => ({
-      ...prev,
-      [key]: value && value !== "all" ? value : undefined,
-    }));
+  const onFilter = (k: keyof ReportFilters, v: string) => {
+    setFilters((prev) => ({ ...prev, [k]: !v || v === "all" ? undefined : v }));
   };
+  const onPeriod = (p: ReportPeriod) => setFilters((prev) => ({ ...prev, period: p }));
 
-  const handleExport = async (kind: ReportExportFormat) => {
-    setExporting(kind);
+  const onExport = async (format: ReportExportFormat) => {
+    setExporting(format);
     try {
-      await downloadReport(filters, kind, activeTab as ReportSection);
-      toast.success(`${kind.toUpperCase()} report downloaded`);
-    } catch (err) {
-      toast.error("Export failed", {
-        description:
-          err instanceof ApiError
-            ? err.message
-            : "The report could not be generated.",
-      });
+      const section: ReportSection = tab === "sales" ? "sales" : tab;
+      await downloadReport(filters, format, section);
+      toast.success(`${format.toUpperCase()} report downloaded`);
+    } catch (e) {
+      toast.error("Export failed", { description: errMsg(e) });
     } finally {
       setExporting(null);
     }
   };
 
-  const generatedLabel = useMemo(() => {
-    if (!report) return null;
-    return new Date(report.generatedAt).toLocaleString();
-  }, [report]);
+  const canFinancials = report?.permissions?.canViewFinancials ?? false;
+  const overview = report?.overview;
+  const financial = report?.financial;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Reports"
-        description="Operational and financial reports for your agrivet business."
-        breadcrumbs={[{ label: "Analytics" }, { label: "Reports" }]}
+        title="Analytics & Reports"
+        description="Comprehensive sales, financial, and performance analytics for your agrivet business."
+        breadcrumbs={[{ label: "Analytics" }, { label: "Analytics & Reports" }]}
         actions={
           <>
-            <Badge variant="muted" className="shrink-0 text-xs">
-              Live data
-            </Badge>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleExport("csv")}
-              disabled={loading || exporting !== null}
-            >
-              {exporting === "csv" ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              ) : (
-                <FileText className="h-4 w-4" aria-hidden />
-              )}
-              CSV
+            <Badge variant="muted" className="shrink-0 text-xs">Live data</Badge>
+            <Button variant="outline" size="sm" onClick={() => onExport("csv")} disabled={loading || exporting !== null}>
+              {exporting === "csv" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <FileText className="h-4 w-4" aria-hidden />}CSV
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleExport("excel")}
-              disabled={loading || exporting !== null}
-            >
-              {exporting === "excel" ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              ) : (
-                <FileSpreadsheet className="h-4 w-4" aria-hidden />
-              )}
-              Excel
+            <Button variant="outline" size="sm" onClick={() => onExport("excel")} disabled={loading || exporting !== null}>
+              {exporting === "excel" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <FileSpreadsheet className="h-4 w-4" aria-hidden />}Excel
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleExport("pdf")}
-              disabled={loading || exporting !== null}
-            >
-              {exporting === "pdf" ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              ) : (
-                <Download className="h-4 w-4" aria-hidden />
-              )}
-              PDF
+            <Button variant="outline" size="sm" onClick={() => onExport("pdf")} disabled={loading || exporting !== null}>
+              {exporting === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />}PDF
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => window.print()} disabled={loading}>
+              <Printer className="h-4 w-4" aria-hidden />Print
             </Button>
           </>
         }
       />
 
-      <FilterBar
-        filters={filters}
-        branches={branches}
-        agents={agents}
-        onChange={handleFilterChange}
-        onReset={() => setFilters({})}
-        onRefresh={() => void load()}
-        loading={loading}
-      />
+      <Filters filters={filters} branches={branches} agents={agents} products={products} categories={categories} onChange={onFilter} onReset={() => setFilters({ period: "monthly" })} onRefresh={() => void load()} loading={loading} />
 
-      {generatedLabel && (
-        <p className="text-xs text-muted-foreground">
-          Generated {generatedLabel}. Exports include the filters above and the
-          currently selected report tab.
-        </p>
+      {report && (
+        <p className="text-xs text-muted-foreground">Generated {new Date(report.generatedAt).toLocaleString("en-PH", { timeZone: "Asia/Manila" })}. Exports include current filters and selected tab.</p>
       )}
 
       {loading && !report ? (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton key={index} className="h-24 w-full" />
-            ))}
-          </div>
-          <Skeleton className="h-[320px] w-full" />
+          <div className="grid grid-cols-2 gap-4 xl:grid-cols-5">{Array.from({ length: 10 }).map((_, i) => <Skeleton key={i} className="h-24 w-full" />)}</div>
+          <Skeleton className="h-[340px] w-full" />
         </div>
       ) : error && !report ? (
-        <ErrorState
-          title="Could not load reports"
-          message={error}
-          onRetry={() => void load()}
-        />
+        <ErrorState title="Could not load analytics" message={error} onRetry={() => void load()} />
       ) : report ? (
         <>
-          {error && (
-            <div
-              role="alert"
-              className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
-            >
-              {error}
-            </div>
-          )}
-
-          <Tabs
-            value={activeTab}
-            onValueChange={(value) => setActiveTab(value as ReportTab)}
-          >
-            <TabsList className="flex-wrap">
-              <TabsTrigger value="inventory">Inventory</TabsTrigger>
-              <TabsTrigger value="bookings">Bookings</TabsTrigger>
-              <TabsTrigger value="branches">Branches</TabsTrigger>
-              <TabsTrigger value="agents">Agents</TabsTrigger>
+          {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</div>}
+          <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>
+            <TabsList className="flex-wrap h-auto">
+              <TabsTrigger value="overview">Overview</TabsTrigger>
+              <TabsTrigger value="sales">Sales Analytics</TabsTrigger>
+              <TabsTrigger value="financial">Financial Reports</TabsTrigger>
+              <TabsTrigger value="agents">Agent Performance</TabsTrigger>
+              <TabsTrigger value="branches">Branch Performance</TabsTrigger>
+              <TabsTrigger value="inventory">Inventory Reports</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="inventory" className="space-y-4">
+            <TabsContent value="overview" className="space-y-4">
+              <div className="grid grid-cols-2 gap-4 xl:grid-cols-5">
+                <MetricCard label="Total Orders" metric={overview?.totalOrders} icon={<ShoppingCart className="h-4 w-4" aria-hidden />} />
+                <MetricCard label="Agent Orders" metric={overview?.agentOrders} icon={<Users className="h-4 w-4" aria-hidden />} />
+                <MetricCard label="Branch Orders" metric={overview?.branchOrders} icon={<Building2 className="h-4 w-4" aria-hidden />} />
+                <MetricCard label="Products Sold" metric={overview?.totalProductsSold} icon={<Package className="h-4 w-4" aria-hidden />} />
+                <MetricCard label="Gross Sales" metric={overview?.grossSales} icon={<PhilippinePeso className="h-4 w-4" aria-hidden />} moneyFormat />
+                <MetricCard label="Cost of Goods Sold" metric={overview?.costOfGoodsSold} icon={<Wallet className="h-4 w-4" aria-hidden />} moneyFormat unavailable={!canFinancials} unavailableNote="Restricted to System Admin" />
+                <MetricCard label="Gross Profit" metric={overview?.grossProfit} icon={<TrendingUp className="h-4 w-4" aria-hidden />} moneyFormat unavailable={!canFinancials} unavailableNote="Restricted to System Admin" />
+                <MetricCard label="Profit Margin" metric={overview?.profitMargin} icon={<TrendingUp className="h-4 w-4" aria-hidden />} unavailable={!canFinancials} unavailableNote="Restricted to System Admin" />
+              </div>
+
               <div className="grid gap-4 lg:grid-cols-3">
-                <ChartCard
-                  title="Inventory Valuation by Category"
-                  description="Share of total stock value per category."
-                  height="h-[260px]"
-                >
-                  {report.inventoryByCategory.length === 0 ? (
-                    <EmptyState
-                      title="No valuation data"
-                      description="Category valuations appear once products carry stock."
-                    />
+                <ChartCard title="Order Distribution" description="Completed agent vs branch orders in selected period." height="h-[280px]">
+                  {(report.orderComparison?.agentOrders ?? 0) + (report.orderComparison?.branchOrders ?? 0) === 0 ? (
+                    <EmptyState title="No order data" description="Order comparison appears when completed orders exist." />
                   ) : (
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
-                        <Pie
-                          data={report.inventoryByCategory}
-                          innerRadius={50}
-                          outerRadius={90}
-                          paddingAngle={2}
-                          dataKey="value"
-                          nameKey="category"
-                        >
-                          {report.inventoryByCategory.map((_, idx) => (
-                            <Cell
-                              key={idx}
-                              fill={CHART_COLORS[idx % CHART_COLORS.length]}
-                            />
-                          ))}
+                        <Pie data={[{ name: "Agent Orders", value: report.orderComparison?.agentOrders ?? 0 }, { name: "Branch Orders", value: report.orderComparison?.branchOrders ?? 0 }]} innerRadius={60} outerRadius={95} paddingAngle={2} dataKey="value" nameKey="name">
+                          <Cell fill={CHART_COLORS[0]} />
+                          <Cell fill={CHART_COLORS[1]} />
                         </Pie>
-                        <Tooltip
-                          {...tooltipProps}
-                          formatter={(value: number) => formatCurrency(value)}
-                        />
-                        <Legend
-                          verticalAlign="bottom"
-                          height={36}
-                          iconType="circle"
-                          wrapperStyle={{ fontSize: 11 }}
-                        />
+                        <Tooltip {...tooltipProps} />
+                        <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: 11 }} />
                       </PieChart>
                     </ResponsiveContainer>
                   )}
                 </ChartCard>
-
                 <Card className="lg:col-span-2">
-                  <CardHeader>
-                    <CardTitle className="text-base">
-                      Low Stock Products
-                    </CardTitle>
-                  </CardHeader>
+                  <CardHeader><CardTitle className="text-base">Order Type Summary</CardTitle></CardHeader>
                   <CardContent>
-                    {report.lowStockProducts.length === 0 ? (
-                      <EmptyState
-                        title="No low stock products"
-                        description="Every product is currently above its minimum level."
-                      />
-                    ) : (
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead scope="col">Product</TableHead>
-                            <TableHead scope="col">SKU</TableHead>
-                            <TableHead scope="col" className="text-right">
-                              Stock
-                            </TableHead>
-                            <TableHead scope="col" className="text-right">
-                              Minimum
-                            </TableHead>
-                            <TableHead scope="col" className="text-right">
-                              Reorder
-                            </TableHead>
+                    <Table>
+                      <TableHeader><TableRow>
+                        <TableHead scope="col">Order Type</TableHead>
+                        <TableHead scope="col" className="text-right">Orders</TableHead>
+                        <TableHead scope="col" className="text-right">Revenue</TableHead>
+                        <TableHead scope="col" className="text-right">COGS</TableHead>
+                        <TableHead scope="col" className="text-right">Gross Profit</TableHead>
+                      </TableRow></TableHeader>
+                      <TableBody>
+                        {(report.orderTypeSummaries ?? []).map((s) => (
+                          <TableRow key={s.orderType}>
+                            <TableCell className="font-medium text-foreground">{s.orderType === "agent" ? "Agent Orders" : "Branch Orders"}</TableCell>
+                            <TableCell className="text-right tabular-nums">{formatNumber(s.orders)}</TableCell>
+                            <TableCell className="text-right tabular-nums">{money(s.revenue)}</TableCell>
+                            <TableCell className="text-right tabular-nums">{money(s.costOfGoodsSold)}</TableCell>
+                            <TableCell className="text-right tabular-nums">{money(s.grossProfit)}</TableCell>
                           </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {report.lowStockProducts.map((product) => (
-                            <TableRow key={`${product.sku}-${product.name}`}>
-                              <TableCell className="font-medium text-foreground">
-                                {product.name}
-                              </TableCell>
-                              <TableCell className="font-mono text-xs">
-                                {product.sku}
-                              </TableCell>
-                              <TableCell className="text-right tabular-nums">
-                                {product.stock}
-                              </TableCell>
-                              <TableCell className="text-right tabular-nums text-muted-foreground">
-                                {product.minimum}
-                              </TableCell>
-                              <TableCell className="text-right font-medium tabular-nums">
-                                {Math.max(
-                                  0,
-                                  product.minimum * 2 - product.stock,
-                                )}
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
+                        ))}
+                      </TableBody>
+                    </Table>
+                    {!canFinancials && <p className="mt-2 text-xs text-muted-foreground">Cost and profit details are visible to System Admin only.</p>}
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="sales" className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-base font-semibold text-foreground">Sales Analytics</h3>
+                  <p className="text-sm text-muted-foreground">Revenue trends for all, agent, and branch orders.</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Label className="text-xs text-muted-foreground">Period</Label>
+                  <Select value={filters.period ?? "monthly"} onValueChange={(v) => onPeriod(v as ReportPeriod)}>
+                    <SelectTrigger className="w-[140px]" aria-label="Select period"><SelectValue /></SelectTrigger>
+                    <SelectContent>{PERIODS.map((p) => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <StatisticsCard label="All Orders Sales" value={money(report.salesAnalytics?.totals.allOrders)} icon={<PhilippinePeso className="h-4 w-4" aria-hidden />} />
+                <StatisticsCard label="Agent Orders Sales" value={money(report.salesAnalytics?.totals.agentOrders)} icon={<Users className="h-4 w-4" aria-hidden />} />
+                <StatisticsCard label="Branch Orders Sales" value={money(report.salesAnalytics?.totals.branchOrders)} icon={<Building2 className="h-4 w-4" aria-hidden />} />
+                <StatisticsCard label="Selected Period" value={PERIODS.find((p) => p.value === (filters.period ?? "monthly"))?.label ?? "Monthly"} icon={<BarChart3 className="h-4 w-4" aria-hidden />} hint="Custom date range from filters" />
+              </div>
+
+              <ChartCard title="Sales Trend" description="Net sales (gross minus discounts) over the selected period." height="h-[360px]">
+                {(report.salesAnalytics?.points.length ?? 0) === 0 ? (
+                  <EmptyState title="No sales data" description="Sales analytics appear when completed orders exist in the selected range." />
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={report.salesAnalytics?.points ?? []}>
+                      <CartesianGrid {...gridProps} />
+                      <XAxis dataKey="label" {...axisProps} />
+                      <YAxis {...axisProps} tickFormatter={(v) => `₱${formatNumber(Number(v))}`} />
+                      <Tooltip {...tooltipProps} formatter={(value: number, name: string) => [formatCurrency(Number(value)), name]} />
+                      <Legend {...legendProps} />
+                      <Line type="monotone" dataKey="allOrders" name="All Orders" stroke={CHART_COLORS[0]} strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey="agentOrders" name="Agent Orders" stroke={CHART_COLORS[1]} strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey="branchOrders" name="Branch Orders" stroke={CHART_COLORS[2]} strokeWidth={2} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                )}
+              </ChartCard>
+            </TabsContent>
+
+            <TabsContent value="financial" className="space-y-4">
+              <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+                <StatisticsCard label="Gross Sales" value={money(financial?.grossSales)} icon={<PhilippinePeso className="h-4 w-4" aria-hidden />} />
+                <StatisticsCard label="Net Sales" value={money(financial?.netSales)} icon={<PhilippinePeso className="h-4 w-4" aria-hidden />} hint="Gross Sales − Discounts − Returns" />
+                <StatisticsCard label="Cost of Goods Sold" value={canFinancials ? money(financial?.costOfGoodsSold) : "Restricted"} icon={<Wallet className="h-4 w-4" aria-hidden />} hint={canFinancials ? "Cost Price × Quantity Sold" : "System Admin only"} />
+                <StatisticsCard label="Gross Profit" value={canFinancials ? money(financial?.grossProfit) : "Restricted"} icon={<TrendingUp className="h-4 w-4" aria-hidden />} hint={canFinancials ? "Net Sales − COGS" : "System Admin only"} />
+              </div>
+
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Card>
+                  <CardHeader><CardTitle className="text-base">Financial Summary</CardTitle></CardHeader>
+                  <CardContent>
+                    <Table>
+                      <TableBody>
+                        {[
+                          ["Gross Sales", money(financial?.grossSales)],
+                          ["Discounts", money(financial?.discounts)],
+                          ["Returns", money(financial?.returns)],
+                          ["Net Sales", money(financial?.netSales)],
+                          ["Cost of Goods Sold", canFinancials ? money(financial?.costOfGoodsSold) : "Restricted"],
+                          ["Gross Profit", canFinancials ? money(financial?.grossProfit) : "Restricted"],
+                          ["Profit Margin", canFinancials ? (financial?.netProfitMargin === null || financial?.netProfitMargin === undefined ? "N/A" : `${financial.netProfitMargin.toFixed(2)}%`) : "Restricted"],
+                        ].map(([k, v]) => (
+                          <TableRow key={String(k)}>
+                            <TableCell className="font-medium text-foreground">{k}</TableCell>
+                            <TableCell className="text-right tabular-nums">{v}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                    {!canFinancials && <p className="mt-2 text-xs text-muted-foreground">Cost, profit, and margin details are visible to System Admin only.</p>}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader><CardTitle className="text-base">Top-Selling Products</CardTitle></CardHeader>
+                  <CardContent>
+                    {(report.topProducts ?? []).length === 0 ? (
+                      <EmptyState title="No product sales data" description="Top products appear when completed orders exist." />
+                    ) : (
+                      <div className="overflow-auto">
+                        <Table>
+                          <TableHeader><TableRow>
+                            <TableHead scope="col">Product</TableHead>
+                            <TableHead scope="col" className="text-right">Qty</TableHead>
+                            <TableHead scope="col" className="text-right">Sales</TableHead>
+                            <TableHead scope="col" className="text-right">Profit</TableHead>
+                            <TableHead scope="col" className="text-right">Margin</TableHead>
+                          </TableRow></TableHeader>
+                          <TableBody>
+                            {(report.topProducts ?? []).slice(0, 10).map((p) => (
+                              <TableRow key={p.productId ?? p.productName}>
+                                <TableCell className="font-medium text-foreground">{p.productName}</TableCell>
+                                <TableCell className="text-right tabular-nums">{formatNumber(p.quantitySold)}</TableCell>
+                                <TableCell className="text-right tabular-nums">{money(p.totalSales)}</TableCell>
+                                <TableCell className="text-right tabular-nums">{money(p.grossProfit)}</TableCell>
+                                <TableCell className="text-right tabular-nums">{p.profitMargin === null ? "N/A" : `${p.profitMargin.toFixed(2)}%`}</TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
                     )}
                   </CardContent>
                 </Card>
               </div>
             </TabsContent>
 
-            <TabsContent value="bookings" className="space-y-4">
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <StatisticsCard
-                  label="Total Bookings"
-                  value={formatNumber(report.summary.totalBookings)}
-                  icon={<ShoppingCart className="h-4 w-4" aria-hidden />}
-                />
-                <StatisticsCard
-                  label="Completed"
-                  value={formatNumber(report.summary.completedBookings)}
-                  icon={<ShoppingCart className="h-4 w-4" aria-hidden />}
-                />
-                <StatisticsCard
-                  label="Pending"
-                  value={formatNumber(report.summary.pendingBookings)}
-                  icon={<ShoppingCart className="h-4 w-4" aria-hidden />}
-                />
-                <StatisticsCard
-                  label="Completed Revenue"
-                  value={formatCurrency(report.summary.totalRevenue)}
-                  icon={<ShoppingCart className="h-4 w-4" aria-hidden />}
-                  hint="Completed and delivered bookings only"
-                />
-              </div>
-
-              <div className="grid gap-4 lg:grid-cols-2">
-                <ChartCard
-                  title="Booking Volume"
-                  description="Monthly bookings for the selected period."
-                  height="h-[260px]"
-                >
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={report.bookingVolumeMonthly}>
-                      <CartesianGrid {...gridProps} />
-                      <XAxis dataKey="month" {...axisProps} />
-                      <YAxis {...axisProps} />
-                      <Tooltip {...tooltipProps} />
-                      <Bar
-                        dataKey="count"
-                        fill="hsl(var(--chart-1))"
-                        radius={[4, 4, 0, 0]}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </ChartCard>
-
-                <ChartCard
-                  title="Revenue Trend"
-                  description="Monthly completed revenue for the selected period."
-                  height="h-[260px]"
-                >
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={report.bookingRevenueMonthly}>
-                      <CartesianGrid {...gridProps} />
-                      <XAxis dataKey="month" {...axisProps} />
-                      <YAxis
-                        {...axisProps}
-                        tickFormatter={(value) => `${Number(value) / 1000}k`}
-                      />
-                      <Tooltip
-                        {...tooltipProps}
-                        formatter={(value: number) => formatCurrency(value)}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="revenue"
-                        stroke="hsl(var(--chart-1))"
-                        strokeWidth={2}
-                        dot={{ r: 3 }}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </ChartCard>
-              </div>
-
+            <TabsContent value="agents" className="space-y-4">
               <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">Bookings by Status</CardTitle>
-                </CardHeader>
+                <CardHeader><CardTitle className="text-base">Agent Performance Rankings</CardTitle></CardHeader>
                 <CardContent>
-                  {report.bookingsByStatus.length === 0 ? (
-                    <EmptyState
-                      title="No bookings recorded"
-                      description="Status breakdown appears once bookings exist."
-                    />
+                  {(report.agentRankings ?? []).length === 0 ? (
+                    <EmptyState title="No agent data" description="Agent performance appears when agent orders exist in the selected range." />
                   ) : (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead scope="col">Status</TableHead>
-                          <TableHead scope="col" className="text-right">
-                            Count
-                          </TableHead>
-                          <TableHead scope="col" className="text-right">
-                            % of Total
-                          </TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {report.bookingsByStatus.map((row) => (
-                          <TableRow key={row.status}>
-                            <TableCell>
-                              <StatusBadge
-                                variant={getStatusVariant(
-                                  row.status.toLowerCase().replace(/\s+/g, "_"),
-                                )}
-                                label={row.status}
-                              />
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {row.count}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {report.summary.totalBookings === 0
-                                ? "0.0%"
-                                : `${(
-                                    (row.count /
-                                      report.summary.totalBookings) *
-                                    100
-                                  ).toFixed(1)}%`}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                    <div className="overflow-auto">
+                      <Table>
+                        <TableHeader><TableRow>
+                          <TableHead scope="col">Rank</TableHead>
+                          <TableHead scope="col">Agent</TableHead>
+                          <TableHead scope="col" className="text-right">Orders</TableHead>
+                          <TableHead scope="col" className="text-right">Completed</TableHead>
+                          <TableHead scope="col" className="text-right">Revenue</TableHead>
+                          <TableHead scope="col" className="text-right">COGS</TableHead>
+                          <TableHead scope="col" className="text-right">Gross Profit</TableHead>
+                          <TableHead scope="col" className="text-right">Margin</TableHead>
+                        </TableRow></TableHeader>
+                        <TableBody>
+                          {(report.agentRankings ?? []).map((r, i) => (
+                            <TableRow key={r.id ?? r.name}>
+                              <TableCell className="tabular-nums">{i + 1}</TableCell>
+                              <TableCell className="font-medium text-foreground">{r.name}</TableCell>
+                              <TableCell className="text-right tabular-nums">{formatNumber(r.orders)}</TableCell>
+                              <TableCell className="text-right tabular-nums">{formatNumber(r.completedOrders)}</TableCell>
+                              <TableCell className="text-right tabular-nums">{money(r.revenue)}</TableCell>
+                              <TableCell className="text-right tabular-nums">{money(r.costOfGoodsSold)}</TableCell>
+                              <TableCell className="text-right tabular-nums">{money(r.grossProfit)}</TableCell>
+                              <TableCell className="text-right tabular-nums">{r.profitMargin === null ? "N/A" : `${r.profitMargin.toFixed(2)}%`}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
                   )}
                 </CardContent>
               </Card>
             </TabsContent>
 
             <TabsContent value="branches" className="space-y-4">
-              <ChartCard
-                title="Branch Performance"
-                description="Bookings and completed revenue by branch location."
-                height="h-[300px]"
-              >
-                {report.branchPerformance.length === 0 ? (
-                  <EmptyState
-                    title="No branch data"
-                    description="Branch performance appears once bookings exist."
-                  />
-                ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={report.branchPerformance}>
-                      <CartesianGrid {...gridProps} />
-                      <XAxis dataKey="branch" {...axisProps} />
-                      <YAxis yAxisId="bookings" {...axisProps} />
-                      <YAxis
-                        yAxisId="revenue"
-                        orientation="right"
-                        {...axisProps}
-                        tickFormatter={(value) =>
-                          `${Number(value) / 1000}k`
-                        }
-                      />
-                      <Tooltip
-                        {...tooltipProps}
-                        formatter={(value: number, name: string) =>
-                          name === "revenue" ? formatCurrency(value) : value
-                        }
-                      />
-                      <Legend {...legendProps} />
-                      <Bar
-                        yAxisId="bookings"
-                        dataKey="bookings"
-                        fill="hsl(var(--chart-1))"
-                        radius={[4, 4, 0, 0]}
-                      />
-                      <Bar
-                        yAxisId="revenue"
-                        dataKey="revenue"
-                        fill="hsl(var(--chart-2))"
-                        radius={[4, 4, 0, 0]}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
-                )}
-              </ChartCard>
-
               <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">Branch Summary</CardTitle>
-                </CardHeader>
+                <CardHeader><CardTitle className="text-base">Branch Performance Rankings</CardTitle></CardHeader>
                 <CardContent>
-                  {report.branchPerformance.length === 0 ? (
-                    <EmptyState
-                      title="No branch data"
-                      description="Branch performance appears once bookings exist."
-                    />
+                  {(report.branchRankings ?? []).length === 0 ? (
+                    <EmptyState title="No branch data" description="Branch performance appears when branch orders exist in the selected range." />
                   ) : (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
+                    <div className="overflow-auto">
+                      <Table>
+                        <TableHeader><TableRow>
+                          <TableHead scope="col">Rank</TableHead>
                           <TableHead scope="col">Branch</TableHead>
-                          <TableHead scope="col" className="text-right">
-                            Bookings
-                          </TableHead>
-                          <TableHead scope="col" className="text-right">
-                            Completed
-                          </TableHead>
-                          <TableHead scope="col" className="text-right">
-                            Completed Revenue
-                          </TableHead>
-                          <TableHead scope="col" className="text-right">
-                            Avg Completed Revenue
-                          </TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {report.branchPerformance.map((branch) => (
-                          <TableRow key={branch.branch}>
-                            <TableCell className="font-medium text-foreground">
-                              {branch.branch}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {branch.bookings}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {branch.completed}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {formatCurrency(branch.revenue)}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {formatCurrency(
-                                branch.completed === 0
-                                  ? 0
-                                  : Math.round(
-                                      branch.revenue / branch.completed,
-                                    ),
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                          <TableHead scope="col" className="text-right">Orders</TableHead>
+                          <TableHead scope="col" className="text-right">Completed</TableHead>
+                          <TableHead scope="col" className="text-right">Revenue</TableHead>
+                          <TableHead scope="col" className="text-right">COGS</TableHead>
+                          <TableHead scope="col" className="text-right">Gross Profit</TableHead>
+                          <TableHead scope="col" className="text-right">Margin</TableHead>
+                        </TableRow></TableHeader>
+                        <TableBody>
+                          {(report.branchRankings ?? []).map((r, i) => (
+                            <TableRow key={r.id ?? r.name}>
+                              <TableCell className="tabular-nums">{i + 1}</TableCell>
+                              <TableCell className="font-medium text-foreground">{r.name}</TableCell>
+                              <TableCell className="text-right tabular-nums">{formatNumber(r.orders)}</TableCell>
+                              <TableCell className="text-right tabular-nums">{formatNumber(r.completedOrders)}</TableCell>
+                              <TableCell className="text-right tabular-nums">{money(r.revenue)}</TableCell>
+                              <TableCell className="text-right tabular-nums">{money(r.costOfGoodsSold)}</TableCell>
+                              <TableCell className="text-right tabular-nums">{money(r.grossProfit)}</TableCell>
+                              <TableCell className="text-right tabular-nums">{r.profitMargin === null ? "N/A" : `${r.profitMargin.toFixed(2)}%`}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
                   )}
                 </CardContent>
               </Card>
             </TabsContent>
 
-            <TabsContent value="agents" className="space-y-4">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">
-                    Agent Performance
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {report.agentPerformance.length === 0 ? (
-                    <EmptyState
-                      title="No agent data"
-                      description="Agent performance appears once bookings exist."
-                    />
+            <TabsContent value="inventory" className="space-y-4">
+              <div className="grid gap-4 lg:grid-cols-3">
+                <ChartCard title="Inventory Valuation by Category" description="Estimated stock value by category (cost basis)." height="h-[280px]">
+                  {report.inventoryByCategory.length === 0 ? (
+                    <EmptyState title="No valuation data" description="Category valuations appear once products carry stock." />
                   ) : (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead scope="col">Agent</TableHead>
-                          <TableHead scope="col" className="text-right">
-                            Bookings
-                          </TableHead>
-                          <TableHead scope="col" className="text-right">
-                            Completed
-                          </TableHead>
-                          <TableHead scope="col" className="text-right">
-                            Completed Revenue
-                          </TableHead>
-                          <TableHead scope="col" className="text-right">
-                            Avg Completed Revenue
-                          </TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {report.agentPerformance.map((agent) => (
-                          <TableRow key={agent.agent}>
-                            <TableCell className="font-medium text-foreground">
-                              {agent.agent}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {agent.bookings}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {agent.completed}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {formatCurrency(agent.revenue)}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {formatCurrency(
-                                agent.completed === 0
-                                  ? 0
-                                  : Math.round(
-                                      agent.revenue / agent.completed,
-                                    ),
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie data={report.inventoryByCategory} innerRadius={55} outerRadius={90} paddingAngle={2} dataKey="value" nameKey="category">
+                          {report.inventoryByCategory.map((_, i) => <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
+                        </Pie>
+                        <Tooltip {...tooltipProps} formatter={(value: number) => formatCurrency(Number(value))} />
+                        <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: 11 }} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  )}
+                </ChartCard>
+
+                <Card className="lg:col-span-2">
+                  <CardHeader><CardTitle className="text-base">Low Stock Products</CardTitle></CardHeader>
+                  <CardContent>
+                    {report.lowStockProducts.length === 0 ? (
+                      <EmptyState title="No low stock products" description="Every product is currently above its minimum level." />
+                    ) : (
+                      <div className="overflow-auto">
+                        <Table>
+                          <TableHeader><TableRow>
+                            <TableHead scope="col">Product</TableHead>
+                            <TableHead scope="col">SKU</TableHead>
+                            <TableHead scope="col" className="text-right">Stock</TableHead>
+                            <TableHead scope="col" className="text-right">Minimum</TableHead>
+                          </TableRow></TableHeader>
+                          <TableBody>
+                            {report.lowStockProducts.map((p) => (
+                              <TableRow key={`${p.sku}-${p.name}`}>
+                                <TableCell className="font-medium text-foreground">{p.name}</TableCell>
+                                <TableCell className="font-mono text-xs">{p.sku}</TableCell>
+                                <TableCell className="text-right tabular-nums">{p.stock}</TableCell>
+                                <TableCell className="text-right tabular-nums text-muted-foreground">{p.minimum}</TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+
+              <Card>
+                <CardHeader><CardTitle className="text-base">Top-Selling Products</CardTitle></CardHeader>
+                <CardContent>
+                  {(report.topProducts ?? []).length === 0 ? (
+                    <EmptyState title="No product sales data" description="Top-selling products appear when completed orders exist." />
+                  ) : (
+                    <div className="overflow-auto">
+                      <Table>
+                        <TableHeader><TableRow>
+                          <TableHead scope="col">Product</TableHead>
+                          <TableHead scope="col" className="text-right">Qty Sold</TableHead>
+                          <TableHead scope="col" className="text-right">Cost Price</TableHead>
+                          <TableHead scope="col" className="text-right">Selling Price</TableHead>
+                          <TableHead scope="col" className="text-right">Total Sales</TableHead>
+                          <TableHead scope="col" className="text-right">Total Cost</TableHead>
+                          <TableHead scope="col" className="text-right">Gross Profit</TableHead>
+                          <TableHead scope="col" className="text-right">Margin</TableHead>
+                        </TableRow></TableHeader>
+                        <TableBody>
+                          {(report.topProducts ?? []).map((p) => (
+                            <TableRow key={p.productId ?? p.productName}>
+                              <TableCell className="font-medium text-foreground">{p.productName}</TableCell>
+                              <TableCell className="text-right tabular-nums">{formatNumber(p.quantitySold)}</TableCell>
+                              <TableCell className="text-right tabular-nums">{money(p.costPrice)}</TableCell>
+                              <TableCell className="text-right tabular-nums">{money(p.sellingPrice)}</TableCell>
+                              <TableCell className="text-right tabular-nums">{money(p.totalSales)}</TableCell>
+                              <TableCell className="text-right tabular-nums">{money(p.totalCost)}</TableCell>
+                              <TableCell className="text-right tabular-nums">{money(p.grossProfit)}</TableCell>
+                              <TableCell className="text-right tabular-nums">{p.profitMargin === null ? "N/A" : `${p.profitMargin.toFixed(2)}%`}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
                   )}
                 </CardContent>
               </Card>

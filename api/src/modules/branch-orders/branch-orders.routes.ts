@@ -8,6 +8,7 @@ import {
 import {
   applyBranchOrderDiscountController,
   assignBranchOrderController,
+  bulkDeleteBranchOrdersController,
   createBranchOrderController,
   deleteBranchOrderController,
   getBranchOrderController,
@@ -20,6 +21,7 @@ import {
   applyBranchOrderDiscountDto,
   assignBranchOrderDto,
   branchOrderParamsDto,
+  bulkDeleteBranchOrdersDto,
   createBranchOrderDto,
   listBranchOrdersQueryDto,
   updateBranchOrderDto,
@@ -36,6 +38,13 @@ branchOrdersRouter.get(
   "/",
   validateQuery(listBranchOrdersQueryDto),
   listBranchOrdersController,
+);
+
+branchOrdersRouter.post(
+  "/bulk-delete",
+  requireRole("SUPER_ADMIN"),
+  validateBody(bulkDeleteBranchOrdersDto),
+  bulkDeleteBranchOrdersController,
 );
 
 branchOrdersRouter.get(

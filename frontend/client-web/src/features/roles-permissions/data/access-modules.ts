@@ -83,8 +83,8 @@ export const ACCESS_MODULES: AccessModule[] = [
   },
   {
     key: "reports",
-    label: "Reports",
-    description: "Generate and view analytics reports.",
+    label: "Analytics & Reports",
+    description: "Generate and view analytics and financial reports.",
     icon: FileBarChart,
     permissions: ["reports.view"],
   },

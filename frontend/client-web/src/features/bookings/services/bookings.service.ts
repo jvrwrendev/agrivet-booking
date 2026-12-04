@@ -250,3 +250,10 @@ export async function applyBookingDiscount(
   );
   return toBooking(booking);
 }
+
+export async function bulkDeleteBookings(input: { ids?: string[]; all?: boolean }): Promise<{ deleted: number; message: string }> {
+  return request<{ deleted: number; message: string }>("/bookings/bulk-delete", {
+    method: "POST",
+    body: input,
+  });
+}

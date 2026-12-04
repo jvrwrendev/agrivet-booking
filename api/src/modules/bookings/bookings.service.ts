@@ -23,6 +23,7 @@ import {
 import type {
   ApplyBookingDiscountDto,
   AssignBookingDto,
+  BulkDeleteBookingsDto,
   CreateBookingDto,
   ListBookingsQueryDto,
   UpdateBookingDto,
@@ -290,6 +291,7 @@ async function buildItems(
       name: true,
       sku: true,
       sellingPrice: true,
+      costPrice: true,
       status: true,
     },
   });
@@ -304,12 +306,14 @@ async function buildItems(
       throw Errors.badRequest(`Product is inactive: ${product.name}`);
     }
     const unitPrice = Number(product.sellingPrice);
+    const costPrice = Number(product.costPrice);
     return {
       productId: product.id,
       productName: product.name,
       sku: product.sku,
       quantity: item.quantity,
       unitPrice,
+      costPrice,
       subtotal: unitPrice * item.quantity,
     };
   });
@@ -638,6 +642,7 @@ export async function createBooking(
               sku: item.sku,
               quantity: item.quantity,
               unitPrice: item.unitPrice,
+              costPrice: item.costPrice,
               subtotal: item.subtotal,
             })),
           },
@@ -838,6 +843,38 @@ export async function deleteBooking(
     }
     await tx.booking.delete({ where: { id } });
   });
+}
+
+export async function bulkDeleteBookings(
+  input: BulkDeleteBookingsDto,
+  actor: BookingActor,
+): Promise<{ deleted: number }> {
+  if (actor.role !== "SUPER_ADMIN") {
+    throw Errors.forbidden("Only the system admin can bulk delete bookings");
+  }
+
+  const ids = input.all
+    ? (
+        await prisma.booking.findMany({
+          select: { id: true },
+        })
+      ).map((b) => b.id)
+    : Array.from(new Set(input.ids ?? []));
+
+  if (ids.length === 0) return { deleted: 0 };
+
+  for (const id of ids) {
+    const has = await prisma.$transaction(async (tx) => hasOutstandingCommittedStock(tx, id));
+    if (has) {
+      const b = await prisma.booking.findUnique({ where: { id }, select: { reference: true } });
+      throw Errors.conflict(
+        `Booking ${b?.reference ?? id} has committed stock. Cancel/release stock before deleting.`,
+      );
+    }
+  }
+
+  const result = await prisma.booking.deleteMany({ where: { id: { in: ids } } });
+  return { deleted: result.count };
 }
 
 export async function updateBookingStatus(

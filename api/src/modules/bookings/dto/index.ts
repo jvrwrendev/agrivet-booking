@@ -136,3 +136,14 @@ export const recordBookingDepositDto = z.object({
   reference: z.string().trim().max(120).optional(),
 });
 export type RecordBookingDepositDto = z.infer<typeof recordBookingDepositDto>;
+
+export const bulkDeleteBookingsDto = z
+  .object({
+    ids: z.array(z.string().trim().min(1).max(100)).max(500).optional(),
+    all: z.boolean().optional(),
+  })
+  .refine(
+    (d) => d.all === true || (Array.isArray(d.ids) && d.ids.length > 0),
+    { message: "Provide ids or set all to true" },
+  );
+export type BulkDeleteBookingsDto = z.infer<typeof bulkDeleteBookingsDto>;

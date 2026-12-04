@@ -7,13 +7,20 @@ import type {
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "/api/v1";
 
+export type ReportPeriod = "daily" | "weekly" | "monthly" | "yearly";
+export type ReportOrderType = "all" | "agent" | "branch";
+
 export interface ReportFilters {
   dateFrom?: string;
   dateTo?: string;
   branchId?: string;
   agentId?: string;
-  status?: string;
+  productId?: string;
   categoryId?: string;
+  orderType?: ReportOrderType;
+  period?: ReportPeriod;
+  // legacy
+  status?: string;
 }
 
 function reportQuery(filters: ReportFilters = {}): Record<string, string | undefined> {
@@ -26,14 +33,15 @@ function reportQuery(filters: ReportFilters = {}): Record<string, string | undef
         : undefined,
     agentId:
       filters.agentId && filters.agentId !== "all" ? filters.agentId : undefined,
-    status:
-      filters.status && filters.status !== "all"
-        ? filters.status.toUpperCase()
-        : undefined,
+    productId:
+      filters.productId && filters.productId !== "all" ? filters.productId : undefined,
     categoryId:
       filters.categoryId && filters.categoryId !== "all"
         ? filters.categoryId
         : undefined,
+    orderType:
+      filters.orderType && filters.orderType !== "all" ? filters.orderType : undefined,
+    period: filters.period || undefined,
   };
 }
 

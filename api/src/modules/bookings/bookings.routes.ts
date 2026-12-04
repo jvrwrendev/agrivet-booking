@@ -8,6 +8,7 @@ import {
 import {
   applyBookingDiscountController,
   assignBookingController,
+  bulkDeleteBookingsController,
   recordBookingDepositController,
   createBookingController,
   deleteBookingController,
@@ -20,6 +21,7 @@ import {
 import {
   applyBookingDiscountDto,
   assignBookingDto,
+  bulkDeleteBookingsDto,
   recordBookingDepositDto,
   bookingParamsDto,
   createBookingDto,
@@ -36,6 +38,13 @@ bookingsRouter.get(
   "/",
   validateQuery(listBookingsQueryDto),
   listBookingsController,
+);
+
+bookingsRouter.post(
+  "/bulk-delete",
+  requireRole("SUPER_ADMIN"),
+  validateBody(bulkDeleteBookingsDto),
+  bulkDeleteBookingsController,
 );
 
 bookingsRouter.get(

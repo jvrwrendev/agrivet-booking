@@ -643,6 +643,73 @@ export interface ApplyBranchOrderDiscountPayloadDto {
 /* Reports wire types                                                  */
 /* ------------------------------------------------------------------ */
 
+export interface ComparisonMetricDto {
+  value: number;
+  previousValue: number;
+  changePercent: number | null;
+}
+
+export interface AnalyticsOverviewDto {
+  totalOrders: ComparisonMetricDto;
+  agentOrders: ComparisonMetricDto;
+  branchOrders: ComparisonMetricDto;
+  totalProductsSold: ComparisonMetricDto;
+  grossSales: ComparisonMetricDto;
+  costOfGoodsSold: ComparisonMetricDto | null;
+  grossProfit: ComparisonMetricDto | null;
+  profitMargin: ComparisonMetricDto | null;
+}
+
+export interface SalesPointDto {
+  label: string;
+  periodStart: string;
+  allOrders: number;
+  agentOrders: number;
+  branchOrders: number;
+}
+
+export interface FinancialSummaryDto {
+  grossSales: number;
+  discounts: number;
+  returns: number;
+  netSales: number;
+  costOfGoodsSold: number | null;
+  grossProfit: number | null;
+  netProfitMargin: number | null;
+}
+
+export interface OrderTypeSummaryDto {
+  orderType: "agent" | "branch";
+  orders: number;
+  revenue: number;
+  costOfGoodsSold: number | null;
+  grossProfit: number | null;
+}
+
+export interface TopProductReportDto {
+  productId: string | null;
+  productName: string;
+  image?: string | null;
+  quantitySold: number;
+  costPrice: number | null;
+  sellingPrice: number;
+  totalSales: number;
+  totalCost: number | null;
+  grossProfit: number | null;
+  profitMargin: number | null;
+}
+
+export interface PerformanceRankingDto {
+  id: string | null;
+  name: string;
+  orders: number;
+  completedOrders: number;
+  revenue: number;
+  costOfGoodsSold: number | null;
+  grossProfit: number | null;
+  profitMargin: number | null;
+}
+
 export interface ReportsBundleDto {
   generatedAt: string;
   filters: {
@@ -650,9 +717,26 @@ export interface ReportsBundleDto {
     dateTo: string;
     branchId: string | null;
     agentId: string | null;
-    status: BookingStatusDto | null;
+    productId?: string | null;
+    status?: BookingStatusDto | null;
     categoryId: string | null;
+    orderType?: "all" | "agent" | "branch";
+    period?: "daily" | "weekly" | "monthly" | "yearly";
   };
+  permissions?: { canViewFinancials: boolean };
+  overview?: AnalyticsOverviewDto;
+  salesAnalytics?: {
+    period: "daily" | "weekly" | "monthly" | "yearly";
+    points: SalesPointDto[];
+    totals: { allOrders: number; agentOrders: number; branchOrders: number };
+  };
+  financial?: FinancialSummaryDto;
+  orderComparison?: { agentOrders: number; branchOrders: number };
+  orderTypeSummaries?: OrderTypeSummaryDto[];
+  topProducts?: TopProductReportDto[];
+  agentRankings?: PerformanceRankingDto[];
+  branchRankings?: PerformanceRankingDto[];
+  // Backward compat for dashboard/existing consumers
   summary: {
     totalBookings: number;
     completedBookings: number;
@@ -685,4 +769,12 @@ export interface ReportsBundleDto {
 }
 
 export type ReportExportFormat = "csv" | "excel" | "pdf";
-export type ReportSection = "all" | "bookings" | "inventory" | "branches" | "agents";
+export type ReportSection =
+  | "all"
+  | "overview"
+  | "sales"
+  | "financial"
+  | "agents"
+  | "branches"
+  | "inventory"
+  | "bookings";

@@ -5,6 +5,7 @@ import * as branchOrdersService from "./branch-orders.service.js";
 import type {
   ApplyBranchOrderDiscountDto,
   AssignBranchOrderDto,
+  BulkDeleteBranchOrdersDto,
   CreateBranchOrderDto,
   ListBranchOrdersQueryDto,
   UpdateBranchOrderDto,
@@ -74,6 +75,16 @@ export const deleteBranchOrderController = asyncHandler(
     return sendSuccess(res, {
       message: "Branch order deleted successfully",
     });
+  },
+);
+
+export const bulkDeleteBranchOrdersController = asyncHandler(
+  async (
+    req: AuthenticatedRequest<Record<string, never>, unknown, BulkDeleteBranchOrdersDto>,
+    res,
+  ) => {
+    const result = await branchOrdersService.bulkDeleteBranchOrders(req.body, actor(req));
+    return sendSuccess(res, { ...result, message: `${result.deleted} branch order(s) deleted` });
   },
 );
 

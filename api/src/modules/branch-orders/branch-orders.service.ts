@@ -21,6 +21,7 @@ import {
 import type {
   ApplyBranchOrderDiscountDto,
   AssignBranchOrderDto,
+  BulkDeleteBranchOrdersDto,
   CreateBranchOrderDto,
   ListBranchOrdersQueryDto,
   UpdateBranchOrderDto,
@@ -287,6 +288,7 @@ async function buildItems(
       name: true,
       sku: true,
       sellingPrice: true,
+      costPrice: true,
       status: true,
     },
   });
@@ -301,12 +303,14 @@ async function buildItems(
       throw Errors.badRequest(`Product is inactive: ${product.name}`);
     }
     const unitPrice = Number(product.sellingPrice);
+    const costPrice = Number(product.costPrice);
     return {
       productId: product.id,
       productName: product.name,
       sku: product.sku,
       quantity: item.quantity,
       unitPrice,
+      costPrice,
       subtotal: unitPrice * item.quantity,
     };
   });
@@ -603,6 +607,7 @@ export async function createBranchOrder(
               sku: item.sku,
               quantity: item.quantity,
               unitPrice: item.unitPrice,
+              costPrice: item.costPrice,
               subtotal: item.subtotal,
             })),
           },
@@ -749,6 +754,34 @@ export async function deleteBranchOrder(
     }
     await tx.branchOrder.delete({ where: { id } });
   });
+}
+
+export async function bulkDeleteBranchOrders(
+  input: BulkDeleteBranchOrdersDto,
+  actor: BranchOrderActor,
+): Promise<{ deleted: number }> {
+  if (actor.role !== "SUPER_ADMIN") {
+    throw Errors.forbidden("Only the system admin can bulk delete branch orders");
+  }
+
+  const ids = input.all
+    ? (await prisma.branchOrder.findMany({ select: { id: true } })).map((o) => o.id)
+    : Array.from(new Set(input.ids ?? []));
+
+  if (ids.length === 0) return { deleted: 0 };
+
+  for (const id of ids) {
+    const has = await prisma.$transaction(async (tx) => hasOutstandingCommittedStock(tx, id));
+    if (has) {
+      const o = await prisma.branchOrder.findUnique({ where: { id }, select: { reference: true } });
+      throw Errors.conflict(
+        `Branch order ${o?.reference ?? id} has committed stock. Release stock before deleting.`,
+      );
+    }
+  }
+
+  const result = await prisma.branchOrder.deleteMany({ where: { id: { in: ids } } });
+  return { deleted: result.count };
 }
 
 export async function updateBranchOrderStatus(

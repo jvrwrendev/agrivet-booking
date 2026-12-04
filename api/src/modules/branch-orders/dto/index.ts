@@ -106,3 +106,14 @@ export type AssignBranchOrderDto = z.infer<typeof assignBranchOrderDto>;
 export type ApplyBranchOrderDiscountDto = z.infer<
   typeof applyBranchOrderDiscountDto
 >;
+
+export const bulkDeleteBranchOrdersDto = z
+  .object({
+    ids: z.array(z.string().trim().min(1).max(100)).max(500).optional(),
+    all: z.boolean().optional(),
+  })
+  .refine(
+    (d) => d.all === true || (Array.isArray(d.ids) && d.ids.length > 0),
+    { message: "Provide ids or set all to true" },
+  );
+export type BulkDeleteBranchOrdersDto = z.infer<typeof bulkDeleteBranchOrdersDto>;

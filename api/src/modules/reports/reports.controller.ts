@@ -17,7 +17,7 @@ type ReportsRequest = AuthenticatedRequest<
 export const getReportsController = asyncHandler(
   async (req: ReportsRequest, res) => {
     const query = req.query as unknown as ReportsQueryDto;
-    const report = await reportsService.generateReports(query);
+    const report = await reportsService.generateReports(query, req.user?.role);
     return sendSuccess(res, report);
   },
 );
@@ -25,7 +25,7 @@ export const getReportsController = asyncHandler(
 export const exportReportsController = asyncHandler(
   async (req: ReportsRequest, res) => {
     const query = req.query as unknown as ReportExportQueryDto;
-    const file = await reportsService.generateReportExport(query);
+    const file = await reportsService.generateReportExport(query, req.user?.role);
     res.setHeader("Content-Type", file.contentType);
     res.setHeader(
       "Content-Disposition",

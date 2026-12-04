@@ -135,7 +135,7 @@ export const navGroups: NavGroup[] = [
     label: "Analytics",
     items: [
       {
-        title: "Reports",
+        title: "Analytics & Reports",
         href: "/reports",
         icon: FileBarChart,
         permission: "reports.view",
