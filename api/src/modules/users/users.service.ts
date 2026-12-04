@@ -145,6 +145,7 @@ export async function createUser(
         passwordHash: await hashPassword(input.password),
         role: input.role,
         status: input.status,
+        emailVerified: new Date(),
         contactNumber: input.contactNumber || null,
         address:
           input.addressParts && hasAddress(input.addressParts)

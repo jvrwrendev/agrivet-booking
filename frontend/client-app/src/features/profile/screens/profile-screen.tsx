@@ -2,6 +2,8 @@ import { colors } from "@/theme";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  Image,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -18,6 +20,7 @@ import {
   Moon,
   SquarePen,
   User,
+  X,
 } from "lucide-react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -58,6 +61,7 @@ export function ProfileScreen() {
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [signOutVisible, setSignOutVisible] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [avatarPreviewOpen, setAvatarPreviewOpen] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -167,14 +171,22 @@ export function ProfileScreen() {
         {/* Profile Avatar & Info */}
         <View className="items-center my-4">
           <View className="relative">
-            <View className="h-24 w-24 rounded-full border-2 border-primary p-0.5 items-center justify-center bg-card">
+            <Pressable
+              onPress={() => {
+                if (user.avatar) setAvatarPreviewOpen(true);
+              }}
+              accessibilityRole={user.avatar ? "button" : undefined}
+              accessibilityLabel={user.avatar ? "Expand profile image" : undefined}
+              disabled={!user.avatar}
+              className="h-24 w-24 rounded-full border-2 border-primary p-0.5 items-center justify-center bg-card active:opacity-90"
+            >
               <Avatar
                 name={user.fullName || "User"}
                 uri={user.avatar}
                 size="xl"
                 className="h-full w-full"
               />
-            </View>
+            </Pressable>
             <Pressable
               onPress={() => navigation.navigate("ProfileEdit")}
               accessibilityRole="button"
@@ -348,6 +360,44 @@ export function ProfileScreen() {
           </Text>
         </View>
       </ScrollView>
+
+      <Modal
+        visible={avatarPreviewOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setAvatarPreviewOpen(false)}
+      >
+        <Pressable
+          className="flex-1 items-center justify-center bg-black/85 px-6"
+          onPress={() => setAvatarPreviewOpen(false)}
+          accessibilityRole="button"
+          accessibilityLabel="Close image preview"
+        >
+          <Pressable
+            onPress={() => {}}
+            className="w-full max-w-md items-center"
+          >
+            <View className="mb-4 w-full flex-row justify-end">
+              <Pressable
+                onPress={() => setAvatarPreviewOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                className="h-10 w-10 items-center justify-center rounded-full bg-white/15 active:bg-white/25"
+              >
+                <X size={20} color="#FFFFFF" />
+              </Pressable>
+            </View>
+            {user.avatar ? (
+              <Image
+                source={{ uri: user.avatar }}
+                resizeMode="contain"
+                accessibilityLabel="Expanded profile image"
+                className="h-[70vh] w-full rounded-2xl"
+              />
+            ) : null}
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <ConfirmationDialog
         visible={signOutVisible}

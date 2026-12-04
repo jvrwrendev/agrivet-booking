@@ -410,7 +410,6 @@ function assertAssignedActor(
   if (actor.role !== "ADMIN" && actor.role !== "SUPER_ADMIN") return;
   if (
     booking.assignedAdminId &&
-    actor.role !== "SUPER_ADMIN" &&
     booking.assignedAdminId !== actor.id
   ) {
     throw Errors.forbidden(
@@ -727,6 +726,7 @@ export async function updateBooking(
   const updated = await prisma.$transaction(async (tx) => {
     const booking = await mustGetBooking(id, tx);
     assertNotTerminal(booking);
+    assertAssignedActor(booking, actor);
 
     let itemsUpdate: Prisma.BookingItemCreateWithoutBookingInput[] | undefined;
     let subtotal = Number(booking.subtotal);
@@ -822,9 +822,15 @@ export async function updateBooking(
   return toBookingView(updated);
 }
 
-export async function deleteBooking(id: string): Promise<void> {
+export async function deleteBooking(
+  id: string,
+  actor: BookingActor,
+): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const booking = await mustGetBooking(id, tx);
+    if (booking.assignedAdminId && booking.assignedAdminId !== actor.id) {
+      throw Errors.forbidden("Only the assigned admin can delete this booking");
+    }
     if (await hasOutstandingCommittedStock(tx, booking.id)) {
       throw Errors.conflict(
         "Cancel the booking and release stock before deleting it",
@@ -934,6 +940,10 @@ export async function assignBooking(
   input: AssignBookingDto,
   actor: BookingActor,
 ): Promise<BookingView> {
+  if (actor.role !== "SUPER_ADMIN") {
+    throw Errors.forbidden("Only the system admin can assign or reassign bookings");
+  }
+
   const updated = await prisma.$transaction(async (tx) => {
     const booking = await mustGetBooking(id, tx);
     assertNotTerminal(booking);
@@ -977,6 +987,10 @@ export async function unassignBooking(
   id: string,
   actor: BookingActor,
 ): Promise<BookingView> {
+  if (actor.role !== "SUPER_ADMIN") {
+    throw Errors.forbidden("Only the system admin can assign or reassign bookings");
+  }
+
   const updated = await prisma.$transaction(async (tx) => {
     const booking = await mustGetBooking(id, tx);
     assertNotTerminal(booking);
@@ -1024,6 +1038,7 @@ export async function recordBookingDeposit(
   const updated = await prisma.$transaction(async (tx) => {
     const booking = await mustGetBooking(id, tx);
     assertBookingAccess(booking, actor);
+    assertAssignedActor(booking, actor);
     if (actor.role !== "ADMIN" && actor.role !== "SUPER_ADMIN" && actor.role !== "BRANCH") {
       throw Errors.forbidden("Not allowed");
     }
@@ -1061,6 +1076,7 @@ export async function applyBookingDiscount(
   const updated = await prisma.$transaction(async (tx) => {
     const booking = await mustGetBooking(id, tx);
     assertNotTerminal(booking);
+    assertAssignedActor(booking, actor);
     const subtotal = Number(booking.subtotal);
     if (input.discount > subtotal) {
       throw Errors.badRequest("Discount cannot exceed the subtotal");

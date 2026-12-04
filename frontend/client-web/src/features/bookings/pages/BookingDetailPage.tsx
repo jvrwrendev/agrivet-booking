@@ -142,7 +142,7 @@ export function BookingDetailPage() {
   const timeline = buildTimeline(booking);
   const canUpdate = can("bookings.update");
   const isAssignedToMe = !!user?.id && booking.assignedAdminId === user.id;
-  const canProcessBooking = isAssignedToMe || isSuperAdmin;
+  const canProcessBooking = isAssignedToMe;
   const isTerminal = TERMINAL_STATUSES.includes(booking.status);
 
   const actionButtons = buildActionButtons(booking, { canProcess: canUpdate && canProcessBooking }, {
@@ -207,10 +207,10 @@ export function BookingDetailPage() {
           {canUpdate && !isTerminal && (isSuperAdmin || isAssignedToMe) && (
             <Button size="sm" variant="outline" onClick={() => setCancelOpen(true)}><XCircle className="h-4 w-4" aria-hidden />Cancel</Button>
           )}
-          {isAdminUser && !isTerminal && booking.status === "accepted" && !booking.assignedAdminId && (
+          {isSuperAdmin && !isTerminal && booking.status === "accepted" && !booking.assignedAdminId && (
             <Button size="sm" onClick={() => setAssignmentOpen(true)}><UserCheck className="h-4 w-4" aria-hidden />Assign Booking</Button>
           )}
-          {isAdminUser && !isTerminal && booking.assignedAdminId && (
+          {isSuperAdmin && !isTerminal && !!booking.assignedAdminId && (
             <Button size="sm" variant="outline" onClick={() => setAssignmentOpen(true)}><RefreshCw className="h-4 w-4" aria-hidden />Re-Assign</Button>
           )}
           {canDelete && (
@@ -222,7 +222,15 @@ export function BookingDetailPage() {
         </div>
       </div>
 
-      {!isSuperAdmin && booking.assignedAdminId && !isAssignedToMe && !["completed", "cancelled", "rejected"].includes(booking.status) && (
+      {booking.status === "assigned" && booking.assignedAdminName && (
+        <div className="flex items-start gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <div>
+            Assigned to <span className="font-medium text-foreground">{booking.assignedAdminName}</span>. Awaiting acceptance by the assigned admin.
+          </div>
+        </div>
+      )}
+      {booking.assignedAdminId && !isAssignedToMe && !isTerminal && booking.status !== "assigned" && (
         <div className="flex items-start gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <div>
@@ -358,6 +366,12 @@ export function BookingDetailPage() {
             <InfoRow icon={<CalendarDays className="h-4 w-4" aria-hidden />} label="Booking date" value={formatDate(booking.bookingDate)} />
             <InfoRow icon={<Truck className="h-4 w-4" aria-hidden />} label="Pickup date" value={formatDate(booking.pickupDate)} />
             <InfoRow icon={<UserCheck className="h-4 w-4" aria-hidden />} label="Assigned admin" value={booking.assignedAdminName ?? "Unassigned"} />
+            {booking.assignedByName ? (
+              <InfoRow icon={<UserCheck className="h-4 w-4" aria-hidden />} label="Assigned by" value={booking.assignedByName} />
+            ) : null}
+            {booking.assignmentDate ? (
+              <InfoRow icon={<Clock3 className="h-4 w-4" aria-hidden />} label="Assignment date" value={formatDateTime(booking.assignmentDate)} />
+            ) : null}
             <InfoRow icon={<Clock3 className="h-4 w-4" aria-hidden />} label="Last updated" value={formatDateTime(booking.updatedAt)} />
             {booking.notes ? (
               <div className="rounded-md border bg-muted/20 p-3">

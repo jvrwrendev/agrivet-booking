@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Phone } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -23,6 +23,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { formatDate, initials } from "@/lib/utils";
 
 export function AgentsListPage() {
+  const navigate = useNavigate();
   const { agents, loading, error, refresh, toggleStatus } = useAgentsStore();
   const { bookings } = useBookingsStore();
   const { can } = usePermissions();
@@ -168,6 +169,7 @@ export function AgentsListPage() {
         loading={loading}
         error={error}
         onRetry={refresh}
+        onRowClick={(a) => navigate(`/agents/${a.id}`)}
         toolbar={
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger aria-label="Filter by status" className="h-10 w-full sm:w-[160px]">

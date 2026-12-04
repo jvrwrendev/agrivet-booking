@@ -9,6 +9,7 @@ import {
   Package,
   PhilippinePeso,
   ReceiptText,
+  RefreshCw,
   ShieldAlert,
   Tag,
   User,
@@ -101,7 +102,7 @@ export function AgentOrderDetailPage() {
   const agent = booking.agentId ? agents.find((a) => a.id === booking.agentId) : undefined;
   const assignedUser = booking.assignedAdminId ? admins.find((u) => u.id === booking.assignedAdminId) : undefined;
   const isAssignedToMe = !!user?.id && booking.assignedAdminId === user.id;
-  const canProcess = isAssignedToMe || isSuperAdmin;
+  const canProcess = isAssignedToMe;
   const nextAction = canProcess ? NEXT_ACTION[booking.status] : undefined;
   const timeline = bookingTimeline(booking);
   const isTerminal = TERMINAL_STATUSES.includes(booking.status);
@@ -157,8 +158,11 @@ export function AgentOrderDetailPage() {
               <Button size="sm" variant="destructive" onClick={() => setRejectOpen(true)}><XCircle className="h-4 w-4" aria-hidden />Reject</Button>
             </>
           )}
-          {isAdminUser && booking.status === "accepted" && !booking.assignedAdminId && (
-            <Button size="sm" onClick={() => setAssignmentOpen(true)}><UserCheck className="h-4 w-4" aria-hidden />Assign to Admin</Button>
+          {isSuperAdmin && !isTerminal && booking.status === "accepted" && !booking.assignedAdminId && (
+            <Button size="sm" onClick={() => setAssignmentOpen(true)}><UserCheck className="h-4 w-4" aria-hidden />Assign Order</Button>
+          )}
+          {isSuperAdmin && !isTerminal && !!booking.assignedAdminId && (
+            <Button size="sm" variant="outline" onClick={() => setAssignmentOpen(true)}><RefreshCw className="h-4 w-4" aria-hidden />Reassign</Button>
           )}
           {nextAction && (
             <Button size="sm" onClick={nextAction.confirm ? () => setPendingAction({ target: nextAction.target, label: nextAction.label }) : () => setStatus(booking.id, nextAction.target, user ?? undefined)}>
@@ -168,7 +172,10 @@ export function AgentOrderDetailPage() {
         </div>
       </div>
 
-      {booking.assignedAdminId && !isAssignedToMe && !isSuperAdmin && (
+      {booking.status === "assigned" && booking.assignedAdminName && (
+        <Notice text={<>Assigned to <span className="font-medium text-foreground">{booking.assignedAdminName}</span>. Awaiting acceptance by the assigned admin.</>} />
+      )}
+      {booking.assignedAdminId && !isAssignedToMe && !isTerminal && booking.status !== "assigned" && (
         <Notice text={<>This order is assigned to <span className="font-medium text-foreground">{booking.assignedAdminName}</span>. You can view its details but cannot process it.</>} />
       )}
       {isAdminUser && isTerminal && (
@@ -298,6 +305,8 @@ export function AgentOrderDetailPage() {
             <InfoRow label="Order date" value={formatDate(booking.bookingDate)} />
             <InfoRow label="Pickup date" value={formatDate(booking.pickupDate)} />
             <InfoRow label="Assigned admin" value={booking.assignedAdminName ? `${booking.assignedAdminName}${assignedUser?.role === "SUPER_ADMIN" ? " (Super Admin)" : ""}` : "Unassigned"} />
+            {booking.assignedByName ? <InfoRow label="Assigned by" value={booking.assignedByName} /> : null}
+            {booking.assignmentDate ? <InfoRow label="Assignment date" value={formatDateTime(booking.assignmentDate)} /> : null}
             <InfoRow label="Last updated" value={formatDateTime(booking.updatedAt)} />
             {booking.notes ? (
               <div className="rounded-md border bg-muted/20 p-3">

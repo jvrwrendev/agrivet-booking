@@ -76,7 +76,7 @@ branchOrdersRouter.patch(
 
 branchOrdersRouter.patch(
   "/:id/assign",
-  requireRole("ADMIN"),
+  requireRole("SUPER_ADMIN"),
   validateParams(branchOrderParamsDto),
   validateBody(assignBranchOrderDto),
   assignBranchOrderController,
@@ -84,7 +84,7 @@ branchOrdersRouter.patch(
 
 branchOrdersRouter.delete(
   "/:id/assignment",
-  requireRole("ADMIN"),
+  requireRole("SUPER_ADMIN"),
   validateParams(branchOrderParamsDto),
   unassignBranchOrderController,
 );

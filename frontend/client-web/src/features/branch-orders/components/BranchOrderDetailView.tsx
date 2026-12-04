@@ -178,13 +178,13 @@ export function BranchOrderDetailView({ backHref, backLabel, breadcrumbs }: Bran
   const assignedUser = order.assignedAdminId ? admins.find((u) => u.id === order.assignedAdminId) : undefined;
   const isAdminUser = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
   const isAssignedToMe = !!user?.id && order.assignedAdminId === user.id;
-  const canProcess = isAssignedToMe || isSuperAdmin;
-  const canEditDiscount = isAdminUser && DISCOUNT_EDITABLE_STATUSES.has(order.status);
+  const canProcess = isAssignedToMe;
+  const canEditDiscount = isAdminUser && isAssignedToMe && DISCOUNT_EDITABLE_STATUSES.has(order.status);
   const nextAction = canProcess ? NEXT_ACTION[order.status] : undefined;
   const timeline = branchOrderTimeline(order);
   const isTerminal = TERMINAL_STATUSES.includes(order.status);
-  const canReassign = isAdminUser && !!order.assignedAdminId && order.status === "assigned";
-  const canAssignAdmin = isAdminUser && order.status === "accepted" && !order.assignedAdminId;
+  const canReassign = isSuperAdmin && !!order.assignedAdminId && !isTerminal;
+  const canAssignAdmin = isSuperAdmin && order.status === "accepted" && !order.assignedAdminId;
 
   const applyAction = () => {
     if (!pendingAction || !user) return;
@@ -217,8 +217,8 @@ export function BranchOrderDetailView({ backHref, backLabel, breadcrumbs }: Bran
               <Button size="sm" variant="destructive" onClick={() => setPendingAction({ target: "rejected", label: "Reject Order" })}><XCircle className="h-4 w-4" aria-hidden />Reject Order</Button>
             </>
           )}
-          {canAssignAdmin && <Button size="sm" onClick={() => setAssignmentOpen(true)}><UserCheck className="h-4 w-4" aria-hidden />Assign Punch</Button>}
-          {canReassign && <Button size="sm" variant="outline" onClick={() => setAssignmentOpen(true)}><RefreshCw className="h-4 w-4" aria-hidden />Re-assign</Button>}
+          {canAssignAdmin && <Button size="sm" onClick={() => setAssignmentOpen(true)}><UserCheck className="h-4 w-4" aria-hidden />Assign Order</Button>}
+          {canReassign && <Button size="sm" variant="outline" onClick={() => setAssignmentOpen(true)}><RefreshCw className="h-4 w-4" aria-hidden />Reassign</Button>}
           {nextAction && (
             <Button
               size="sm"
@@ -231,9 +231,12 @@ export function BranchOrderDetailView({ backHref, backLabel, breadcrumbs }: Bran
       </div>
 
       {order.status === "pending" && <Notice text="This order is awaiting acceptance from a system administrator." />}
+      {order.status === "assigned" && order.assignedAdminName && (
+        <Notice text={<>Assigned to <span className="font-medium text-foreground">{order.assignedAdminName}</span>. Awaiting acceptance by the assigned admin.</>} />
+      )}
       {order.status === "ready" && <Notice text="Mark this order ready for delivery once it has been prepared." />}
       {order.status === "ready_for_delivery" && <Notice text="This order is ready for delivery. Complete it once delivery has been confirmed." />}
-      {order.assignedAdminId && !isAssignedToMe && !isSuperAdmin && (
+      {order.assignedAdminId && !isAssignedToMe && !isTerminal && order.status !== "assigned" && (
         <Notice text={<>This order is assigned to <span className="font-medium text-foreground">{order.assignedAdminName}</span>. You can view its details but cannot process it.</>} />
       )}
       {isAdminUser && isTerminal && (
@@ -360,6 +363,8 @@ export function BranchOrderDetailView({ backHref, backLabel, breadcrumbs }: Bran
             <InfoRow label="Order no." value={order.reference} />
             <InfoRow label="Order date" value={formatDate(order.orderDate)} />
             <InfoRow label="Assigned admin" value={order.assignedAdminName ? `${order.assignedAdminName}${assignedUser?.role === "SUPER_ADMIN" ? " (Super Admin)" : ""}` : "Unassigned"} />
+            {order.assignedByName ? <InfoRow label="Assigned by" value={order.assignedByName} /> : null}
+            {order.assignmentDate ? <InfoRow label="Assignment date" value={formatDateTime(order.assignmentDate)} /> : null}
             <InfoRow label="Last updated" value={formatDateTime(order.createdAt)} />
             {order.notes ? (
               <div className="rounded-md border bg-muted/20 p-3">

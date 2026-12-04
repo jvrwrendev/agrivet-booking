@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Building2, Mail, Phone, Trash2 } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -24,6 +24,7 @@ import { formatDate, formatNumber, initials } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 
 export function BranchesListPage() {
+  const navigate = useNavigate();
   const { can } = usePermissions();
   const { branches, loading, error, refresh, deleteBranch, updateAccountStatus } = useBranchesStore();
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -188,6 +189,7 @@ export function BranchesListPage() {
         loading={loading}
         error={error}
         onRetry={refresh}
+        onRowClick={(b) => navigate(`/branches/${b.id}`)}
         toolbar={
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger aria-label="Filter by status" className="h-10 w-full sm:w-[160px]">

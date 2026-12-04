@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { UserCheck, UserPlus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import {
   Dialog,
   DialogContent,
@@ -70,16 +71,39 @@ export function AssignmentDialog({
     "";
 
   const [selectedAdminId, setSelectedAdminId] = useState<string>(initialAdminId);
+  const [confirmReassignOpen, setConfirmReassignOpen] = useState(false);
 
   useEffect(() => {
     if (open) {
       setSelectedAdminId(initialAdminId);
+      setConfirmReassignOpen(false);
     }
   }, [open, initialAdminId]);
 
   const isReassign = Boolean(target.assignedAdminId);
 
+  const resolveSelectedAdmin = (): Pick<AuthUser, "id" | "fullName"> | null => {
+    if (selectedAdminId === currentUser.id) {
+      return { id: currentUser.id, fullName: currentUser.fullName };
+    }
+    const admin = activeAdmins.find((a) => a.id === selectedAdminId);
+    return admin ? { id: admin.id, fullName: admin.fullName } : null;
+  };
+
+  const submitAssignment = () => {
+    const admin = resolveSelectedAdmin();
+    if (!admin) return;
+    onAssign(admin, { id: currentUser.id, fullName: currentUser.fullName });
+    setConfirmReassignOpen(false);
+    onOpenChange(false);
+  };
+
   const handleAssignToMe = () => {
+    setSelectedAdminId(currentUser.id);
+    if (isReassign) {
+      setConfirmReassignOpen(true);
+      return;
+    }
     onAssign(
       { id: currentUser.id, fullName: currentUser.fullName },
       { id: currentUser.id, fullName: currentUser.fullName }
@@ -88,18 +112,17 @@ export function AssignmentDialog({
   };
 
   const handleConfirm = () => {
-    const admin = activeAdmins.find((a) => a.id === selectedAdminId);
-    if (!admin) return;
-    onAssign(
-      { id: admin.id, fullName: admin.fullName },
-      { id: currentUser.id, fullName: currentUser.fullName }
-    );
-    onOpenChange(false);
+    if (isReassign) {
+      setConfirmReassignOpen(true);
+      return;
+    }
+    submitAssignment();
   };
 
   const selectedAdmin = activeAdmins.find((a) => a.id === selectedAdminId);
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
@@ -263,5 +286,18 @@ export function AssignmentDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    <ConfirmDialog
+      open={confirmReassignOpen}
+      onOpenChange={setConfirmReassignOpen}
+      title="Reassign order?"
+      description={`This will reassign ${target.reference} to ${
+        selectedAdminId === currentUser.id
+          ? currentUser.fullName
+          : selectedAdmin?.fullName ?? "the selected admin"
+      }. The current assignment will be replaced.`}
+      confirmText="Reassign"
+      onConfirm={submitAssignment}
+    />
+    </>
   );
 }

@@ -69,7 +69,7 @@ export const updateBookingController = asyncHandler(
 
 export const deleteBookingController = asyncHandler(
   async (req: AuthenticatedRequest<{ id: string }>, res) => {
-    await bookingsService.deleteBooking(req.params.id);
+    await bookingsService.deleteBooking(req.params.id, actor(req));
     return sendSuccess(res, { message: "Booking deleted successfully" });
   },
 );

@@ -1,6 +1,11 @@
 import { useRef, useState } from "react";
-import { ImagePlus, X } from "lucide-react";
+import { ImagePlus, X, ZoomIn } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface ImageUploadProps {
   value?: string;
@@ -16,6 +21,7 @@ export function ImageUpload({
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | undefined>(value);
   const [error, setError] = useState<string | null>(null);
+  const [zoomOpen, setZoomOpen] = useState(false);
 
   const handleFile = (file: File | undefined) => {
     if (!file) return;
@@ -54,11 +60,22 @@ export function ImageUpload({
       >
         {preview ? (
           <>
-            <img
-              src={preview}
-              alt="Preview"
-              className="h-full w-full object-cover"
-            />
+            <button
+              type="button"
+              onClick={() => setZoomOpen(true)}
+              className="h-full w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+              aria-label="Expand image"
+            >
+              <img
+                src={preview}
+                alt="Preview"
+                className="h-full w-full object-cover"
+              />
+              <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-black/55 px-2 py-1 text-[11px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                <ZoomIn className="h-3 w-3" aria-hidden />
+                View
+              </span>
+            </button>
             <button
               type="button"
               onClick={remove}
@@ -100,6 +117,19 @@ export function ImageUpload({
           "JPG, PNG or GIF. Max 5MB."
         )}
       </p>
+
+      <Dialog open={zoomOpen} onOpenChange={setZoomOpen}>
+        <DialogContent className="max-w-3xl border-none bg-transparent p-0 shadow-none sm:max-w-4xl">
+          <DialogTitle className="sr-only">Image preview</DialogTitle>
+          {preview ? (
+            <img
+              src={preview}
+              alt="Expanded preview"
+              className="max-h-[85vh] w-full rounded-lg object-contain"
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

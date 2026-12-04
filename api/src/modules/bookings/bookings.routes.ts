@@ -74,7 +74,7 @@ bookingsRouter.patch(
 
 bookingsRouter.patch(
   "/:id/assign",
-  requireRole("ADMIN"),
+  requireRole("SUPER_ADMIN"),
   validateParams(bookingParamsDto),
   validateBody(assignBookingDto),
   assignBookingController,
@@ -82,7 +82,7 @@ bookingsRouter.patch(
 
 bookingsRouter.delete(
   "/:id/assignment",
-  requireRole("ADMIN"),
+  requireRole("SUPER_ADMIN"),
   validateParams(bookingParamsDto),
   unassignBookingController,
 );

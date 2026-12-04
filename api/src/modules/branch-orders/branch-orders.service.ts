@@ -415,7 +415,6 @@ function assertAssignedActor(
   if (actor.role !== "ADMIN" && actor.role !== "SUPER_ADMIN") return;
   if (
     order.assignedAdminId &&
-    actor.role !== "SUPER_ADMIN" &&
     order.assignedAdminId !== actor.id
   ) {
     throw Errors.forbidden(
@@ -647,6 +646,7 @@ export async function updateBranchOrder(
     const order = await mustGetBranchOrder(id, tx);
     assertNotTerminal(order);
     assertNotLocked(order);
+    assertAssignedActor(order, actor);
 
     let itemsUpdate:
       | Prisma.BranchOrderItemCreateWithoutBranchOrderInput[]
@@ -735,6 +735,7 @@ export async function deleteBranchOrder(
   await prisma.$transaction(async (tx) => {
     const order = await mustGetBranchOrder(id, tx);
     assertBranchScope(order, actor);
+    assertAssignedActor(order, actor);
 
     if (!DELETABLE_STATUSES.has(order.status)) {
       throw Errors.conflict(
@@ -827,21 +828,24 @@ export async function assignBranchOrder(
   input: AssignBranchOrderDto,
   actor: BranchOrderActor,
 ): Promise<BranchOrderView> {
+  if (actor.role !== "SUPER_ADMIN") {
+    throw Errors.forbidden("Only the system admin can assign or reassign branch orders");
+  }
+
   const updated = await prisma.$transaction(async (tx) => {
     const order = await mustGetBranchOrder(id, tx);
     assertBranchScope(order, actor);
     assertNotTerminal(order);
 
     const isReassign = Boolean(order.assignedAdminId);
-    if (isReassign) {
-      if (order.status !== "ASSIGNED") {
-        throw Errors.conflict(
-          "Only assigned branch orders can be reassigned",
-        );
-      }
-    } else if (order.status !== "ACCEPTED") {
+    if (!isReassign && order.status !== "ACCEPTED") {
       throw Errors.conflict(
         "Branch order must be accepted before it can be assigned",
+      );
+    }
+    if (isReassign && order.status === "PENDING") {
+      throw Errors.conflict(
+        "Branch order must be accepted before it can be reassigned",
       );
     }
 
@@ -881,6 +885,10 @@ export async function unassignBranchOrder(
   id: string,
   actor: BranchOrderActor,
 ): Promise<BranchOrderView> {
+  if (actor.role !== "SUPER_ADMIN") {
+    throw Errors.forbidden("Only the system admin can assign or reassign branch orders");
+  }
+
   const updated = await prisma.$transaction(async (tx) => {
     const order = await mustGetBranchOrder(id, tx);
     assertBranchScope(order, actor);
@@ -929,6 +937,7 @@ export async function applyBranchOrderDiscount(
     const order = await mustGetBranchOrder(id, tx);
     assertBranchScope(order, actor);
     assertNotTerminal(order);
+    assertAssignedActor(order, actor);
     if (!DISCOUNT_EDITABLE_STATUSES.has(order.status)) {
       throw Errors.conflict(
         "Discount can only be changed when the order is accepted or under review",
