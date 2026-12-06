@@ -12,8 +12,8 @@ import { cn, relativeTime } from "@/lib/utils";
 
 const chipLabels: Record<NotificationVariant, string> = {
   destructive: "Out",
-  warning: "Low",
-  info: "New",
+  warning: "Assign",
+  info: "Order",
 };
 
 export function NotificationsCard() {
@@ -33,7 +33,7 @@ export function NotificationsCard() {
             )}
           </div>
           <p className="text-xs text-muted-foreground">
-            Stock and booking alerts that need attention.
+            Order and assignment alerts that need attention.
           </p>
         </div>
         {unreadCount > 0 && (
@@ -57,7 +57,7 @@ export function NotificationsCard() {
           <EmptyState
             icon={<BellOff className="h-5 w-5" aria-hidden />}
             title="You're all caught up"
-            description="No low stock items or pending bookings."
+            description="No new order or assignment notifications."
             className="border-0 py-10"
           />
         ) : (

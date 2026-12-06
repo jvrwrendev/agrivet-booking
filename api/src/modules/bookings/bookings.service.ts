@@ -13,6 +13,7 @@ import {
   withHistoryNote,
 } from "../../lib/order-history.js";
 import { prisma } from "../../lib/prisma.js";
+import { createNotification, notifyAdmins } from "../notifications/notifications.service.js";
 import { getSettings } from "../settings/settings.service.js";
 import { ensureStockRow, recordTransaction } from "../inventory/inventory.service.js";
 import {
@@ -708,7 +709,17 @@ export async function createBooking(
       // no-op
     }
 
-    return toBookingView(booking);
+    const view = toBookingView(booking);
+    void notifyAdmins({
+      type: "ORDER_CREATED",
+      title: `New agent order ${view.reference}`,
+      description: `${view.customerName} placed an agent order.`,
+      href: `/bookings/${view.id}`,
+      dedupeKey: `booking-created:${view.id}`,
+      payload: { kind: "booking", orderId: view.id, reference: view.reference },
+    }).catch((error) => console.error("Failed to notify admins of new booking:", error));
+
+    return view;
   } catch (error) {
     if (
       error instanceof PrismaNamespace.PrismaClientKnownRequestError &&
@@ -1017,7 +1028,18 @@ export async function assignBooking(
     });
   });
 
-  return toBookingView(updated);
+  const view = toBookingView(updated);
+  void createNotification({
+    recipientId: input.adminId,
+    type: "ORDER_ASSIGNED",
+    title: `Agent order assigned: ${view.reference}`,
+    description: `${actor.name} assigned this order to you.`,
+    href: `/bookings/${view.id}`,
+    dedupeKey: `booking-assigned:${view.id}:${input.adminId}:${view.assignmentDate ?? ""}`,
+    payload: { kind: "booking", orderId: view.id, reference: view.reference, assignedBy: actor.name },
+  }).catch((error) => console.error("Failed to notify admin of booking assignment:", error));
+
+  return view;
 }
 
 export async function unassignBooking(

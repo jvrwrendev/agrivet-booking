@@ -13,6 +13,7 @@ import {
   withHistoryNote,
 } from "../../lib/order-history.js";
 import { prisma } from "../../lib/prisma.js";
+import { createNotification, notifyAdmins } from "../notifications/notifications.service.js";
 import {
   commitOrderStockInTransaction,
   releaseOrderStockInTransaction,
@@ -623,7 +624,17 @@ export async function createBranchOrder(
       });
     });
 
-    return toBranchOrderView(order);
+    const view = toBranchOrderView(order);
+    void notifyAdmins({
+      type: "ORDER_CREATED",
+      title: `New branch order ${view.reference}`,
+      description: `${view.branchName} placed a branch order.`,
+      href: `/branch-orders/${view.id}`,
+      dedupeKey: `branch-order-created:${view.id}`,
+      payload: { kind: "branch_order", orderId: view.id, reference: view.reference },
+    }).catch((error) => console.error("Failed to notify admins of new branch order:", error));
+
+    return view;
   } catch (error) {
     if (
       error instanceof PrismaNamespace.PrismaClientKnownRequestError &&
@@ -911,7 +922,18 @@ export async function assignBranchOrder(
     });
   });
 
-  return toBranchOrderView(updated);
+  const view = toBranchOrderView(updated);
+  void createNotification({
+    recipientId: input.adminId,
+    type: "ORDER_ASSIGNED",
+    title: `Branch order assigned: ${view.reference}`,
+    description: `${actor.name} assigned this branch order to you.`,
+    href: `/branch-orders/${view.id}`,
+    dedupeKey: `branch-order-assigned:${view.id}:${input.adminId}:${view.assignmentDate ?? ""}`,
+    payload: { kind: "branch_order", orderId: view.id, reference: view.reference, assignedBy: actor.name },
+  }).catch((error) => console.error("Failed to notify admin of branch order assignment:", error));
+
+  return view;
 }
 
 export async function unassignBranchOrder(
