@@ -2,8 +2,10 @@ import { asyncHandler } from "../../lib/async-handler.js";
 import { sendSuccess } from "../../lib/api-response.js";
 import type { AuthenticatedRequest } from "../auth/auth.types.js";
 import * as bookingsService from "./bookings.service.js";
+import { getAgentSalesAnalytics } from "./bookings.analytics.service.js";
 import type {
   ApplyBookingDiscountDto,
+  AgentSalesAnalyticsQueryDto,
   AssignBookingDto,
   BulkDeleteBookingsDto,
   RecordBookingDepositDto,
@@ -33,6 +35,14 @@ export const listBookingsController = asyncHandler(
   async (req: BookingsRequest, res) => {
     const query = req.query as unknown as ListBookingsQueryDto;
     const result = await bookingsService.listBookings(query, actor(req));
+    return sendSuccess(res, result);
+  },
+);
+
+export const getAgentSalesAnalyticsController = asyncHandler(
+  async (req: BookingsRequest, res) => {
+    const query = req.query as unknown as AgentSalesAnalyticsQueryDto;
+    const result = await getAgentSalesAnalytics(query, actor(req));
     return sendSuccess(res, result);
   },
 );

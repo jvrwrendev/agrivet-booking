@@ -20,6 +20,20 @@ const BACKGROUND_TASK = "agrivet-agent-location-task";
 const MIN_SEND_MS = 12_000;
 const RETRY_MS = 20_000;
 
+type GeoLabelCache = {
+  latitude: number;
+  longitude: number;
+  label: string;
+  at: number;
+};
+
+/**
+ * Last reverse-geocoded place, shared by the foreground watcher and the
+ * background task so repeated fixes in the same area reuse the same label.
+ */
+let geoLabelCache: GeoLabelCache | null = null;
+let geocodeInFlight = false;
+
 type TrackingStatus =
   | "idle"
   | "requesting_permission"
@@ -34,6 +48,8 @@ interface LocationTrackingContextValue {
   lastSentAt: string | null;
   error: string | null;
   permissionGranted: boolean;
+  /** Most recent device fix, including the reverse-geocoded place when available. */
+  currentLocation: TrackedLocation | null;
   startTracking: () => Promise<void>;
   stopTracking: () => Promise<void>;
 }
@@ -44,10 +60,20 @@ type PendingLocation = {
   accuracy: number | null;
   speed: number | null;
   heading: number | null;
+  locationLabel?: string | null;
   recordedAt: string;
 };
 
-const LocationTrackingContext = createContext<LocationTrackingContextValue | null>(null);
+export interface TrackedLocation {
+  latitude: number;
+  longitude: number;
+  accuracy: number | null;
+  locationLabel: string | null;
+  recordedAt: string;
+}
+
+const LocationTrackingContext =
+  createContext<LocationTrackingContextValue | null>(null);
 
 type TaskData = { locations?: Location.LocationObject[] };
 try {
@@ -59,12 +85,25 @@ try {
     try {
       const nonNeg = (v: number | null | undefined) =>
         v !== null && v !== undefined && Number.isFinite(v) && v >= 0 ? v : null;
+      const latitude = latest.coords.latitude;
+      const longitude = latest.coords.longitude;
+      const cachedLabel =
+        geoLabelCache &&
+        haversineMeters(
+          geoLabelCache.latitude,
+          geoLabelCache.longitude,
+          latitude,
+          longitude,
+        ) < LABEL_DISTANCE_M
+          ? geoLabelCache.label
+          : null;
       await updateMyAgentLocation({
-        latitude: latest.coords.latitude,
-        longitude: latest.coords.longitude,
+        latitude,
+        longitude,
         accuracy: nonNeg(latest.coords.accuracy),
         speed: nonNeg(latest.coords.speed),
         heading: nonNeg(latest.coords.heading),
+        locationLabel: cachedLabel,
         recordedAt: new Date(latest.timestamp).toISOString(),
         gpsAvailable: true,
         isTracking: true,
@@ -93,12 +132,102 @@ function toPending(loc: Location.LocationObject): PendingLocation {
   };
 }
 
+const LABEL_REFRESH_MS = 60_000;
+const LABEL_DISTANCE_M = 150;
+
+function haversineMeters(
+  aLat: number,
+  aLng: number,
+  bLat: number,
+  bLng: number,
+): number {
+  const toRad = (value: number) => (value * Math.PI) / 180;
+  const earthRadius = 6_371_000;
+  const dLat = toRad(bLat - aLat);
+  const dLng = toRad(bLng - aLng);
+  const lat1 = toRad(aLat);
+  const lat2 = toRad(bLat);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 2 * earthRadius * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** Builds a compact address in barangay → city → province order. */
+function formatGeocodedAddress(
+  address: Location.LocationGeocodedAddress | undefined,
+): string | null {
+  if (!address) return null;
+
+  const clean = (value: string | null | undefined): string | null => {
+    const trimmed = value?.trim();
+    return trimmed ? trimmed : null;
+  };
+
+  const dedupe = (parts: (string | null)[]): string[] => {
+    const unique: string[] = [];
+    for (const part of parts) {
+      if (!part) continue;
+      const lower = part.toLowerCase();
+      const duplicate = unique.some((seen) => {
+        const seenLower = seen.toLowerCase();
+        return (
+          seenLower === lower ||
+          seenLower.includes(lower) ||
+          lower.includes(seenLower)
+        );
+      });
+      if (!duplicate) unique.push(part);
+    }
+    return unique;
+  };
+
+  const barangay = clean(address.district);
+  const city = clean(address.city);
+  const province = clean(address.region);
+
+  // Preferred: "Poblacion, Valencia City, Bukidnon"
+  const administrative = dedupe([barangay, city, province]);
+  if (administrative.length >= 2) {
+    return administrative.slice(0, 3).join(", ").slice(0, 255);
+  }
+
+  // Fallback when the geocoder lacks administrative fields: use place/street
+  // names but still keep the city and province at the end.
+  const fallback = dedupe([
+    clean(address.name),
+    clean(address.street),
+    city,
+    province,
+  ]);
+  return fallback.length > 0
+    ? fallback.slice(0, 3).join(", ").slice(0, 255)
+    : null;
+}
+
+/** Reuses the last geocoded label only when the fix is still in the same area. */
+function cachedLabelNear(latitude: number, longitude: number): string | null {
+  const cached = geoLabelCache;
+  if (!cached) return null;
+  return haversineMeters(
+    cached.latitude,
+    cached.longitude,
+    latitude,
+    longitude,
+  ) < LABEL_DISTANCE_M
+    ? cached.label
+    : null;
+}
+
 export function LocationTrackingProvider({ children }: { children: React.ReactNode }) {
   const { user, isAuthenticated } = useAuth();
   const [status, setStatus] = useState<TrackingStatus>("idle");
   const [lastSentAt, setLastSentAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [permissionGranted, setPermissionGranted] = useState(false);
+  const [currentLocation, setCurrentLocation] = useState<TrackedLocation | null>(
+    null,
+  );
 
   const watchRef = useRef<Location.LocationSubscription | null>(null);
   const lastSentRef = useRef(0);
@@ -137,10 +266,82 @@ export function LocationTrackingProvider({ children }: { children: React.ReactNo
     }
   }, [canTrack]);
 
-  const queueLocation = useCallback((loc: Location.LocationObject, force = false) => {
-    pendingRef.current = toPending(loc);
-    void flushPending(force);
-  }, [flushPending]);
+  const resolveLocationLabel = useCallback(
+    async (latitude: number, longitude: number): Promise<string | null> => {
+      const cached = geoLabelCache;
+      const now = Date.now();
+      if (
+        cached &&
+        now - cached.at < LABEL_REFRESH_MS &&
+        haversineMeters(
+          cached.latitude,
+          cached.longitude,
+          latitude,
+          longitude,
+        ) < LABEL_DISTANCE_M
+      ) {
+        return cached.label;
+      }
+
+      if (geocodeInFlight) return cachedLabelNear(latitude, longitude);
+
+      geocodeInFlight = true;
+      try {
+        const results = await Location.reverseGeocodeAsync({ latitude, longitude });
+        const label = formatGeocodedAddress(results[0]);
+        if (label) {
+          geoLabelCache = { latitude, longitude, label, at: Date.now() };
+          return label;
+        }
+      } catch {
+        // Reverse geocoding needs connectivity; raw coordinates still sync.
+      } finally {
+        geocodeInFlight = false;
+      }
+      return cachedLabelNear(latitude, longitude);
+    },
+    [],
+  );
+
+  const queueLocation = useCallback(
+    (loc: Location.LocationObject, force = false) => {
+      const pending = toPending(loc);
+      const label = cachedLabelNear(pending.latitude, pending.longitude);
+
+      pending.locationLabel = label;
+      pendingRef.current = pending;
+      setCurrentLocation({
+        latitude: pending.latitude,
+        longitude: pending.longitude,
+        accuracy: pending.accuracy,
+        locationLabel: label,
+        recordedAt: pending.recordedAt,
+      });
+
+      void resolveLocationLabel(pending.latitude, pending.longitude).then(
+        (resolved) => {
+          if (!resolved) return;
+          setCurrentLocation((prev) =>
+            prev &&
+            prev.latitude === pending.latitude &&
+            prev.longitude === pending.longitude
+              ? { ...prev, locationLabel: resolved }
+              : prev,
+          );
+          if (
+            pendingRef.current &&
+            pendingRef.current.latitude === pending.latitude &&
+            pendingRef.current.longitude === pending.longitude
+          ) {
+            pendingRef.current.locationLabel = resolved;
+          }
+        },
+      );
+
+      void flushPending(force);
+    },
+    [flushPending, resolveLocationLabel],
+  );
 
   const stopTracking = useCallback(async () => {
     startingRef.current = false;
@@ -162,6 +363,7 @@ export function LocationTrackingProvider({ children }: { children: React.ReactNo
       }
     }
     setStatus("stopped");
+    setCurrentLocation(null);
   }, [isAuthenticated, user?.role]);
 
   const startTracking = useCallback(async () => {
@@ -245,6 +447,7 @@ export function LocationTrackingProvider({ children }: { children: React.ReactNo
 
   useEffect(() => {
     if (canTrack) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- tracking status is surfaced immediately while permissions resolve
       void startTracking();
     } else {
       void stopTracking();
@@ -278,8 +481,24 @@ export function LocationTrackingProvider({ children }: { children: React.ReactNo
   }, [canTrack, flushPending]);
 
   const value = useMemo<LocationTrackingContextValue>(
-    () => ({ status, lastSentAt, error, permissionGranted, startTracking, stopTracking }),
-    [status, lastSentAt, error, permissionGranted, startTracking, stopTracking],
+    () => ({
+      status,
+      lastSentAt,
+      error,
+      permissionGranted,
+      currentLocation,
+      startTracking,
+      stopTracking,
+    }),
+    [
+      status,
+      lastSentAt,
+      error,
+      permissionGranted,
+      currentLocation,
+      startTracking,
+      stopTracking,
+    ],
   );
 
   return <LocationTrackingContext.Provider value={value}>{children}</LocationTrackingContext.Provider>;

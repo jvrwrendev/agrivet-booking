@@ -9,6 +9,7 @@ import {
   applyBookingDiscountController,
   assignBookingController,
   bulkDeleteBookingsController,
+  getAgentSalesAnalyticsController,
   recordBookingDepositController,
   createBookingController,
   deleteBookingController,
@@ -19,6 +20,7 @@ import {
   updateBookingStatusController,
 } from "./bookings.controller.js";
 import {
+  agentSalesAnalyticsQueryDto,
   applyBookingDiscountDto,
   assignBookingDto,
   bulkDeleteBookingsDto,
@@ -45,6 +47,13 @@ bookingsRouter.post(
   requireRole("SUPER_ADMIN"),
   validateBody(bulkDeleteBookingsDto),
   bulkDeleteBookingsController,
+);
+
+bookingsRouter.get(
+  "/analytics",
+  requireRole("AGENT"),
+  validateQuery(agentSalesAnalyticsQueryDto),
+  getAgentSalesAnalyticsController,
 );
 
 bookingsRouter.get(

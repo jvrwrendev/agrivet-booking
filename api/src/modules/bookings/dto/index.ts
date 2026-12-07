@@ -147,3 +147,11 @@ export const bulkDeleteBookingsDto = z
     { message: "Provide ids or set all to true" },
   );
 export type BulkDeleteBookingsDto = z.infer<typeof bulkDeleteBookingsDto>;
+
+/** Bucket size for the agent sales analytics series. */
+export const agentSalesAnalyticsQueryDto = z.object({
+  period: z.enum(["daily", "weekly", "monthly"]).default("weekly"),
+});
+export type AgentSalesAnalyticsQueryDto = z.infer<
+  typeof agentSalesAnalyticsQueryDto
+>;

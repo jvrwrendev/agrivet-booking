@@ -36,6 +36,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { StatCard } from "@/components/shared/stat-card";
 import { SectionHeader } from "@/components/ui/section-header";
 import { formatDateTime } from "@/lib/utils";
+import { SalesAnalyticsCard } from "./components/sales-analytics-card";
 
 export function AgentDashboardScreen() {
   const navigation =
@@ -48,6 +49,7 @@ export function AgentDashboardScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [analyticsRefreshKey, setAnalyticsRefreshKey] = useState(0);
   const agentId = user?.agentId ?? "";
 
   const load = useCallback(async () => {
@@ -75,6 +77,7 @@ export function AgentDashboardScreen() {
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
+    setAnalyticsRefreshKey((key) => key + 1);
     void load();
   }, [load]);
 
@@ -237,6 +240,10 @@ export function AgentDashboardScreen() {
                       className="min-w-[45%]"
                     />
                   ))}
+            </View>
+
+            <View className="mt-5">
+              <SalesAnalyticsCard refreshKey={analyticsRefreshKey} />
             </View>
 
             <View className="mt-4">

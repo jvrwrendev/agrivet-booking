@@ -15,7 +15,7 @@ interface AgentLocationsContextValue {
   locations: AgentLocation[];
   loading: boolean;
   error: string | null;
-  /** False when the simulated feed is paused by the user. */
+  /** False when live updates are paused by the user. */
   isLive: boolean;
   setIsLive: (live: boolean) => void;
   getLocation: (agentId: string) => AgentLocation | undefined;
@@ -29,9 +29,8 @@ const AgentLocationsContext =
   createContext<AgentLocationsContextValue | null>(null);
 
 /**
- * Owns the location feed lifecycle. It knows nothing about how locations are
- * produced — swap the `service` prop for a real GPS/websocket implementation
- * and every consumer keeps working unchanged.
+ * Owns the live location feed lifecycle. Data comes from the API (snapshot +
+ * realtime socket updates) and reflects the GPS positions reported by agents.
  */
 export function AgentLocationsProvider({
   children,
@@ -50,7 +49,7 @@ export function AgentLocationsProvider({
     () => typeof document === "undefined" || !document.hidden
   );
 
-  // Don't burn cycles simulating movement for a tab nobody is looking at.
+  // Pause live updates for a tab nobody is looking at.
   useEffect(() => {
     const onVisibilityChange = () => setIsTabVisible(!document.hidden);
     document.addEventListener("visibilitychange", onVisibilityChange);
