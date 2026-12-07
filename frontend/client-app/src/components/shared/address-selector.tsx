@@ -1,9 +1,10 @@
 import { colors } from "@/theme";
 import React, { useEffect, useMemo, useState } from "react";
-import { FlatList, Modal, Pressable, View } from "react-native";
-import { Check, ChevronDown, X } from "lucide-react-native";
+import { FlatList, Pressable, View } from "react-native";
+import { ChevronDown } from "lucide-react-native";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
+import { BottomSheet, BottomSheetOption } from "@/components/shared/bottom-sheet";
 import {
   fetchBarangays,
   fetchCities,
@@ -237,15 +238,6 @@ export function AddressSelector({
 
   return (
     <View className="gap-4">
-      <Input
-        size="control"
-        label="Street, Purok, House No."
-        value={value.street}
-        onChangeText={(street) => onChange({ ...value, street })}
-        placeholder="e.g., 123 Mahogany St., Purok 5"
-        editable={!disabled}
-      />
-
       <OptionField
         label="Region (Mindanao only)"
         value={value.region}
@@ -340,6 +332,15 @@ export function AddressSelector({
         placeholder="e.g., Purok 5"
         editable={!disabled}
       />
+
+      <Input
+        size="control"
+        label="Street"
+        value={value.street}
+        onChangeText={(street) => onChange({ ...value, street })}
+        placeholder="e.g., Mahogany St."
+        editable={!disabled}
+      />
     </View>
   );
 }
@@ -406,83 +407,45 @@ function OptionField({
         </Text>
       ) : null}
 
-      <Modal
+      <BottomSheet
         visible={open}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setOpen(false)}
+        onClose={() => setOpen(false)}
+        title={label}
+        description="Select an option from the list."
+        scrollable={false}
       >
-        <View className="flex-1 justify-end bg-black/40">
-          <Pressable
-            className="absolute inset-0"
-            onPress={() => setOpen(false)}
-            accessibilityLabel="Close selection"
+        {loading ? (
+          <Text className="py-8 text-center text-[14px] text-muted-foreground">
+            Loading...
+          </Text>
+        ) : (
+          <FlatList
+            data={options}
+            keyExtractor={optionKey}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 8 }}
+            ListEmptyComponent={
+              <Text className="py-8 text-center text-[14px] text-muted-foreground">
+                No options available.
+              </Text>
+            }
+            renderItem={({ item }) => {
+              const isSelected = item.code === value.code;
+              return (
+                <BottomSheetOption
+                  label={item.name}
+                  selected={isSelected}
+                  onPress={() => {
+                    onChange(item);
+                    setOpen(false);
+                  }}
+                />
+              );
+            }}
           />
-          <View className="max-h-[75%] rounded-t-2xl bg-card px-4 pb-6 pt-4">
-            <View className="mb-3 flex-row items-center justify-between">
-              <Text variant="h2" weight="semibold">
-                {label}
-              </Text>
-              <Pressable
-                onPress={() => setOpen(false)}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Close"
-                className="h-9 w-9 items-center justify-center rounded-full bg-secondary"
-              >
-                <X size={18} color={colors.text} />
-              </Pressable>
-            </View>
-
-            {loading ? (
-              <Text variant="small" tone="muted" className="py-6 text-center">
-                Loading...
-              </Text>
-            ) : (
-              <FlatList
-                data={options}
-                keyExtractor={optionKey}
-                keyboardShouldPersistTaps="handled"
-                ListEmptyComponent={
-                  <Text
-                    variant="small"
-                    tone="muted"
-                    className="py-6 text-center"
-                  >
-                    No options available.
-                  </Text>
-                }
-                renderItem={({ item }) => {
-                  const isSelected = item.code === value.code;
-                  return (
-                    <Pressable
-                      onPress={() => {
-                        onChange(item);
-                        setOpen(false);
-                      }}
-                      className={`mb-1 flex-row items-center justify-between rounded-xl px-3 py-3 ${
-                        isSelected ? "bg-primary-light" : "bg-card"
-                      }`}
-                    >
-                      <Text
-                        weight={isSelected ? "semibold" : "regular"}
-                        className={
-                          isSelected ? "text-primary" : "text-foreground"
-                        }
-                      >
-                        {item.name}
-                      </Text>
-                      {isSelected ? (
-                        <Check size={16} color={colors.primary} />
-                      ) : null}
-                    </Pressable>
-                  );
-                }}
-              />
-            )}
-          </View>
-        </View>
-      </Modal>
+        )}
+      </BottomSheet>
     </View>
   );
 }

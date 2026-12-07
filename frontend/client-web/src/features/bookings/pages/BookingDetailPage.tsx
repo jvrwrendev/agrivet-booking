@@ -210,7 +210,7 @@ export function BookingDetailPage() {
           {isSuperAdmin && !isTerminal && booking.status === "accepted" && !booking.assignedAdminId && (
             <Button size="sm" onClick={() => setAssignmentOpen(true)}><UserCheck className="h-4 w-4" aria-hidden />Assign Booking</Button>
           )}
-          {isSuperAdmin && !isTerminal && !!booking.assignedAdminId && (
+          {isSuperAdmin && booking.status === "assigned" && !!booking.assignedAdminId && (
             <Button size="sm" variant="outline" onClick={() => setAssignmentOpen(true)}><RefreshCw className="h-4 w-4" aria-hidden />Re-Assign</Button>
           )}
           {canDelete && (
@@ -419,26 +419,30 @@ export function BookingDetailPage() {
         onConfirm={() => void handleDelete()}
       />
 
-      {user && isAdminUser && !isTerminal && (booking.status === "accepted" || booking.assignedAdminId) && (
-        <AssignmentDialog
-          open={assignmentOpen}
-          onOpenChange={setAssignmentOpen}
-          target={{
-            reference: booking.reference,
-            details: `${booking.customerName} · ${booking.branchName}`,
-            assignedAdminId: booking.assignedAdminId,
-            assignedAdminName: booking.assignedAdminName,
-            assignedByName: booking.assignedByName,
-            assignmentDate: booking.assignmentDate,
-          }}
-          admins={admins}
-          currentUser={user}
-          onAssign={(admin, by) => {
-            if (booking.assignedAdminId) void reassignBooking(booking.id, admin, by);
-            else void assignBooking(booking.id, admin, by);
-          }}
-        />
-      )}
+      {user &&
+        isSuperAdmin &&
+        !isTerminal &&
+        ((booking.status === "accepted" && !booking.assignedAdminId) ||
+          (booking.status === "assigned" && !!booking.assignedAdminId)) && (
+          <AssignmentDialog
+            open={assignmentOpen}
+            onOpenChange={setAssignmentOpen}
+            target={{
+              reference: booking.reference,
+              details: `${booking.customerName} · ${booking.branchName}`,
+              assignedAdminId: booking.assignedAdminId,
+              assignedAdminName: booking.assignedAdminName,
+              assignedByName: booking.assignedByName,
+              assignmentDate: booking.assignmentDate,
+            }}
+            admins={admins}
+            currentUser={user}
+            onAssign={(admin, by) => {
+              if (booking.assignedAdminId) void reassignBooking(booking.id, admin, by);
+              else void assignBooking(booking.id, admin, by);
+            }}
+          />
+        )}
     </div>
   );
 }

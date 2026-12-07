@@ -39,26 +39,24 @@ import { AssignmentDialog } from "../components/AssignmentDialog";
 import type { Booking } from "@/types/booking";
 import { formatCurrency, formatDate, initials } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
 import { useBookingsStore } from "../hooks/useBookingsStore";
 
 type AssignmentFilter = "all" | "assigned" | "unassigned";
 
-const TERMINAL_FOR_ASSIGNMENT = new Set<Booking["status"]>([
-  "completed",
-  "ready_for_delivery",
-  "cancelled",
-  "rejected",
-]);
-
 function canAssignBooking(booking: Booking): boolean {
-  return (
-    !TERMINAL_FOR_ASSIGNMENT.has(booking.status) &&
-    (Boolean(booking.assignedAdminId) || booking.status === "accepted")
-  );
+  if (booking.assignedAdminId) {
+    // Reassign is allowed only while the order is still in the Assigned stage
+    // and has not yet been accepted by the assigned admin.
+    return booking.status === "assigned";
+  }
+  // Initial assignment is allowed once the order has been accepted.
+  return booking.status === "accepted";
 }
 
 export function AssignBookingPage() {
   const { user } = useAuth();
+  const { isSuperAdmin } = usePermissions();
   const { assignBooking, reassignBooking } = useBookingsStore();
   const { branches, agents, admins } = useBookingLookups(true);
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -222,7 +220,7 @@ export function AssignBookingPage() {
                 View details
               </Link>
             </DropdownMenuItem>
-            {canAssignBooking(b) && (
+            {isSuperAdmin && canAssignBooking(b) && (
               <DropdownMenuItem onSelect={() => setAssignTarget(b)}>
                 {b.assignedAdminId ? (
                   <>
@@ -348,7 +346,7 @@ export function AssignBookingPage() {
         }
       />
 
-      {assignTarget && user && (
+      {assignTarget && user && isSuperAdmin && (
         <AssignmentDialog
           open={!!assignTarget}
           onOpenChange={(o) => !o && setAssignTarget(null)}

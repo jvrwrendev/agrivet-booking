@@ -183,8 +183,12 @@ export function BranchOrderDetailView({ backHref, backLabel, breadcrumbs }: Bran
   const nextAction = canProcess ? NEXT_ACTION[order.status] : undefined;
   const timeline = branchOrderTimeline(order);
   const isTerminal = TERMINAL_STATUSES.includes(order.status);
-  const canReassign = isSuperAdmin && !!order.assignedAdminId && !isTerminal;
-  const canAssignAdmin = isSuperAdmin && order.status === "accepted" && !order.assignedAdminId;
+  // Reassign is allowed only while the order is still Assigned and has not yet
+  // been accepted by the assigned admin. System Admin only.
+  const canReassign =
+    isSuperAdmin && !!order.assignedAdminId && order.status === "assigned";
+  const canAssignAdmin =
+    isSuperAdmin && order.status === "accepted" && !order.assignedAdminId;
 
   const applyAction = () => {
     if (!pendingAction || !user) return;
@@ -386,26 +390,29 @@ export function BranchOrderDetailView({ backHref, backLabel, breadcrumbs }: Bran
         onConfirm={applyAction}
       />
 
-      {user && isAdminUser && (
-        <AssignmentDialog
-          open={assignmentOpen}
-          onOpenChange={setAssignmentOpen}
-          target={{
-            reference: order.reference,
-            details: order.branchName,
-            assignedAdminId: order.assignedAdminId,
-            assignedAdminName: order.assignedAdminName,
-            assignedByName: order.assignedByName,
-            assignmentDate: order.assignmentDate,
-          }}
-          admins={admins}
-          currentUser={user}
-          onAssign={(admin, by) => {
-            if (order.assignedAdminId) reassignOrder(order.id, admin, by);
-            else assignOrder(order.id, admin, by);
-          }}
-        />
-      )}
+      {user &&
+        isSuperAdmin &&
+        ((order.status === "accepted" && !order.assignedAdminId) ||
+          (order.status === "assigned" && !!order.assignedAdminId)) && (
+          <AssignmentDialog
+            open={assignmentOpen}
+            onOpenChange={setAssignmentOpen}
+            target={{
+              reference: order.reference,
+              details: order.branchName,
+              assignedAdminId: order.assignedAdminId,
+              assignedAdminName: order.assignedAdminName,
+              assignedByName: order.assignedByName,
+              assignmentDate: order.assignmentDate,
+            }}
+            admins={admins}
+            currentUser={user}
+            onAssign={(admin, by) => {
+              if (order.assignedAdminId) reassignOrder(order.id, admin, by);
+              else assignOrder(order.id, admin, by);
+            }}
+          />
+        )}
 
       <DiscountDialog
         open={discountOpen}

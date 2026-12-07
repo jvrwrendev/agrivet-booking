@@ -1000,6 +1000,11 @@ export async function assignBooking(
     }
     const admin = await resolveAdmin(tx, input.adminId);
     const isReassign = Boolean(booking.assignedAdminId);
+    if (isReassign && booking.status !== "ASSIGNED") {
+      throw Errors.conflict(
+        "Only bookings in Assigned stage (awaiting admin acceptance) can be reassigned",
+      );
+    }
     const nextStatus =
       booking.status === "ACCEPTED" ? "ASSIGNED" : booking.status;
 

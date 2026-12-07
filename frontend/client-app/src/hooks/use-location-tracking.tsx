@@ -161,7 +161,10 @@ function formatGeocodedAddress(
 
   const clean = (value: string | null | undefined): string | null => {
     const trimmed = value?.trim();
-    return trimmed ? trimmed : null;
+    if (!trimmed) return null;
+    // Ignore generic/placeholder values that are not useful to show.
+    if (/^(null|undefined|unknown)$/i.test(trimmed)) return null;
+    return trimmed;
   };
 
   const dedupe = (parts: (string | null)[]): string[] => {
@@ -182,9 +185,27 @@ function formatGeocodedAddress(
     return unique;
   };
 
-  const barangay = clean(address.district);
-  const city = clean(address.city);
-  const province = clean(address.region);
+  // Expo field mapping varies by platform/geocoder:
+  // - district can contain barangay/district
+  // - city is usually city/municipality
+  // - subregion is often province (PH), region is often admin region ("Region X")
+  const barangay =
+    clean(address.district) ?? clean(address.name) ?? clean(address.streetNumber);
+  const city = clean(address.city) ?? clean(address.subregion);
+
+  const regionValue = clean(address.region);
+  const subregionValue = clean(address.subregion);
+  const looksLikeAdminRegion = (value: string | null): boolean =>
+    Boolean(value && /^region\b/i.test(value.trim()));
+  const province =
+    (subregionValue && !looksLikeAdminRegion(subregionValue)
+      ? subregionValue
+      : null) ??
+    (regionValue && !looksLikeAdminRegion(regionValue) ? regionValue : null) ??
+    subregionValue ??
+    regionValue;
+
+  const country = clean(address.country);
 
   // Preferred: "Poblacion, Valencia City, Bukidnon"
   const administrative = dedupe([barangay, city, province]);
@@ -192,13 +213,15 @@ function formatGeocodedAddress(
     return administrative.slice(0, 3).join(", ").slice(0, 255);
   }
 
-  // Fallback when the geocoder lacks administrative fields: use place/street
-  // names but still keep the city and province at the end.
+  // Fallback when admin fields are missing: use place/street names.
   const fallback = dedupe([
     clean(address.name),
     clean(address.street),
-    city,
-    province,
+    clean(address.district),
+    clean(address.city),
+    clean(address.subregion),
+    clean(address.region),
+    country === "Philippines" ? null : country,
   ]);
   return fallback.length > 0
     ? fallback.slice(0, 3).join(", ").slice(0, 255)

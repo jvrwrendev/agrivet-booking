@@ -161,7 +161,7 @@ export function AgentOrderDetailPage() {
           {isSuperAdmin && !isTerminal && booking.status === "accepted" && !booking.assignedAdminId && (
             <Button size="sm" onClick={() => setAssignmentOpen(true)}><UserCheck className="h-4 w-4" aria-hidden />Assign Order</Button>
           )}
-          {isSuperAdmin && !isTerminal && !!booking.assignedAdminId && (
+          {isSuperAdmin && booking.status === "assigned" && !!booking.assignedAdminId && (
             <Button size="sm" variant="outline" onClick={() => setAssignmentOpen(true)}><RefreshCw className="h-4 w-4" aria-hidden />Reassign</Button>
           )}
           {nextAction && (
@@ -321,26 +321,29 @@ export function AgentOrderDetailPage() {
       <ConfirmDialog open={rejectOpen} onOpenChange={setRejectOpen} title="Reject this order?" description={`This will reject order ${booking.reference}. This action cannot be undone.`} confirmText="Reject" destructive onConfirm={rejectOrder} />
       <ConfirmDialog open={pendingAction !== null} onOpenChange={(o) => !o && setPendingAction(null)} title={confirmTitle} description={confirmDescription} confirmText={pendingAction?.label ?? "Confirm"} onConfirm={applyAction} />
 
-      {user && isAdminUser && (
-        <AssignmentDialog
-          open={assignmentOpen}
-          onOpenChange={setAssignmentOpen}
-          target={{
-            reference: booking.reference,
-            details: `${booking.customerName} · ${booking.branchName}`,
-            assignedAdminId: booking.assignedAdminId,
-            assignedAdminName: booking.assignedAdminName,
-            assignedByName: booking.assignedByName,
-            assignmentDate: booking.assignmentDate,
-          }}
-          admins={admins}
-          currentUser={user}
-          onAssign={(admin, by) => {
-            if (booking.assignedAdminId) reassignBooking(booking.id, admin, by);
-            else assignBooking(booking.id, admin, by);
-          }}
-        />
-      )}
+      {user &&
+        isSuperAdmin &&
+        ((booking.status === "accepted" && !booking.assignedAdminId) ||
+          (booking.status === "assigned" && !!booking.assignedAdminId)) && (
+          <AssignmentDialog
+            open={assignmentOpen}
+            onOpenChange={setAssignmentOpen}
+            target={{
+              reference: booking.reference,
+              details: `${booking.customerName} · ${booking.branchName}`,
+              assignedAdminId: booking.assignedAdminId,
+              assignedAdminName: booking.assignedAdminName,
+              assignedByName: booking.assignedByName,
+              assignmentDate: booking.assignmentDate,
+            }}
+            admins={admins}
+            currentUser={user}
+            onAssign={(admin, by) => {
+              if (booking.assignedAdminId) reassignBooking(booking.id, admin, by);
+              else assignBooking(booking.id, admin, by);
+            }}
+          />
+        )}
 
       <DiscountDialog open={discountOpen} onOpenChange={setDiscountOpen} subtotal={booking.subtotal} currentDiscount={booking.discount ?? 0} onSave={(discount, note) => applyDiscount(booking.id, discount, user ?? undefined, note)} />
     </div>

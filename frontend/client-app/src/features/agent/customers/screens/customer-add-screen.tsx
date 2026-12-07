@@ -10,7 +10,7 @@ import {
   type TextInputInstance,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AlertCircle, Phone, UserRound } from "lucide-react-native";
+import { AlertCircle, ChevronDown, Phone, UserRound } from "lucide-react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuth } from "@/hooks/use-auth";
@@ -20,11 +20,11 @@ import { isMindanaoRegion } from "@/lib/psgc-api";
 import type { AddressParts } from "@/types/auth";
 import { AddressSelector } from "@/components/shared/address-selector";
 import { ScreenHeader } from "@/components/shared/screen-header";
-import { SuccessDialog } from "@/components/shared/success-dialog";
 import { Text } from "@/components/ui/text";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
+import { BottomSheet, BottomSheetOption } from "@/components/shared/bottom-sheet";
 import type { AgentStackParamList } from "@/app/navigation/types";
 
 const MUTED_ICON = colors.textSecondary;
@@ -56,6 +56,7 @@ export function CustomerAddScreen() {
   const [fullName, setFullName] = useState("");
   const [contactNumber, setContactNumber] = useState("");
   const [gender, setGender] = useState<string>("");
+  const [genderOpen, setGenderOpen] = useState(false);
   const [addressParts, setAddressParts] = useState<AddressParts>(EMPTY_ADDRESS);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +64,7 @@ export function CustomerAddScreen() {
   const [success, setSuccess] = useState(false);
 
   const contactRef = useRef<TextInputInstance>(null);
+  const successHandledRef = useRef(false);
 
   const fullNameError =
     submitted && !fullName.trim() ? "Full name is required." : undefined;
@@ -92,14 +94,15 @@ export function CustomerAddScreen() {
 
   const onSubmit = async () => {
     if (submitting) return;
+    Keyboard.dismiss();
     setSubmitted(true);
     setError(null);
 
     if (!canSubmit) {
-      Keyboard.dismiss();
       return;
     }
 
+    successHandledRef.current = false;
     setSubmitting(true);
     try {
       await createCustomerForAgent(
@@ -126,6 +129,13 @@ export function CustomerAddScreen() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const onSuccessComplete = () => {
+    if (successHandledRef.current) return;
+    successHandledRef.current = true;
+    setSuccess(false);
+    navigation.goBack();
   };
 
   return (
@@ -199,33 +209,26 @@ export function CustomerAddScreen() {
                   <Text variant="label" tone="muted" className="mb-2">
                     GENDER (OPTIONAL)
                   </Text>
-                  <View className="flex-row gap-3">
-                    {["Male", "Female", "Other"].map((option) => {
-                      const selected = gender === option;
-                      return (
-                        <Pressable
-                          key={option}
-                          onPress={() => setGender(option)}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected }}
-                          className={`flex-1 items-center rounded-md border px-3 py-3 ${
-                            selected
-                              ? "border-primary bg-primary-light"
-                              : "border-border bg-card"
-                          }`}
-                        >
-                          <Text
-                            weight="semibold"
-                            className={
-                              selected ? "text-primary" : "text-foreground"
-                            }
-                          >
-                            {option}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
+                  <Pressable
+                    onPress={() => {
+                      if (!submitting) setGenderOpen(true);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Select gender"
+                    disabled={submitting}
+                    className={`h-control flex-row items-center justify-between rounded-xl border bg-card px-3 ${
+                      submitting ? "opacity-60" : ""
+                    } border-field hover:border-field-hover active:border-field-focus`}
+                  >
+                    <Text
+                      tone={gender ? "default" : "muted"}
+                      className="flex-1 pr-2 text-[15px]"
+                      numberOfLines={1}
+                    >
+                      {gender || "Select gender"}
+                    </Text>
+                    <ChevronDown size={16} color={colors.textSecondary} />
+                  </Pressable>
                 </View>
 
                 {error ? (
@@ -259,17 +262,39 @@ export function CustomerAddScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <SuccessDialog
-        visible={success}
-        title="Customer added"
-        description="The customer has been saved successfully."
-        confirmLabel="Done"
-        onConfirm={() => {
-          setSuccess(false);
-          navigation.goBack();
-        }}
+      <BottomSheet
+        visible={genderOpen}
+        onClose={() => setGenderOpen(false)}
+        title="Gender"
+        description="Select the customer's gender."
+      >
+        <View className="pt-1">
+          {[
+            { label: "Not specified", value: "" },
+            { label: "Male", value: "Male" },
+            { label: "Female", value: "Female" },
+            { label: "Other", value: "Other" },
+          ].map((option) => (
+            <BottomSheetOption
+              key={option.label}
+              label={option.label}
+              selected={gender === option.value}
+              onPress={() => {
+                setGender(option.value);
+                setGenderOpen(false);
+              }}
+            />
+          ))}
+        </View>
+      </BottomSheet>
+
+      <LoadingOverlay
+        visible={submitting || success}
+        message={submitting ? "Adding customer..." : "Customer added"}
+        success={success}
+        successMessage="Customer added"
+        onSuccessComplete={onSuccessComplete}
       />
-      <LoadingOverlay visible={submitting && !success} message="Adding customer..." />
     </SafeAreaView>
   );
 }

@@ -64,21 +64,15 @@ export function LocationTrackingIndicator() {
               className="text-[12px] font-medium text-foreground"
               numberOfLines={2}
             >
-              {currentLocation.locationLabel ??
-                formatCoordinates(
+              {currentLocation.locationLabel ?? "Resolving place name..."}
+            </Text>
+            <View className="mt-0.5 flex-row flex-wrap items-center gap-2">
+              <Text className="text-[11px] text-muted-foreground">
+                {formatCoordinates(
                   currentLocation.latitude,
                   currentLocation.longitude,
                 )}
-            </Text>
-            <View className="mt-0.5 flex-row flex-wrap items-center gap-2">
-              {currentLocation.locationLabel ? (
-                <Text className="text-[11px] text-muted-foreground">
-                  {formatCoordinates(
-                    currentLocation.latitude,
-                    currentLocation.longitude,
-                  )}
-                </Text>
-              ) : null}
+              </Text>
               {currentLocation.accuracy != null ? (
                 <Text className="text-[11px] text-muted-foreground">
                   ± {Math.round(currentLocation.accuracy)} m

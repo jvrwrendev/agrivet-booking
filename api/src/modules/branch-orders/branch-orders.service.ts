@@ -887,9 +887,9 @@ export async function assignBranchOrder(
         "Branch order must be accepted before it can be assigned",
       );
     }
-    if (isReassign && order.status === "PENDING") {
+    if (isReassign && order.status !== "ASSIGNED") {
       throw Errors.conflict(
-        "Branch order must be accepted before it can be reassigned",
+        "Only branch orders in Assigned stage (awaiting admin acceptance) can be reassigned",
       );
     }
 

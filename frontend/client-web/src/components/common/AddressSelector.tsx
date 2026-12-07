@@ -167,19 +167,6 @@ export function AddressSelector({ value, onChange }: AddressSelectorProps) {
     <div className="space-y-5">
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="address-street" className="text-[13px] font-medium">
-            Street / House No.
-          </Label>
-          <Input
-            id="address-street"
-            value={value.street}
-            onChange={(e) => onChange({ ...value, street: e.target.value })}
-            placeholder="e.g., 123 Mahogany St."
-            autoComplete="street-address"
-            className="h-10"
-          />
-        </div>
-        <div className="space-y-1.5">
           <Label htmlFor="address-purok" className="text-[13px] font-medium">
             Purok
           </Label>
@@ -188,6 +175,19 @@ export function AddressSelector({ value, onChange }: AddressSelectorProps) {
             value={value.purok}
             onChange={(e) => onChange({ ...value, purok: e.target.value })}
             placeholder="e.g., Purok 5"
+            className="h-10"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="address-street" className="text-[13px] font-medium">
+            Street
+          </Label>
+          <Input
+            id="address-street"
+            value={value.street}
+            onChange={(e) => onChange({ ...value, street: e.target.value })}
+            placeholder="e.g., Mahogany St."
+            autoComplete="street-address"
             className="h-10"
           />
         </div>

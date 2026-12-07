@@ -3,13 +3,14 @@ import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
+  ChevronDown,
   MapPin,
-  Phone,
-  UserRound,
   Pencil,
-  X,
-  ShoppingBag,
+  Phone,
   Receipt,
+  ShoppingBag,
+  UserRound,
+  X,
 } from "lucide-react-native";
 import { useRoute, type RouteProp } from "@react-navigation/native";
 import { useAuth } from "@/hooks/use-auth";
@@ -32,6 +33,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import type { AgentStackParamList } from "@/app/navigation/types";
+import { BottomSheet, BottomSheetOption } from "@/components/shared/bottom-sheet";
 
 const EMPTY_ADDRESS: AddressParts = {
   street: "",
@@ -84,6 +86,7 @@ export function CustomerDetailScreen() {
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [genderOpen, setGenderOpen] = useState(false);
   const [form, setForm] = useState<CustomerEditForm>({
     fullName: "",
     contactNumber: "",
@@ -293,29 +296,26 @@ export function CustomerDetailScreen() {
                   <Text variant="label" tone="muted" className="mb-2">
                     GENDER (OPTIONAL)
                   </Text>
-                  <View className="flex-row gap-3">
-                    {["Male", "Female", "Other"].map((option) => {
-                      const selected = form.gender === option;
-                      return (
-                        <Pressable
-                          key={option}
-                          onPress={() => setForm({ ...form, gender: option })}
-                          className={`flex-1 items-center rounded-xl border px-3 py-3 ${
-                            selected
-                              ? "border-primary bg-primary-light"
-                              : "border-border bg-transparent"
-                          }`}
-                        >
-                          <Text
-                            weight="semibold"
-                            className={selected ? "text-primary" : "text-foreground"}
-                          >
-                            {option}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
+                  <Pressable
+                    onPress={() => {
+                      if (!saving) setGenderOpen(true);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Select gender"
+                    disabled={saving}
+                    className={`h-control flex-row items-center justify-between rounded-xl border bg-card px-3 ${
+                      saving ? "opacity-60" : ""
+                    } border-field hover:border-field-hover active:border-field-focus`}
+                  >
+                    <Text
+                      tone={form.gender ? "default" : "muted"}
+                      className="flex-1 pr-2 text-[15px]"
+                      numberOfLines={1}
+                    >
+                      {form.gender || "Select gender"}
+                    </Text>
+                    <ChevronDown size={16} color={colors.textSecondary} />
+                  </Pressable>
                 </View>
 
                 <View className="gap-1.5">
@@ -431,6 +431,32 @@ export function CustomerDetailScreen() {
           </>
         ) : null}
       </ScrollView>
+
+      <BottomSheet
+        visible={genderOpen}
+        onClose={() => setGenderOpen(false)}
+        title="Gender"
+        description="Select the customer's gender."
+      >
+        <View className="pt-1">
+          {[
+            { label: "Not specified", value: "" },
+            { label: "Male", value: "Male" },
+            { label: "Female", value: "Female" },
+            { label: "Other", value: "Other" },
+          ].map((option) => (
+            <BottomSheetOption
+              key={option.label}
+              label={option.label}
+              selected={form.gender === option.value}
+              onPress={() => {
+                setForm({ ...form, gender: option.value });
+                setGenderOpen(false);
+              }}
+            />
+          ))}
+        </View>
+      </BottomSheet>
     </SafeAreaView>
   );
 }
