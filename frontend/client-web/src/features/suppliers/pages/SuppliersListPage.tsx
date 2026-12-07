@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import {
   Building2,
   Edit,
+  Eye,
+  MapPin,
   MoreHorizontal,
   Phone,
   Plus,
@@ -26,6 +28,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -57,6 +66,7 @@ export function SuppliersListPage() {
 
   const [deleting, setDeleting] = useState<Supplier | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [viewing, setViewing] = useState<Supplier | null>(null);
 
   const columns: DataTableColumn<Supplier>[] = [
     {
@@ -151,6 +161,10 @@ export function SuppliersListPage() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => setViewing(supplier)}>
+              <Eye className="h-4 w-4" />
+              View details
+            </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link to={`/products?search=${encodeURIComponent(supplier.name)}`}>
                 <Building2 className="h-4 w-4" />
@@ -204,6 +218,7 @@ export function SuppliersListPage() {
         onRetry={() => void refresh()}
         searchPlaceholder="Search suppliers by name, contact person, or phone..."
         rowKey={(supplier) => supplier.id}
+        onRowClick={(supplier) => setViewing(supplier)}
         serverMode={{
           search: filters.search,
           onSearchChange: setSearch,
@@ -242,6 +257,56 @@ export function SuppliersListPage() {
         onOpenChange={setAddOpen}
         onSubmit={addSupplier}
       />
+
+      <Dialog open={!!viewing} onOpenChange={(open) => !open && setViewing(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Supplier Details</DialogTitle>
+            <DialogDescription>Supplier information and contact details.</DialogDescription>
+          </DialogHeader>
+          {viewing && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary-dark">
+                  <Building2 className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-base font-semibold text-foreground">{viewing.name}</p>
+                  <StatusBadge variant={getStatusVariant(viewing.status)} label={humanize(viewing.status)} />
+                </div>
+              </div>
+              <div className="grid gap-3 text-sm sm:grid-cols-2">
+                <div className="space-y-1">
+                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Contact Person</p>
+                  <p className="flex items-center gap-2 text-foreground"><User className="h-4 w-4 text-muted-foreground" />{viewing.contactName || "—"}</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Contact Number</p>
+                  <p className="flex items-center gap-2 text-foreground"><Phone className="h-4 w-4 text-muted-foreground" />{viewing.contactNumber || "—"}</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Products</p>
+                  <p className="text-foreground">{viewing.productCount}</p>
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Address</p>
+                  <p className="flex items-start gap-2 text-foreground"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />{viewing.address || "—"}</p>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" asChild>
+                  <Link to={`/products?search=${encodeURIComponent(viewing.name)}`}>View products</Link>
+                </Button>
+                {can("suppliers.update") && (
+                  <Button asChild>
+                    <Link to={`/suppliers/${viewing.id}/edit`}>Edit supplier</Link>
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <ConfirmDialog
         open={!!deleting}

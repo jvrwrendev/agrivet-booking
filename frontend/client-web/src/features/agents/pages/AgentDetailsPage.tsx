@@ -18,7 +18,7 @@ import {
   useEntityTab,
 } from "@/components/common/entity-detail";
 import { AccountApprovalActions } from "@/components/common/AccountApprovalActions";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ClickableAvatar } from "@/components/common/ClickableAvatar";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { usePermissions } from "@/hooks/usePermissions";
 import { getStatusVariant, humanize } from "@/lib/status";
@@ -115,10 +115,12 @@ export function AgentDetailsPage() {
       <EntityBackButton href="/agents" label="Back to agents" />
       <EntityPageHeader
         icon={
-          <Avatar className="h-14 w-14">
-            <AvatarImage src={agent.avatar ?? undefined} alt={agent.fullName} />
-            <AvatarFallback>{initials(agent.fullName)}</AvatarFallback>
-          </Avatar>
+          <ClickableAvatar
+            src={agent.avatar ?? undefined}
+            alt={agent.fullName}
+            className="h-14 w-14"
+            fallback={initials(agent.fullName)}
+          />
         }
         title={agent.fullName}
         subtitle={`${agent.email} · Joined ${formatDate(agent.dateJoined)}`}

@@ -12,6 +12,12 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
+    // The project may live on an external/network mount where native file
+    // watchers (inotify) do not fire. Polling keeps HMR in sync with disk.
+    watch: {
+      usePolling: true,
+      interval: 300,
+    },
     proxy: {
       // Keeps API calls same-origin in dev so the httpOnly session cookie
       // is sent without CORS or SameSite=None complications.

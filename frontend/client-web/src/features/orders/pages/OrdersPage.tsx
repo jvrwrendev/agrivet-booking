@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CalendarRange, Eye, Filter, ShoppingCart, Store, User } from "lucide-react";
+import { CalendarRange, Eye, Filter, ShoppingCart } from "lucide-react";
 import { endOfMonth, endOfWeek, endOfYear, format, startOfMonth, startOfWeek, startOfYear } from "date-fns";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -306,14 +306,12 @@ export function OrdersPage() {
       <Tabs defaultValue="agent">
         <TabsList>
           <TabsTrigger value="agent" className="gap-2">
-            <User className="h-4 w-4" />
             Agent Orders
             <span className="rounded-full bg-primary-light px-1.5 py-0.5 text-xs font-medium text-primary-dark">
               {filteredAgentOrders.length}
             </span>
           </TabsTrigger>
           <TabsTrigger value="branch" className="gap-2">
-            <Store className="h-4 w-4" />
             Branch Orders
             <span className="rounded-full bg-primary-light px-1.5 py-0.5 text-xs font-medium text-primary-dark">
               {filteredBranchOrders.length}

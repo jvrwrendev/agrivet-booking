@@ -5,8 +5,6 @@ import {
   Filter,
   MoreHorizontal,
   Route,
-  ShoppingCart,
-  Store,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -269,14 +267,8 @@ export function BookingsListPage() {
 
       <Tabs defaultValue="bookings" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="bookings" className="gap-2">
-            <ShoppingCart className="h-4 w-4" aria-hidden />
-            Agent Orders
-          </TabsTrigger>
-          <TabsTrigger value="branch-orders" className="gap-2">
-            <Store className="h-4 w-4" aria-hidden />
-            Branch Orders
-          </TabsTrigger>
+          <TabsTrigger value="bookings">Agent Orders</TabsTrigger>
+          <TabsTrigger value="branch-orders">Branch Orders</TabsTrigger>
         </TabsList>
 
         <TabsContent value="bookings" className="space-y-4">

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { CheckCircle2, CircleDashed, Eye, Play, Radio, UserRound, XCircle } from "lucide-react";
+import { CheckCircle2, CircleDashed, Eye, Radio, UserRound, XCircle } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
@@ -54,14 +54,6 @@ export interface OrderTrackingViewProps {
   isTerminal: boolean;
   /** Extra rows rendered in the summary card. */
   summaryRows?: { label: string; value: ReactNode }[];
-  /**
-   * Advances the order through the journey. Only wired up in development —
-   * see the `Live Simulation` card below.
-   */
-  onSimulateNext?: () => void;
-  /** Label for the next journey step, or `null` when the journey is done. */
-  nextStepLabel?: string | null;
-  isDone?: boolean;
 }
 
 interface ActivityEvent {
@@ -88,9 +80,6 @@ export function OrderTrackingView({
   notFound,
   isTerminal,
   summaryRows,
-  onSimulateNext,
-  nextStepLabel,
-  isDone,
 }: OrderTrackingViewProps) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -448,37 +437,6 @@ export function OrderTrackingView({
               )}
             </CardContent>
           </Card>
-
-          {import.meta.env.DEV && onSimulateNext && (
-            <Card className="border-dashed">
-              <CardHeader>
-                <CardTitle className="text-sm">Live Simulation</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <p className="text-xs text-muted-foreground">
-                  Development only. Advance the {noun} through the journey using
-                  mock state — the tracking view updates instantly below.
-                </p>
-                <Button
-                  className="w-full gap-2"
-                  disabled={!nextStepLabel}
-                  onClick={onSimulateNext}
-                >
-                  <Play className="h-4 w-4" aria-hidden />
-                  {nextStepLabel
-                    ? `Simulate: ${nextStepLabel}`
-                    : "Journey complete"}
-                </Button>
-                {!nextStepLabel && (
-                  <p className="text-center text-xs text-muted-foreground" role="status">
-                    {isDone
-                      ? "All steps have been reached."
-                      : `This ${noun} cannot be advanced further.`}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          )}
 
           <Card>
             <CardHeader>

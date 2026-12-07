@@ -1,27 +1,16 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { toast } from "sonner";
 
 import { OrderTrackingView } from "@/features/orders/components/OrderTrackingView";
-import { nextOrderStep } from "@/features/orders/lib/journey";
 import { ErrorState } from "@/components/common/ErrorState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBranchOrdersStore } from "@/features/branch-orders/hooks/useBranchOrdersStore";
-import { useBookingLookups } from "@/features/bookings/hooks/useBookingLookups";
-import { useAuth } from "@/hooks/useAuth";
-import type { AuthUser } from "@/types/auth";
-import type { BranchOrderStatus } from "@/types/branch-order";
-import { humanize } from "@/lib/status";
 
 export function BranchOrderTrackingPage() {
   const { id } = useParams<{ id: string }>();
-  const { getOrder, loadOrder, loading, error, setStatus, assignOrder } =
-    useBranchOrdersStore();
-  const { user } = useAuth();
-  const { admins } = useBookingLookups(true);
+  const { getOrder, loadOrder, loading, error } = useBranchOrdersStore();
 
   const order = id ? getOrder(id) : undefined;
-  const next = order ? nextOrderStep(order.status) : null;
   const [loadAttempted, setLoadAttempted] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -82,34 +71,6 @@ export function BranchOrderTrackingPage() {
     }
   }
 
-  const simulateNext = async () => {
-    if (!order) return;
-    const step = nextOrderStep(order.status);
-    if (!step) return;
-    const actor: Pick<AuthUser, "id" | "fullName"> = user ?? {
-      id: "USR-001",
-      fullName: "System",
-    };
-    if (step.viaAssignment) {
-      const admin = admins.find(
-        (candidate) =>
-          (candidate.role === "ADMIN" || candidate.role === "SUPER_ADMIN") &&
-          candidate.status === "active",
-      );
-      if (admin) {
-        await assignOrder(
-          order.id,
-          { id: admin.id, fullName: admin.fullName },
-          actor,
-        );
-      } else {
-        toast.error("No active admin available to assign.");
-      }
-      return;
-    }
-    await setStatus(order.id, step.status as BranchOrderStatus, actor);
-  };
-
   return (
     <OrderTrackingView
       order={
@@ -151,9 +112,6 @@ export function BranchOrderTrackingPage() {
         { label: "Order date", value: order?.orderDate ?? "—" },
         ...(order?.notes ? [{ label: "Notes", value: order.notes }] : []),
       ]}
-      onSimulateNext={() => void simulateNext()}
-      nextStepLabel={next ? humanize(next.status) : null}
-      isDone={!next || order?.status === "completed"}
     />
   );
 }

@@ -17,7 +17,7 @@ import {
   useEntityTab,
 } from "@/components/common/entity-detail";
 import { AccountApprovalActions } from "@/components/common/AccountApprovalActions";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ClickableAvatar } from "@/components/common/ClickableAvatar";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { usePermissions } from "@/hooks/usePermissions";
 import { getStatusVariant, humanize } from "@/lib/status";
@@ -93,12 +93,13 @@ export function BranchDetailsPage() {
       <EntityBackButton href="/branches" label="Back to branches" />
       <EntityPageHeader
         icon={
-          <Avatar className="h-14 w-14 rounded-xl">
-            <AvatarImage src={branch.avatar ?? undefined} alt={branch.name} />
-            <AvatarFallback className="rounded-xl bg-primary-light text-primary-dark">
-              {branch.avatar ? initials(branch.name) : <Building2 className="h-7 w-7" />}
-            </AvatarFallback>
-          </Avatar>
+          <ClickableAvatar
+            src={branch.avatar ?? undefined}
+            alt={branch.name}
+            className="h-14 w-14 rounded-xl"
+            fallbackClassName="rounded-xl bg-primary-light text-primary-dark"
+            fallback={branch.avatar ? initials(branch.name) : <Building2 className="h-7 w-7" />}
+          />
         }
         title={branch.name}
         subtitle={`${branch.code} · ${branch.manager || "No manager assigned"}`}

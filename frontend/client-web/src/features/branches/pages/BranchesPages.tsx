@@ -15,7 +15,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { AccountApprovalActions } from "@/components/common/AccountApprovalActions";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ClickableAvatar } from "@/components/common/ClickableAvatar";
 import { getStatusVariant, humanize } from "@/lib/status";
 
 import type { Branch } from "@/types/branch";
@@ -51,12 +51,13 @@ export function BranchesListPage() {
       header: "Branch",
       cell: (b) => (
         <div className="flex items-center gap-2.5">
-          <Avatar className="h-8 w-8 rounded-lg">
-            <AvatarImage src={b.avatar ?? undefined} alt={b.name} />
-            <AvatarFallback className="rounded-lg bg-primary-light text-primary-dark">
-              {b.avatar ? initials(b.name) : <Building2 className="h-4 w-4" />}
-            </AvatarFallback>
-          </Avatar>
+          <ClickableAvatar
+            src={b.avatar ?? undefined}
+            alt={b.name}
+            className="h-8 w-8 rounded-lg"
+            fallbackClassName="rounded-lg bg-primary-light text-primary-dark"
+            fallback={b.avatar ? initials(b.name) : <Building2 className="h-4 w-4" />}
+          />
           <div>
             <Link to={`/branches/${b.id}`} className="text-sm font-medium hover:text-primary-dark">
               {b.name}
