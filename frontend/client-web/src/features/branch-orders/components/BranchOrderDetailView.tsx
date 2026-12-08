@@ -91,6 +91,10 @@ const CONFIRM_COPY: Record<string, { title: string; description: (reference: str
     title: "Accept this order?",
     description: (ref) => `You are accepting order ${ref}. It will move to the review stage.`,
   },
+  review_order: {
+    title: "Return to Review Order?",
+    description: (ref) => `Order ${ref} will be moved back to Review Order so items, quantities, and discounts can be updated before processing again.`,
+  },
   rejected: {
     title: "Reject this order?",
     description: (ref) => `Order ${ref} will be rejected and cannot be processed further.`,
@@ -229,6 +233,15 @@ export function BranchOrderDetailView({ backHref, backLabel, breadcrumbs }: Bran
           )}
           {canAssignAdmin && <Button size="sm" onClick={() => setAssignmentOpen(true)}><UserCheck className="h-4 w-4" aria-hidden />Assign Order</Button>}
           {canReassign && <Button size="sm" variant="outline" onClick={() => setAssignmentOpen(true)}><RefreshCw className="h-4 w-4" aria-hidden />Reassign</Button>}
+          {(canProcess || isSuperAdmin) && order.status === "processing" && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setPendingAction({ target: "review_order", label: "Return to Review Order" })}
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden />Return to Review Order
+            </Button>
+          )}
           {nextAction && (
             <Button
               size="sm"

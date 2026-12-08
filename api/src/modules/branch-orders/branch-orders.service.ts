@@ -117,7 +117,7 @@ const ALLOWED_TRANSITIONS: Record<BranchOrderStatus, BranchOrderStatus[]> = {
   ASSIGNED: ["ADMIN_ACCEPTED", "REJECTED"],
   ADMIN_ACCEPTED: ["REVIEW_ORDER", "REJECTED"],
   REVIEW_ORDER: ["PROCESSING", "REJECTED"],
-  PROCESSING: ["READY", "REJECTED"],
+  PROCESSING: ["REVIEW_ORDER", "READY", "REJECTED"],
   READY: ["READY_FOR_DELIVERY", "REJECTED"],
   READY_FOR_DELIVERY: ["COMPLETED"],
   COMPLETED: [],
@@ -862,6 +862,9 @@ export async function updateBranchOrderStatus(
       );
     }
 
+    const isReturnToReview =
+      order.status === "PROCESSING" && input.status === "REVIEW_ORDER";
+
     return tx.branchOrder.update({
       where: { id },
       data: {
@@ -871,7 +874,9 @@ export async function updateBranchOrderStatus(
             fromStatus: order.status,
             toStatus: input.status,
             label: withHistoryNote(
-              statusActionLabel(input.status, actor.name),
+              isReturnToReview
+                ? `${actor.name} returned the order to Review Order`
+                : statusActionLabel(input.status, actor.name),
               input.note,
             ),
             byName: actor.name,

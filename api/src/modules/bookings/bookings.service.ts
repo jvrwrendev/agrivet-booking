@@ -135,7 +135,7 @@ const ALLOWED_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
   ADMIN_ACCEPTED: ["REVIEW_ORDER", "REJECTED", "CANCELLED"],
   REVIEW_ORDER: ["PROCESSING", "REJECTED", "CANCELLED"],
   CONFIRMED: ["REVIEW_ORDER", "PROCESSING", "REJECTED", "CANCELLED"],
-  PROCESSING: ["READY", "REJECTED", "CANCELLED"],
+  PROCESSING: ["REVIEW_ORDER", "READY", "REJECTED", "CANCELLED"],
   READY: ["READY_FOR_DELIVERY", "REJECTED", "CANCELLED"],
   READY_FOR_DELIVERY: ["COMPLETED", "CANCELLED"],
   COMPLETED: [],
@@ -983,6 +983,9 @@ export async function updateBookingStatus(
       }
     }
 
+    const isReturnToReview =
+      booking.status === "PROCESSING" && input.status === "REVIEW_ORDER";
+
     return tx.booking.update({
       where: { id },
       data: {
@@ -992,7 +995,9 @@ export async function updateBookingStatus(
             fromStatus: booking.status,
             toStatus: input.status,
             label: withHistoryNote(
-              statusActionLabel(input.status, actor.name),
+              isReturnToReview
+                ? `${actor.name} returned the order to Review Order`
+                : statusActionLabel(input.status, actor.name),
               input.note,
             ),
             byName: actor.name,

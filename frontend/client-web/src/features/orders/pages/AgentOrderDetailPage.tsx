@@ -130,6 +130,7 @@ export function AgentOrderDetailPage() {
       case "ready_for_delivery": return "Mark order ready for delivery?";
       case "admin_accepted": return "Accept this order?";
       case "rejected": return "Reject this order?";
+      case "review_order": return "Return to Review Order?";
       default: return "Confirm action?";
     }
   })();
@@ -139,6 +140,7 @@ export function AgentOrderDetailPage() {
       case "ready_for_delivery": return `Order ${booking.reference} will be assigned to ${booking.agentName} for delivery. The delivery agent completes the order after a successful delivery.`;
       case "admin_accepted": return `You are accepting order ${booking.reference}. It will move to the review stage.`;
       case "rejected": return `This will reject order ${booking.reference}. This action cannot be undone.`;
+      case "review_order": return `Order ${booking.reference} will be moved back to Review Order so items, quantities, and discounts can be updated before processing again.`;
       default: return "";
     }
   })();
@@ -169,6 +171,11 @@ export function AgentOrderDetailPage() {
           )}
           {isSuperAdmin && booking.status === "assigned" && !!booking.assignedAdminId && (
             <Button size="sm" variant="outline" onClick={() => setAssignmentOpen(true)}><RefreshCw className="h-4 w-4" aria-hidden />Reassign</Button>
+          )}
+          {(canProcess || isSuperAdmin) && booking.status === "processing" && (
+            <Button size="sm" variant="outline" onClick={() => setPendingAction({ target: "review_order", label: "Return to Review Order" })}>
+              <RefreshCw className="h-4 w-4" aria-hidden />Return to Review Order
+            </Button>
           )}
           {nextAction && (
             <Button size="sm" onClick={nextAction.confirm ? () => setPendingAction({ target: nextAction.target, label: nextAction.label }) : () => setStatus(booking.id, nextAction.target, user ?? undefined)}>
