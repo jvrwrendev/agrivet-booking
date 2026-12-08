@@ -2,6 +2,7 @@ import { colors } from "@/theme";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   FlatList,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -200,12 +201,8 @@ export function OrderCreateScreen() {
 
   const quantityIssues = useMemo(() => {
     if (loading) return [];
-    return cart.items.filter((item) => {
-      const stock = stockByProductId.get(item.productId);
-      if (stock === undefined) return true;
-      return stock <= 0 || item.quantity > stock;
-    });
-  }, [cart.items, stockByProductId, loading]);
+    return cart.items.filter((item) => item.quantity <= 0);
+  }, [cart.items, loading]);
 
   const categories = useMemo(
     () =>
@@ -254,7 +251,7 @@ export function OrderCreateScreen() {
         return;
       }
       if (quantityIssues.length > 0) {
-        setError("Adjust quantities to match available stock before continuing.");
+        setError("Enter a valid quantity (1 or more) for each item before continuing.");
         return;
       }
       return goTo("review");
@@ -263,10 +260,8 @@ export function OrderCreateScreen() {
   };
 
   const onAddFromDetails = (product: Product, quantity: number) => {
-    const max = Math.max(0, product.stockQuantity);
     const existing = cart.items.find((i) => i.productId === product.id)?.quantity ?? 0;
-    const next = Math.min(max, existing + Math.max(1, quantity));
-    if (next <= 0) return;
+    const next = Math.max(1, existing + Math.max(1, quantity));
     if (existing > 0) cart.setQuantity(product.id, next);
     else cart.addItem(product, next);
     setDetailProduct(null);
@@ -275,7 +270,7 @@ export function OrderCreateScreen() {
   const submitOrder = async () => {
     if (submitting || cart.items.length === 0) return;
     if (quantityIssues.length > 0) {
-      setError("Adjust quantities to match available stock before submitting.");
+      setError("Enter a valid quantity (1 or more) for each item before submitting.");
       setConfirmSubmit(false);
       goTo("quantity");
       return;
@@ -428,7 +423,6 @@ export function OrderCreateScreen() {
                             cart.removeItem(item.id);
                             return;
                           }
-                          if (item.stockQuantity <= 0) return;
                           cart.addItem(item, 1);
                         }}
                         onDecrement={() => cart.setQuantity(item.id, inCart - 1)}
@@ -480,7 +474,14 @@ export function OrderCreateScreen() {
                   }
                   renderItem={({ item }) => {
                     const stock = stockFor(item.productId);
-                    const invalid = stock === undefined || stock <= 0 || item.quantity > stock;
+                    const stockWarning =
+                      stock === undefined
+                        ? "Stock information unavailable. You can still place this order."
+                        : stock <= 0
+                          ? `Out of stock (${stock} available). You can still place this order.`
+                          : item.quantity > stock
+                            ? `Insufficient stock (${stock} available). You can still place this order.`
+                            : null;
                     return (
                       <Card className="mb-3">
                         <View className="flex-row items-start gap-3">
@@ -496,14 +497,12 @@ export function OrderCreateScreen() {
                             </Text>
                             <Text
                               variant="small"
-                              tone={stock === undefined || stock <= 0 ? "danger" : stock <= 5 ? "warning" : "muted"}
+                              tone={stock === undefined ? "muted" : stock <= 0 ? "danger" : stock < item.quantity ? "warning" : "muted"}
                               className="mt-0.5"
                             >
                               {stock === undefined
                                 ? "Stock unavailable"
-                                : stock <= 0
-                                  ? "Out of stock"
-                                  : `${stock} available`}
+                                : `${stock} available`}
                             </Text>
                           </View>
                           <Pressable
@@ -521,7 +520,7 @@ export function OrderCreateScreen() {
                           <View className="w-44">
                             <QuantityField
                               value={item.quantity}
-                              max={Math.max(1, stock ?? item.quantity)}
+                              max={999999}
                               onChange={(v) => cart.setQuantity(item.productId, v)}
                             />
                           </View>
@@ -535,13 +534,13 @@ export function OrderCreateScreen() {
                           </View>
                         </View>
 
-                        {invalid ? (
-                          <Text variant="small" tone="danger" className="mt-2">
-                            {stock === undefined
-                              ? "Product stock information is unavailable. Please refresh and try again."
-                              : stock <= 0
-                                ? "This product is out of stock. Remove it to continue."
-                                : `Quantity exceeds available stock (${stock}).`}
+                        {stockWarning ? (
+                          <Text
+                            variant="small"
+                            tone={stock !== undefined && stock <= 0 ? "danger" : "warning"}
+                            className="mt-2"
+                          >
+                            {stockWarning}
                           </Text>
                         ) : null}
                       </Card>
@@ -721,7 +720,12 @@ export function OrderCreateScreen() {
         cancelLabel="Cancel"
         presentation="drawer"
         onConfirm={() => {
-          void submitOrder();
+          if (submitting) return;
+          setConfirmSubmit(false);
+          Keyboard.dismiss();
+          setTimeout(() => {
+            void submitOrder();
+          }, 280);
         }}
         onCancel={() => {
           if (!submitting) setConfirmSubmit(false);

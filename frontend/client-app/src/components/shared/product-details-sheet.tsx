@@ -40,13 +40,16 @@ function SheetContent({
   onAdd: (product: Product, quantity: number) => void;
 }) {
   const [qty, setQty] = useState(1);
-  const outOfStock = product.stockQuantity <= 0;
-  const remaining = Math.max(product.stockQuantity - inCart, 0);
+  const stock = product.stockQuantity;
+  const outOfStock = stock <= 0;
+  const insufficientStock = stock > 0 && inCart + qty > stock;
 
-  const addHint = outOfStock
-    ? "This product is out of stock."
-    : remaining === 0
-      ? "All available stock is already in your cart."
+  const stockLabel = outOfStock ? `Out of stock (${stock})` : `${stock} in stock`;
+  const stockTone = outOfStock ? "danger" : insufficientStock ? "warning" : "success";
+  const stockHint = outOfStock
+    ? `Available stock is ${stock}. You can still place an order.`
+    : insufficientStock
+      ? `Only ${stock} currently available (${inCart} already in cart). You can still place an order.`
       : null;
 
   return (
@@ -72,10 +75,7 @@ function SheetContent({
       </View>
 
       <View className="mt-3 flex-row flex-wrap items-center gap-2">
-        <Badge
-          label={outOfStock ? "Out of stock" : `${product.stockQuantity} in stock`}
-          tone={outOfStock ? "danger" : "success"}
-        />
+        <Badge label={stockLabel} tone={stockTone} />
         {inCart > 0 ? <Badge label={`${inCart} in cart`} tone="primary" variant="solid" /> : null}
         <Badge label={product.brand} tone="muted" />
       </View>
@@ -90,22 +90,23 @@ function SheetContent({
         <SpecRow label="Supplier" value={product.supplier} />
         <SpecRow label="Unit" value={product.unit} />
         <SpecRow label="Minimum stock" value={`${product.minimumStockLevel}`} />
+        <SpecRow label="Available stock" value={`${stock}`} />
       </View>
 
       <View className="mt-5 border-t border-border pt-4">
         <Text weight="semibold" className="mb-2 text-[16px] text-foreground">
           Add to cart
         </Text>
-        {addHint ? (
-          <Text className={`text-[14px] ${outOfStock ? "text-danger" : "text-muted-foreground"}`}>
-            {addHint}
+        {stockHint ? (
+          <Text className={`text-[14px] ${outOfStock ? "text-danger" : "text-warning"}`}>
+            {stockHint}
           </Text>
         ) : null}
         <QuantitySelector
           value={qty}
           onChange={setQty}
-          max={remaining}
-          disabled={remaining === 0}
+          max={999999}
+          disabled={false}
           className="mt-3 w-full"
         />
         <Button
@@ -113,7 +114,7 @@ function SheetContent({
           size="control"
           fullWidth
           leftIcon={<ShoppingCart size={18} color={colors.white} />}
-          disabled={qty === 0 || remaining === 0}
+          disabled={qty <= 0}
           className="mt-4"
           onPress={() => onAdd(product, qty)}
         />

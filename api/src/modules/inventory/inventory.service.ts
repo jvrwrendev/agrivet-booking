@@ -303,25 +303,14 @@ async function decrementStock(
   tx: Prisma.TransactionClient,
   rowId: string,
   quantity: number,
-  productName: string,
+  _productName: string,
 ) {
-  const result = await tx.inventoryStock.updateMany({
-    where: { id: rowId, currentStock: { gte: quantity } },
-    data: { currentStock: { decrement: quantity } },
-  });
-
-  if (result.count === 0) {
-    const row = await tx.inventoryStock.findUnique({
-      where: { id: rowId },
-      select: { currentStock: true },
-    });
-    throw Errors.conflict(
-      `Insufficient stock for ${productName}. Available: ${row?.currentStock ?? 0}, requested: ${quantity}.`,
-    );
-  }
-
-  const updated = await tx.inventoryStock.findUniqueOrThrow({
+  // Inventory is allowed to go negative when orders are fulfilled.
+  // Duplicate deductions are prevented by commitOrderStockInTransaction's
+  // existing ORDER_COMMIT reference check.
+  const updated = await tx.inventoryStock.update({
     where: { id: rowId },
+    data: { currentStock: { decrement: quantity } },
   });
   await refreshStockRowStatus(
     tx,

@@ -39,11 +39,10 @@ export function ProductCard({
   const showSelectionControl = hideQuantityControls && !catalogMode;
 
   const stockLabel = outOfStock
-    ? "Out of stock"
+    ? `Out of stock (${product.stockQuantity})`
     : `${product.stockQuantity} in stock`;
 
   const handleSelect = () => {
-    if (outOfStock) return;
     onIncrement?.();
   };
 
@@ -80,7 +79,6 @@ export function ProductCard({
           {showSelectionControl ? (
             <Pressable
               onPress={handleSelect}
-              disabled={outOfStock}
               hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={
@@ -90,27 +88,22 @@ export function ProductCard({
                 "absolute bottom-2 right-2 h-9 w-9 items-center justify-center rounded-full border",
                 selected
                   ? "border-primary bg-primary"
-                  : outOfStock
-                    ? "border-border bg-card/80"
-                    : "border-border bg-card"
+                  : "border-border bg-card"
               )}
-              style={!outOfStock && !selected ? { shadowOpacity: 0 } : undefined}
             >
               {selected ? (
                 <Check size={18} color={colors.white} strokeWidth={2.6} />
               ) : (
-                <Plus
-                  size={18}
-                  color={outOfStock ? colors.textSecondary : colors.primary}
-                  strokeWidth={2.4}
-                />
+                <Plus size={18} color={colors.primary} strokeWidth={2.4} />
               )}
             </Pressable>
           ) : null}
 
           {outOfStock ? (
             <View className="absolute left-2 top-2 rounded-full bg-card/95 px-2 py-1">
-              <Text className="text-[10px] font-semibold text-danger">Out of stock</Text>
+              <Text className="text-[10px] font-semibold text-danger">
+                {product.stockQuantity < 0 ? `Stock: ${product.stockQuantity}` : "Out of stock"}
+              </Text>
             </View>
           ) : null}
         </View>

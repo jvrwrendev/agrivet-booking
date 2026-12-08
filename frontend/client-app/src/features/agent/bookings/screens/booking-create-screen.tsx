@@ -2,6 +2,7 @@ import { colors } from "@/theme";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -32,7 +33,6 @@ import { LoadingState } from "@/components/shared/loading-state";
 import { ProductGridSkeleton } from "@/components/shared/product-grid-skeleton";
 import { ProductImage } from "@/components/shared/product-image";
 import { ProductDetailsSheet } from "@/components/shared/product-details-sheet";
-import { SuccessDialog } from "@/components/shared/success-dialog";
 import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
 import { ConfirmationDialog } from "@/components/shared/confirmation-dialog";
 import { ProductCard } from "@/components/shared/product-card";
@@ -166,7 +166,7 @@ export function BookingCreateScreen() {
     setDetailProduct(null);
   };
 
-  const onConfirm = async () => {
+  const submitBooking = async () => {
     if (submitting || !cart.customer || cart.items.length === 0) {
       return;
     }
@@ -338,7 +338,6 @@ export function BookingCreateScreen() {
                             cart.removeItem(item.id);
                             return;
                           }
-                          if (item.stockQuantity <= 0) return;
                           cart.addItem(item, 1);
                         }}
                         onDecrement={() =>
@@ -550,24 +549,28 @@ export function BookingCreateScreen() {
         cancelLabel="Cancel"
         presentation="drawer"
         onConfirm={() => {
+          if (submitting) return;
           setConfirmSubmit(false);
-          void onConfirm();
+          Keyboard.dismiss();
+          setTimeout(() => {
+            void submitBooking();
+          }, 280);
         }}
         onCancel={() => {
           if (!submitting) setConfirmSubmit(false);
         }}
       />
-      <SuccessDialog
-        visible={confirmedReference !== null}
-        title="Booking confirmed"
-        description="The booking has been created successfully. You can track its status in Bookings."
-        reference={confirmedReference}
-        onConfirm={() => {
+      <LoadingOverlay
+        visible={submitting || confirmedReference !== null}
+        message={submitting ? "Creating your booking..." : "Booking confirmed"}
+        success={confirmedReference !== null}
+        successMessage={confirmedReference ? `Booking ${confirmedReference} confirmed` : "Booking confirmed"}
+        onSuccessComplete={() => {
+          if (!confirmedReference) return;
           setConfirmedReference(null);
           navigation.goBack();
         }}
       />
-      <LoadingOverlay visible={submitting && confirmedReference === null} message="Creating your booking..." />
     </SafeAreaView>
   );
 }
