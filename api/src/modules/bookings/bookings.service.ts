@@ -382,6 +382,11 @@ async function assertItemsEditable(
   tx: Prisma.TransactionClient,
   booking: BookingRecord,
 ): Promise<void> {
+  if (booking.status !== "REVIEW_ORDER") {
+    throw Errors.conflict(
+      "Order items can only be edited during Review Order",
+    );
+  }
   if (STOCK_COMMITTED_STATUSES.has(booking.status)) {
     throw Errors.conflict(
       "Items cannot be changed after stock has been committed",
@@ -392,6 +397,11 @@ async function assertItemsEditable(
       "Items cannot be changed after stock has been committed",
     );
   }
+}
+
+function summarizeItems(items: Array<{ productName: string; quantity: number }>): string {
+  if (items.length === 0) return "No items";
+  return items.map((item) => `${item.productName} x${item.quantity}`).join(", ");
 }
 
 function assertBookingAccess(
@@ -413,6 +423,7 @@ function assertAssignedActor(
   actor: BookingActor,
 ): void {
   if (actor.role !== "ADMIN" && actor.role !== "SUPER_ADMIN") return;
+  if (actor.role === "SUPER_ADMIN") return;
   if (
     booking.assignedAdminId &&
     booking.assignedAdminId !== actor.id
@@ -743,9 +754,15 @@ export async function updateBooking(
     const booking = await mustGetBooking(id, tx);
     assertNotTerminal(booking);
     assertAssignedActor(booking, actor);
+    if (booking.status !== "REVIEW_ORDER") {
+      throw Errors.conflict("Orders can only be edited during Review Order");
+    }
 
     let itemsUpdate: Prisma.BookingItemCreateWithoutBookingInput[] | undefined;
     let subtotal = Number(booking.subtotal);
+    const previousItemsSummary = summarizeItems(
+      booking.items.map((item) => ({ productName: item.productName, quantity: item.quantity })),
+    );
 
     if (input.items) {
       await assertItemsEditable(tx, booking);
@@ -773,9 +790,13 @@ export async function updateBooking(
     if (nextPickupDate < nextBookingDate) {
       throw Errors.badRequest("Pickup date cannot be before the booking date");
     }
-    const discount = input.discount ?? Number(booking.discount);
+    let discount = input.discount ?? Number(booking.discount);
     if (discount > subtotal) {
-      throw Errors.badRequest("Discount cannot exceed the subtotal");
+      // When items are edited, cap existing discount to the new subtotal.
+      discount = itemsUpdate ? subtotal : discount;
+      if (discount > subtotal) {
+        throw Errors.badRequest("Discount cannot exceed the subtotal");
+      }
     }
 
     if (itemsUpdate) {
@@ -826,7 +847,9 @@ export async function updateBooking(
           create: {
             fromStatus: booking.status,
             toStatus: booking.status,
-            label: updatedActionLabel(actor.name),
+            label: itemsUpdate
+              ? `Order edited by ${actor.name}. Items: ${previousItemsSummary} -> ${summarizeItems(itemsUpdate.map((item) => ({ productName: String(item.productName), quantity: Number(item.quantity) })))}. Total: ${Number(booking.totalAmount).toFixed(2)} -> ${(subtotal - discount).toFixed(2)}.`
+              : updatedActionLabel(actor.name),
             byName: actor.name,
           },
         },
@@ -1141,6 +1164,14 @@ export async function applyBookingDiscount(
     const booking = await mustGetBooking(id, tx);
     assertNotTerminal(booking);
     assertAssignedActor(booking, actor);
+    if (booking.status !== "REVIEW_ORDER") {
+      throw Errors.conflict("Orders can only be edited during Review Order");
+    }
+    if (booking.status !== "REVIEW_ORDER") {
+      throw Errors.conflict(
+        "Discount can only be changed when the booking is under Review Order",
+      );
+    }
     const subtotal = Number(booking.subtotal);
     if (input.discount > subtotal) {
       throw Errors.badRequest("Discount cannot exceed the subtotal");

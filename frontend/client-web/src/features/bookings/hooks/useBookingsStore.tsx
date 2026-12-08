@@ -20,6 +20,7 @@ import {
   getBooking as getBookingRequest,
   listBookings,
   unassignBooking as unassignBookingRequest,
+  updateBooking as updateBookingRequest,
   updateBookingStatus,
 } from "../services/bookings.service";
 
@@ -52,6 +53,10 @@ interface BookingsContextValue {
     discount: number,
     by?: Pick<AuthUser, "id" | "fullName">,
     note?: string,
+  ) => Promise<void>;
+  updateOrder: (
+    id: string,
+    payload: import("@/types/api").UpdateBookingPayloadDto,
   ) => Promise<void>;
 }
 
@@ -249,6 +254,27 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
     [upsert],
   );
 
+  const updateOrder = useCallback(
+    async (
+      id: string,
+      payload: import("@/types/api").UpdateBookingPayloadDto,
+    ) => {
+      try {
+        const booking = await updateBookingRequest(id, payload);
+        upsert(booking);
+        toast.success("Order updated", {
+          description: `${booking.reference} was updated successfully.`,
+        });
+      } catch (err) {
+        toast.error("Could not update order", {
+          description: errorMessage(err, "Please try again."),
+        });
+        throw err;
+      }
+    },
+    [upsert],
+  );
+
   const value = useMemo<BookingsContextValue>(
     () => ({
       bookings,
@@ -263,6 +289,7 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
       reassignBooking,
       unassignBooking,
       applyDiscount,
+      updateOrder,
     }),
     [
       bookings,
@@ -276,6 +303,7 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
       reassignBooking,
       unassignBooking,
       applyDiscount,
+      updateOrder,
     ],
   );
 

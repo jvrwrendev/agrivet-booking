@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Eye, Filter, MoreHorizontal, ShoppingCart } from "lucide-react";
+import { Filter, ShoppingCart } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable, type DataTableColumn } from "@/components/common/DataTable";
@@ -19,12 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 
 import { useBranchOrderList } from "../hooks/useBranchOrderList";
 import { useBookingLookups } from "@/features/bookings/hooks/useBookingLookups";
@@ -107,27 +101,11 @@ export function BranchOrdersListPage() {
     {
       id: "actions",
       header: "Action",
-      className: "w-16 text-center",
+      className: "w-24 text-center",
       cell: (o) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="iconSm"
-              aria-label={`Actions for ${o.reference}`}
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link to={`/branch-orders/${o.id}`}>
-                <Eye className="h-4 w-4" />
-                View
-              </Link>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <Button asChild variant="outline" size="sm">
+          <Link to={`/branch-orders/${o.id}`}>View</Link>
+        </Button>
       ),
     },
   ];

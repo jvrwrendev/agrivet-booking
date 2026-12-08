@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { UserCheck, UserPlus } from "lucide-react";
+import { ArrowRight, ClipboardList, UserCheck, UserPlus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
@@ -21,6 +21,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { initials } from "@/lib/utils";
 import { ROLE_LABELS } from "@/lib/permissions";
 import type { AuthUser } from "@/types/auth";
@@ -124,165 +125,163 @@ export function AssignmentDialog({
   return (
     <>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {isReassign ? (
-              <>
-                <UserCheck className="h-4 w-4 text-muted-foreground" />
-                Reassign task
-              </>
-            ) : (
-              <>
-                <UserPlus className="h-4 w-4 text-muted-foreground" />
-                Assign task
-              </>
-            )}
-          </DialogTitle>
-          <DialogDescription>
-            {isReassign
-              ? "Select a new admin to take over this task. The previous assignment will be replaced."
-              : "Assign this task to an admin to review and process it."}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-4">
-          <div className="rounded-lg border bg-muted/30 px-3 py-2 text-sm">
-            <div className="font-medium">{target.reference}</div>
-            <div className="text-xs text-muted-foreground">
-              {target.details}
+      <DialogContent className="sm:max-w-lg p-0 overflow-hidden">
+        <DialogHeader className="border-b bg-muted/20 px-6 py-5">
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border bg-background text-primary">
+              {isReassign ? <UserCheck className="h-5 w-5" /> : <UserPlus className="h-5 w-5" />}
+            </div>
+            <div className="space-y-1">
+              <DialogTitle className="text-lg font-semibold tracking-tight">
+                {isReassign ? "Reassign order" : "Assign order"}
+              </DialogTitle>
+              <DialogDescription className="text-sm leading-5">
+                {isReassign
+                  ? "Choose a new admin to handle this order before it is accepted."
+                  : "Choose an admin to review and process this order."}
+              </DialogDescription>
             </div>
           </div>
+        </DialogHeader>
 
-            <div className="space-y-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Assign to
-              </h3>
-              <Button
-                type="button"
-                variant="outline"
-                className="h-auto w-full justify-start gap-2 py-2"
-                onClick={handleAssignToMe}
-              >
-                <Avatar className="h-6 w-6">
-                  <AvatarFallback className="text-xs">
-                    {initials(currentUser.fullName)}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="flex flex-col items-start text-left">
-                  <span className="text-sm font-medium">
-                    Assign to me{" "}
-                    <span className="text-muted-foreground">(You)</span>
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {currentUser.fullName} · {ROLE_LABELS[currentUser.role]}
-                  </span>
-                </span>
-                <UserCheck
-                  className="ml-auto h-4 w-4 text-muted-foreground"
-                  aria-hidden
-                />
-              </Button>
-
-              <div className="flex items-center gap-3 py-0.5">
-                <Separator className="flex-1" />
-                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  or choose an admin
-                </span>
-                <Separator className="flex-1" />
+        <div className="space-y-5 px-6 py-5">
+          <div className="rounded-xl border bg-card p-4">
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+                <ClipboardList className="h-4 w-4 text-muted-foreground" />
               </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label
-                htmlFor="assignment-admin"
-                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-              >
-                Assign to admin
-              </Label>
-              <Select
-                value={selectedAdminId}
-                onValueChange={setSelectedAdminId}
-              >
-                <SelectTrigger id="assignment-admin" className="h-10">
-                  <SelectValue placeholder="Select admin" />
-                </SelectTrigger>
-                <SelectContent>
-                  {activeAdmins.length > 0 ? (
-                    activeAdmins.map((a) => (
-                      <SelectItem key={a.id} value={a.id}>
-                        <div className="flex items-center gap-2">
-                          <Avatar className="h-6 w-6">
-                            <AvatarFallback className="text-xs">
-                              {initials(a.fullName)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="flex flex-col text-left">
-                            <span className="text-sm">{a.fullName}</span>
-                            <span className="text-xs text-muted-foreground">
-                              {a.email}
-                            </span>
-                          </div>
-                        </div>
-                      </SelectItem>
-                    ))
-                  ) : (
-                    <SelectItem value="__none" disabled>
-                      No other active admins
-                    </SelectItem>
-                  )}
-                </SelectContent>
-              </Select>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold text-foreground">{target.reference}</p>
+                  <Badge variant="muted" className="font-medium">
+                    {isReassign ? "Assigned" : "Ready to assign"}
+                  </Badge>
+                </div>
+                <p className="mt-1 text-sm text-muted-foreground">{target.details}</p>
+              </div>
             </div>
           </div>
 
           {isReassign && target.assignedAdminName && (
-            <>
-              <Separator />
-              <div className="rounded-lg border bg-card px-3 py-2 text-sm">
-                <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  Currently assigned to
-                </div>
-                <div className="mt-1 font-medium">
-                  {target.assignedAdminName}
-                </div>
-                {target.assignedByName && (
-                  <div className="text-xs text-muted-foreground">
-                    By {target.assignedByName}
-                    {target.assignmentDate &&
-                      ` · ${new Date(target.assignmentDate).toLocaleString()}`}
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-
-          {selectedAdmin && (
-            <div className="rounded-lg border bg-card px-3 py-2 text-sm">
-              <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Task assignment
-              </div>
-              <div className="mt-1 flex items-center gap-2">
-                <Avatar className="h-7 w-7">
-                  <AvatarFallback>{initials(selectedAdmin.fullName)}</AvatarFallback>
+            <div className="rounded-xl border border-amber-200/70 bg-amber-50/60 px-4 py-3 text-sm">
+              <p className="text-xs font-semibold uppercase tracking-wider text-amber-800/80">
+                Currently assigned to
+              </p>
+              <div className="mt-2 flex items-center gap-3">
+                <Avatar className="h-8 w-8 border border-amber-200 bg-background">
+                  <AvatarFallback className="text-xs">{initials(target.assignedAdminName)}</AvatarFallback>
                 </Avatar>
-                <div>
-                  <div className="font-medium">{selectedAdmin.fullName}</div>
-                  <div className="text-xs text-muted-foreground">
-                    Assigned by {currentUser.fullName}
-                  </div>
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground">{target.assignedAdminName}</p>
+                  {target.assignedByName && (
+                    <p className="text-xs text-muted-foreground">
+                      Assigned by {target.assignedByName}
+                      {target.assignmentDate && ` · ${new Date(target.assignmentDate).toLocaleString()}`}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
           )}
 
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button onClick={handleConfirm} disabled={!selectedAdmin}>
-            {isReassign ? "Reassign task" : "Assign task"}
-          </Button>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <Label
+                htmlFor="assignment-admin"
+                className="text-sm font-medium text-foreground"
+              >
+                Assign to admin
+              </Label>
+              <span className="text-xs text-muted-foreground">System Admin action</span>
+            </div>
+
+            <Select value={selectedAdminId} onValueChange={setSelectedAdminId}>
+              <SelectTrigger id="assignment-admin" className="h-11 bg-background">
+                <SelectValue placeholder="Select an admin" />
+              </SelectTrigger>
+              <SelectContent>
+                {activeAdmins.length > 0 ? (
+                  activeAdmins.map((a) => (
+                    <SelectItem key={a.id} value={a.id} className="py-2.5">
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-7 w-7">
+                          <AvatarFallback className="text-xs">{initials(a.fullName)}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex min-w-0 flex-col text-left">
+                          <span className="truncate text-sm font-medium">{a.fullName}</span>
+                          <span className="truncate text-xs text-muted-foreground">{a.email}</span>
+                        </div>
+                      </div>
+                    </SelectItem>
+                  ))
+                ) : (
+                  <SelectItem value="__none" disabled>
+                    No other active admins available
+                  </SelectItem>
+                )}
+              </SelectContent>
+            </Select>
+
+            <div className="flex items-center gap-3">
+              <Separator className="flex-1" />
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                or
+              </span>
+              <Separator className="flex-1" />
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              className="h-auto w-full justify-between gap-3 rounded-xl px-4 py-3"
+              onClick={handleAssignToMe}
+            >
+              <span className="flex items-center gap-3 text-left">
+                <Avatar className="h-8 w-8">
+                  <AvatarFallback className="text-xs">{initials(currentUser.fullName)}</AvatarFallback>
+                </Avatar>
+                <span className="flex flex-col">
+                  <span className="text-sm font-medium text-foreground">Assign to me</span>
+                  <span className="text-xs text-muted-foreground">
+                    {currentUser.fullName} · {ROLE_LABELS[currentUser.role]}
+                  </span>
+                </span>
+              </span>
+              <ArrowRight className="h-4 w-4 text-muted-foreground" aria-hidden />
+            </Button>
+          </div>
+
+          {selectedAdmin && (
+            <div className="rounded-xl border bg-muted/20 px-4 py-3">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Assignment preview
+              </p>
+              <div className="mt-3 flex items-center gap-3">
+                <Avatar className="h-9 w-9 border bg-background">
+                  <AvatarFallback>{initials(selectedAdmin.fullName)}</AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium text-foreground">{selectedAdmin.fullName}</p>
+                  <p className="truncate text-xs text-muted-foreground">{selectedAdmin.email}</p>
+                </div>
+                <Badge variant="default" className="shrink-0">Selected</Badge>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <DialogFooter className="border-t bg-muted/10 px-6 py-4 sm:justify-between">
+          <p className="hidden text-xs text-muted-foreground sm:block">
+            The selected admin will be notified.
+          </p>
+          <div className="flex w-full gap-2 sm:w-auto">
+            <Button variant="outline" className="flex-1 sm:flex-none" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button className="flex-1 sm:flex-none" onClick={handleConfirm} disabled={!selectedAdmin}>
+              {isReassign ? "Reassign order" : "Assign order"}
+            </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

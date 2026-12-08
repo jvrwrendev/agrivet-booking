@@ -401,9 +401,9 @@ async function assertItemsEditable(
   tx: Prisma.TransactionClient,
   order: BranchOrderRecord,
 ): Promise<void> {
-  if (order.status === "COMPLETED" || order.status === "READY_FOR_DELIVERY") {
+  if (order.status !== "REVIEW_ORDER") {
     throw Errors.conflict(
-      "Items cannot be changed after stock has been committed",
+      "Order items can only be edited during Review Order",
     );
   }
   if (await hasCommittedStock(tx, order.id)) {
@@ -413,11 +413,17 @@ async function assertItemsEditable(
   }
 }
 
+function summarizeItems(items: Array<{ productName: string; quantity: number }>): string {
+  if (items.length === 0) return "No items";
+  return items.map((item) => `${item.productName} x${item.quantity}`).join(", ");
+}
+
 function assertAssignedActor(
   order: BranchOrderRecord,
   actor: BranchOrderActor,
 ): void {
   if (actor.role !== "ADMIN" && actor.role !== "SUPER_ADMIN") return;
+  if (actor.role === "SUPER_ADMIN") return;
   if (
     order.assignedAdminId &&
     order.assignedAdminId !== actor.id
@@ -663,11 +669,17 @@ export async function updateBranchOrder(
     assertNotTerminal(order);
     assertNotLocked(order);
     assertAssignedActor(order, actor);
+    if (order.status !== "REVIEW_ORDER") {
+      throw Errors.conflict("Orders can only be edited during Review Order");
+    }
 
     let itemsUpdate:
       | Prisma.BranchOrderItemCreateWithoutBranchOrderInput[]
       | undefined;
     let subtotal = Number(order.subtotal);
+    const previousItemsSummary = summarizeItems(
+      order.items.map((item) => ({ productName: item.productName, quantity: item.quantity })),
+    );
 
     if (input.items) {
       await assertItemsEditable(tx, order);
@@ -690,9 +702,13 @@ export async function updateBranchOrder(
     const branch = input.branchId
       ? await resolveBranch(tx, input.branchId)
       : null;
-    const discount = input.discount ?? Number(order.discount);
+    let discount = input.discount ?? Number(order.discount);
     if (discount > subtotal) {
-      throw Errors.badRequest("Discount cannot exceed the subtotal");
+      // When items are edited, cap existing discount to the new subtotal.
+      discount = itemsUpdate ? subtotal : discount;
+      if (discount > subtotal) {
+        throw Errors.badRequest("Discount cannot exceed the subtotal");
+      }
     }
 
     if (itemsUpdate) {
@@ -732,7 +748,9 @@ export async function updateBranchOrder(
           create: {
             fromStatus: order.status,
             toStatus: order.status,
-            label: updatedActionLabel(actor.name),
+            label: itemsUpdate
+              ? `Order edited by ${actor.name}. Items: ${previousItemsSummary} -> ${summarizeItems(itemsUpdate.map((item) => ({ productName: String(item.productName), quantity: Number(item.quantity) })))}. Total: ${Number(order.totalAmount).toFixed(2)} -> ${(subtotal - discount).toFixed(2)}.`
+              : updatedActionLabel(actor.name),
             byName: actor.name,
           },
         },
@@ -995,7 +1013,7 @@ export async function applyBranchOrderDiscount(
     assertAssignedActor(order, actor);
     if (!DISCOUNT_EDITABLE_STATUSES.has(order.status)) {
       throw Errors.conflict(
-        "Discount can only be changed when the order is accepted or under review",
+        "Discount can only be changed when the order is under Review Order",
       );
     }
 

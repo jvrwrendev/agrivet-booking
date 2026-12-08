@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   History,
   Package,
+  Pencil,
   PhilippinePeso,
   ReceiptText,
   RefreshCw,
@@ -40,6 +41,7 @@ import { useBranchOrdersStore } from "@/features/branch-orders/hooks/useBranchOr
 import { useBookingLookups } from "@/features/bookings/hooks/useBookingLookups";
 import { AssignmentDialog } from "@/features/bookings/components/AssignmentDialog";
 import { DiscountDialog } from "@/features/orders/components/DiscountDialog";
+import { EditOrderDialog } from "@/features/orders/components/EditOrderDialog";
 import { branchOrderTimeline } from "@/features/orders/lib/orderHistory";
 import { useProductsStore } from "@/features/products/hooks/useProductsStore";
 import { useAuth } from "@/hooks/useAuth";
@@ -49,7 +51,7 @@ import { getStatusVariant, humanize } from "@/lib/status";
 import type { BranchOrderStatus } from "@/types/branch-order";
 
 const TERMINAL_STATUSES = ["completed", "rejected"] as BranchOrderStatus[];
-const DISCOUNT_EDITABLE_STATUSES = new Set<BranchOrderStatus>(["accepted", "review_order"]);
+const DISCOUNT_EDITABLE_STATUSES = new Set<BranchOrderStatus>(["review_order"]);
 const STEPPER_FLOW: BranchOrderStatus[] = [
   "pending",
   "accepted",
@@ -104,7 +106,7 @@ export interface BranchOrderDetailViewProps {
 export function BranchOrderDetailView({ backHref, backLabel, breadcrumbs }: BranchOrderDetailViewProps) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { getOrder, loadOrder, loading, error, setStatus, assignOrder, reassignOrder, applyDiscount } = useBranchOrdersStore();
+  const { getOrder, loadOrder, loading, error, setStatus, assignOrder, reassignOrder, applyDiscount, updateOrder } = useBranchOrdersStore();
   const { user } = useAuth();
   const { isSuperAdmin } = usePermissions();
   const { admins } = useBookingLookups(true);
@@ -113,6 +115,7 @@ export function BranchOrderDetailView({ backHref, backLabel, breadcrumbs }: Bran
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [assignmentOpen, setAssignmentOpen] = useState(false);
   const [discountOpen, setDiscountOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [loadAttempted, setLoadAttempted] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -179,7 +182,10 @@ export function BranchOrderDetailView({ backHref, backLabel, breadcrumbs }: Bran
   const isAdminUser = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
   const isAssignedToMe = !!user?.id && order.assignedAdminId === user.id;
   const canProcess = isAssignedToMe;
-  const canEditDiscount = isAdminUser && isAssignedToMe && DISCOUNT_EDITABLE_STATUSES.has(order.status);
+  const canManageReviewOrder =
+    (isSuperAdmin || (isAdminUser && isAssignedToMe)) && order.status === "review_order";
+  const canEditDiscount = canManageReviewOrder;
+  const canEditOrder = canManageReviewOrder;
   const nextAction = canProcess ? NEXT_ACTION[order.status] : undefined;
   const timeline = branchOrderTimeline(order);
   const isTerminal = TERMINAL_STATUSES.includes(order.status);
@@ -261,12 +267,19 @@ export function BranchOrderDetailView({ backHref, backLabel, breadcrumbs }: Bran
           <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3">
               <CardTitle className="text-base">Ordered Products</CardTitle>
-              {canEditDiscount && (
-                <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => setDiscountOpen(true)}>
-                  <BadgePercent className="h-4 w-4" aria-hidden />
-                  {order.discount > 0 ? "Edit discount" : "Add discount"}
-                </Button>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {canEditOrder && (
+                  <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => setEditOpen(true)}>
+                    <Pencil className="h-4 w-4" aria-hidden />Edit Order
+                  </Button>
+                )}
+                {canEditDiscount && (
+                  <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => setDiscountOpen(true)}>
+                    <BadgePercent className="h-4 w-4" aria-hidden />
+                    {order.discount > 0 ? "Edit discount" : "Add discount"}
+                  </Button>
+                )}
+              </div>
             </CardHeader>
             <CardContent className="pt-0">
               {order.items.length === 0 ? (
@@ -420,6 +433,24 @@ export function BranchOrderDetailView({ backHref, backLabel, breadcrumbs }: Bran
         subtotal={order.subtotal}
         currentDiscount={order.discount ?? 0}
         onSave={(discount, note) => applyDiscount(order.id, discount, user ?? undefined, note)}
+      />
+      <EditOrderDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        reference={order.reference}
+        initialItems={order.items.map((item) => ({
+          productId: item.productId ?? "",
+          productName: item.productName,
+          sku: item.sku ?? "",
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+        }))}
+        currentDiscount={order.discount ?? 0}
+        onSave={async ({ items }) => {
+          await updateOrder(order.id, {
+            items: items.filter((i) => i.productId).map((i) => ({ productId: i.productId, quantity: i.quantity })),
+          });
+        }}
       />
     </div>
   );

@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   History,
   Package,
+  Pencil,
   PhilippinePeso,
   ReceiptText,
   RefreshCw,
@@ -41,6 +42,7 @@ import { useBookingLookups } from "@/features/bookings/hooks/useBookingLookups";
 import { AssignmentDialog } from "@/features/bookings/components/AssignmentDialog";
 import { useProductsStore } from "@/features/products/hooks/useProductsStore";
 import { DiscountDialog } from "../components/DiscountDialog";
+import { EditOrderDialog } from "../components/EditOrderDialog";
 import { bookingTimeline } from "../lib/orderHistory";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -66,7 +68,7 @@ const NEXT_ACTION: Record<string, { label: string; target: BookingStatus; confir
 export function AgentOrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { getBooking, setStatus, assignBooking, reassignBooking, applyDiscount } = useBookingsStore();
+  const { getBooking, setStatus, assignBooking, reassignBooking, applyDiscount, updateOrder } = useBookingsStore();
   const { customers } = useCustomersStore();
   const { agents } = useAgentsStore();
   const { products } = useProductsStore();
@@ -78,6 +80,7 @@ export function AgentOrderDetailPage() {
   const [assignmentOpen, setAssignmentOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [discountOpen, setDiscountOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
 
   const booking = id ? getBooking(id) : undefined;
 
@@ -106,7 +109,10 @@ export function AgentOrderDetailPage() {
   const nextAction = canProcess ? NEXT_ACTION[booking.status] : undefined;
   const timeline = bookingTimeline(booking);
   const isTerminal = TERMINAL_STATUSES.includes(booking.status);
-  const canEditDiscount = (user?.role === "ADMIN" || user?.role === "SUPER_ADMIN") && !["ready_for_delivery", "cancelled", "rejected"].includes(booking.status);
+  const canManageReviewOrder =
+    (isSuperAdmin || (isAdminUser && isAssignedToMe)) && booking.status === "review_order";
+  const canEditDiscount = canManageReviewOrder;
+  const canEditOrder = canManageReviewOrder;
 
   const applyAction = () => {
     if (!pendingAction || !user) return;
@@ -196,11 +202,18 @@ export function AgentOrderDetailPage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3">
               <CardTitle className="text-base">Ordered Products</CardTitle>
-              {canEditDiscount && (
-                <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => setDiscountOpen(true)}>
-                  <BadgePercent className="h-4 w-4" aria-hidden />{booking.discount > 0 ? "Edit discount" : "Add discount"}
-                </Button>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {canEditOrder && (
+                  <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => setEditOpen(true)}>
+                    <Pencil className="h-4 w-4" aria-hidden />Edit Order
+                  </Button>
+                )}
+                {canEditDiscount && (
+                  <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => setDiscountOpen(true)}>
+                    <BadgePercent className="h-4 w-4" aria-hidden />{booking.discount > 0 ? "Edit discount" : "Add discount"}
+                  </Button>
+                )}
+              </div>
             </CardHeader>
             <CardContent className="pt-0">
               {booking.items.length === 0 ? (
@@ -346,6 +359,22 @@ export function AgentOrderDetailPage() {
         )}
 
       <DiscountDialog open={discountOpen} onOpenChange={setDiscountOpen} subtotal={booking.subtotal} currentDiscount={booking.discount ?? 0} onSave={(discount, note) => applyDiscount(booking.id, discount, user ?? undefined, note)} />
+      <EditOrderDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        reference={booking.reference}
+        initialItems={booking.items.map((item) => ({
+          productId: item.productId,
+          productName: item.productName,
+          sku: item.sku ?? "",
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+        }))}
+        currentDiscount={booking.discount ?? 0}
+        onSave={async ({ items }) => {
+          await updateOrder(booking.id, { items });
+        }}
+      />
     </div>
   );
 }

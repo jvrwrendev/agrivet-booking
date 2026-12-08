@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CalendarRange, Eye, Filter, ShoppingCart } from "lucide-react";
+import { CalendarRange, Filter, ShoppingCart } from "lucide-react";
 import { endOfMonth, endOfWeek, endOfYear, format, startOfMonth, startOfWeek, startOfYear } from "date-fns";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -188,13 +188,10 @@ export function OrdersPage() {
     {
       id: "actions",
       header: "Action",
-      className: "w-20 text-center",
+      className: "w-24 text-center",
       cell: (b) => (
-        <Button asChild variant="ghost" size="sm">
-          <Link to={`/orders/agent/${b.id}`}>
-            <Eye className="h-4 w-4" />
-            View
-          </Link>
+        <Button asChild variant="outline" size="sm">
+          <Link to={`/orders/agent/${b.id}`}>View</Link>
         </Button>
       ),
     },
@@ -279,13 +276,10 @@ export function OrdersPage() {
     {
       id: "actions",
       header: "Action",
-      className: "w-20 text-center",
+      className: "w-24 text-center",
       cell: (o) => (
-        <Button asChild variant="ghost" size="sm">
-          <Link to={`/orders/branch/${o.id}`}>
-            <Eye className="h-4 w-4" />
-            View
-          </Link>
+        <Button asChild variant="outline" size="sm">
+          <Link to={`/orders/branch/${o.id}`}>View</Link>
         </Button>
       ),
     },

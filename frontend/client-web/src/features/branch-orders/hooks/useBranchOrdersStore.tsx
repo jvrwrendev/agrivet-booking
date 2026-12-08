@@ -20,6 +20,7 @@ import {
   getBranchOrder,
   listBranchOrders,
   unassignBranchOrder as unassignBranchOrderRequest,
+  updateBranchOrder as updateBranchOrderRequest,
   updateBranchOrderStatus,
 } from "../services/branch-orders.service";
 
@@ -52,6 +53,10 @@ interface BranchOrdersContextValue {
     discount: number,
     by?: Pick<AuthUser, "id" | "fullName">,
     note?: string,
+  ) => Promise<void>;
+  updateOrder: (
+    id: string,
+    payload: import("@/types/api").UpdateBranchOrderPayloadDto,
   ) => Promise<void>;
 }
 
@@ -259,6 +264,27 @@ export function BranchOrdersProvider({ children }: { children: ReactNode }) {
     [upsert],
   );
 
+  const updateOrder = useCallback(
+    async (
+      id: string,
+      payload: import("@/types/api").UpdateBranchOrderPayloadDto,
+    ) => {
+      try {
+        const order = await updateBranchOrderRequest(id, payload);
+        upsert(order);
+        toast.success("Order updated", {
+          description: `${order.reference} was updated successfully.`,
+        });
+      } catch (err) {
+        toast.error("Could not update order", {
+          description: errorMessage(err, "Please try again."),
+        });
+        throw err;
+      }
+    },
+    [upsert],
+  );
+
   const value = useMemo<BranchOrdersContextValue>(
     () => ({
       orders,
@@ -273,6 +299,7 @@ export function BranchOrdersProvider({ children }: { children: ReactNode }) {
       reassignOrder,
       unassignOrder,
       applyDiscount,
+      updateOrder,
     }),
     [
       orders,
@@ -286,6 +313,7 @@ export function BranchOrdersProvider({ children }: { children: ReactNode }) {
       reassignOrder,
       unassignOrder,
       applyDiscount,
+      updateOrder,
     ],
   );
 
