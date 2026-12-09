@@ -31,7 +31,7 @@ import {
 export const branchOrdersRouter = Router();
 
 // Admins manage every branch order. Branch accounts can create and view their
-// own orders, but only system administrators can change order status.
+// own orders and confirm receipt; all other status changes stay admin-only.
 branchOrdersRouter.use(requireRole("ADMIN", "BRANCH"));
 
 branchOrdersRouter.get(
@@ -77,7 +77,7 @@ branchOrdersRouter.delete(
 
 branchOrdersRouter.patch(
   "/:id/status",
-  requireRole("ADMIN"),
+  requireRole("ADMIN", "BRANCH"),
   validateParams(branchOrderParamsDto),
   validateBody(updateBranchOrderStatusDto),
   updateBranchOrderStatusController,

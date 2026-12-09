@@ -38,6 +38,8 @@ interface AccountApprovalActionsProps {
   onChangeStatus: (status: AccountStatus, reason?: string) => Promise<void>;
   viewHref?: string;
   extraItems?: ReactNode;
+  /** Show explicit Approve/Reject buttons for pending registrations. */
+  inlineApproval?: boolean;
 }
 
 function isApprovedLike(status: AccountStatus): boolean {
@@ -51,6 +53,7 @@ export function AccountApprovalActions({
   onChangeStatus,
   viewHref,
   extraItems,
+  inlineApproval = false,
 }: AccountApprovalActionsProps) {
   const [confirmAction, setConfirmAction] = useState<
     "approve" | "reactivate" | null
@@ -69,6 +72,7 @@ export function AccountApprovalActions({
 
   const hasApprovalActions =
     canManage && (canApprove || canDecline || canSuspend || canReactivate);
+  const showInlineApproval = inlineApproval && canManage && status === "pending";
 
   const runStatusChange = async (
     nextStatus: AccountStatus,
@@ -107,7 +111,24 @@ export function AccountApprovalActions({
 
   return (
     <>
-      <DropdownMenu>
+      <div className="flex items-center justify-end gap-2">
+        {showInlineApproval ? (
+          <>
+            <Button size="sm" onClick={() => setConfirmAction("approve")}>
+              <CheckCircle2 className="h-4 w-4" aria-hidden />
+              Approve
+            </Button>
+            <Button
+              size="sm"
+              variant="destructive"
+              onClick={() => openReasonDialog("decline")}
+            >
+              <XCircle className="h-4 w-4" aria-hidden />
+              Reject
+            </Button>
+          </>
+        ) : null}
+        <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
@@ -129,14 +150,14 @@ export function AccountApprovalActions({
 
           {hasApprovalActions && viewHref ? <DropdownMenuSeparator /> : null}
 
-          {canManage && canApprove ? (
+          {canManage && canApprove && !showInlineApproval ? (
             <DropdownMenuItem onSelect={() => setConfirmAction("approve")}>
               <CheckCircle2 className="h-4 w-4" aria-hidden />
               Approve registration
             </DropdownMenuItem>
           ) : null}
 
-          {canManage && canDecline ? (
+          {canManage && canDecline && !showInlineApproval ? (
             <DropdownMenuItem
               onSelect={() => openReasonDialog("decline")}
               className="text-destructive focus:bg-destructive/10 focus:text-destructive"
@@ -165,7 +186,8 @@ export function AccountApprovalActions({
 
           {extraItems}
         </DropdownMenuContent>
-      </DropdownMenu>
+        </DropdownMenu>
+      </div>
 
       <ConfirmDialog
         open={confirmAction !== null}

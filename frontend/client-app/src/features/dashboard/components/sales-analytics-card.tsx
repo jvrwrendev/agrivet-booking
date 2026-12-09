@@ -1,7 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { BarChart3, TrendingDown, TrendingUp } from "lucide-react-native";
+import {
+  BarChart3,
+  ChevronLeft,
+  ChevronRight,
+  TrendingDown,
+  TrendingUp,
+} from "lucide-react-native";
 import { colors } from "@/theme";
 import { cn, formatCurrency } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -18,10 +24,60 @@ import type {
 import { SalesLineChart } from "./sales-line-chart";
 
 const PERIODS: { key: SalesAnalyticsPeriod; label: string }[] = [
-  { key: "daily", label: "Daily" },
   { key: "weekly", label: "Weekly" },
   { key: "monthly", label: "Monthly" },
+  { key: "yearly", label: "Yearly" },
 ];
+
+/** Shift a `YYYY-MM-DD` period start by one period in either direction. */
+function shiftPeriod(
+  dateKey: string,
+  period: SalesAnalyticsPeriod,
+  delta: number,
+): string {
+  const date = new Date(`${dateKey}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return dateKey;
+  if (period === "weekly") date.setUTCDate(date.getUTCDate() + 7 * delta);
+  else if (period === "monthly") date.setUTCMonth(date.getUTCMonth() + delta);
+  else date.setUTCFullYear(date.getUTCFullYear() + delta);
+  return date.toISOString().slice(0, 10);
+}
+
+function formatPeriodLabel(
+  period: SalesAnalyticsPeriod,
+  start?: string,
+  end?: string,
+): string {
+  if (!start || !end) {
+    return period === "weekly"
+      ? "This week"
+      : period === "monthly"
+        ? "This month"
+        : "This year";
+  }
+  const startDate = new Date(`${start}T00:00:00Z`);
+  const endDate = new Date(`${end}T00:00:00Z`);
+  if (period === "yearly") {
+    return new Intl.DateTimeFormat("en-PH", {
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(startDate);
+  }
+  if (period === "monthly") {
+    return new Intl.DateTimeFormat("en-PH", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(startDate);
+  }
+  const day = (date: Date) =>
+    new Intl.DateTimeFormat("en-PH", {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(date);
+  return `${day(startDate)} – ${day(endDate)}, ${endDate.getUTCFullYear()}`;
+}
 
 interface SalesAnalyticsCardProps {
   /** Increment to request a refresh (e.g. from pull-to-refresh). */
@@ -32,6 +88,8 @@ export function SalesAnalyticsCard({
   refreshKey = 0,
 }: SalesAnalyticsCardProps) {
   const [period, setPeriod] = useState<SalesAnalyticsPeriod>("weekly");
+  // null = the current period; a date string selects an older period.
+  const [anchor, setAnchor] = useState<string | null>(null);
   const [data, setData] = useState<AgentSalesAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +97,11 @@ export function SalesAnalyticsCard({
   const lastRefreshKey = useRef(refreshKey);
 
   const load = useCallback(
-    async (target: SalesAnalyticsPeriod, options?: { silent?: boolean }) => {
+    async (
+      target: SalesAnalyticsPeriod,
+      targetAnchor?: string | null,
+      options?: { silent?: boolean },
+    ) => {
       const id = requestId.current + 1;
       requestId.current = id;
       if (!options?.silent) {
@@ -47,7 +109,10 @@ export function SalesAnalyticsCard({
         setError(null);
       }
       try {
-        const result = await getAgentSalesAnalytics(target);
+        const result = await getAgentSalesAnalytics(
+          target,
+          targetAnchor ?? undefined,
+        );
         if (id !== requestId.current) return;
         setData(result);
         setError(null);
@@ -71,27 +136,39 @@ export function SalesAnalyticsCard({
   // realtime connection instead of continuous polling.
   useFocusEffect(
     useCallback(() => {
-      void load(period);
-    }, [load, period])
+      void load(period, anchor);
+    }, [load, period, anchor])
   );
 
   useRealtimeRefresh(["bookings", "branch-orders"], () => {
-    void load(period, { silent: true });
+    void load(period, anchor, { silent: true });
   });
 
   // Pull-to-refresh from the dashboard.
   useEffect(() => {
     if (lastRefreshKey.current === refreshKey) return;
     lastRefreshKey.current = refreshKey;
-    void load(period, { silent: true });
-  }, [refreshKey, load, period]);
+    void load(period, anchor, { silent: true });
+  }, [refreshKey, load, period, anchor]);
 
   const handlePeriodChange = (next: SalesAnalyticsPeriod) => {
     if (next === period) return;
     setData(null);
     setError(null);
     setLoading(true);
+    setAnchor(null);
     setPeriod(next);
+  };
+
+  const goPreviousPeriod = () => {
+    const base = data?.periodStart ?? anchor;
+    if (!base) return;
+    setAnchor(shiftPeriod(base, period, -1));
+  };
+
+  const goNextPeriod = () => {
+    if (!data || data.isCurrentPeriod) return;
+    setAnchor(shiftPeriod(data.periodStart, period, 1));
   };
 
   const growth = data?.growthPercent ?? null;
@@ -140,6 +217,41 @@ export function SalesAnalyticsCard({
         })}
       </View>
 
+      <View className="mt-3 flex-row items-center justify-between">
+        <Pressable
+          onPress={goPreviousPeriod}
+          disabled={!data}
+          accessibilityRole="button"
+          accessibilityLabel="Previous sales period"
+          className={cn(
+            "h-9 w-9 items-center justify-center rounded-full border border-border bg-card",
+            !data && "opacity-40",
+          )}
+        >
+          <ChevronLeft size={18} color={colors.text} />
+        </Pressable>
+        <View className="flex-1 flex-row items-center justify-center gap-2 px-2">
+          <Text variant="small" weight="semibold">
+            {formatPeriodLabel(period, data?.periodStart, data?.periodEnd)}
+          </Text>
+          {loading ? (
+            <ActivityIndicator size="small" color={colors.primary} />
+          ) : null}
+        </View>
+        <Pressable
+          onPress={goNextPeriod}
+          disabled={!data || data.isCurrentPeriod}
+          accessibilityRole="button"
+          accessibilityLabel="Next sales period"
+          className={cn(
+            "h-9 w-9 items-center justify-center rounded-full border border-border bg-card",
+            (!data || data.isCurrentPeriod) && "opacity-40",
+          )}
+        >
+          <ChevronRight size={18} color={colors.text} />
+        </Pressable>
+      </View>
+
       {loading && !data ? (
         <View className="mt-4">
           <Skeleton className="h-8 w-36" />
@@ -150,7 +262,7 @@ export function SalesAnalyticsCard({
         <ErrorState
           title="Could not load sales"
           description={error}
-          onRetry={() => void load(period)}
+          onRetry={() => void load(period, anchor)}
           className="py-6"
         />
       ) : data ? (
@@ -199,7 +311,11 @@ export function SalesAnalyticsCard({
             />
           ) : (
             <View className="mt-2">
-              <SalesLineChart key={data.period} points={data.points} />
+              <SalesLineChart
+                key={`${data.period}-${data.periodStart}`}
+                points={data.points}
+                period={data.period}
+              />
             </View>
           )}
         </View>

@@ -20,7 +20,7 @@ import { getStatusVariant, humanize } from "@/lib/status";
 
 import type { Branch } from "@/types/branch";
 import { useBranchesStore } from "../hooks/useBranchesStore";
-import { formatDate, formatNumber, initials } from "@/lib/utils";
+import { formatDate, initials } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 
 export function BranchesListPage() {
@@ -100,18 +100,6 @@ export function BranchesListPage() {
       className: "hidden lg:table-cell",
     },
     {
-      id: "stats",
-      header: "Stats",
-      cell: (b) => (
-        <div className="text-sm">
-          <div className="font-medium">{formatNumber(b.totalStock)} units</div>
-          <div className="text-xs text-muted-foreground">
-            {b.totalProducts} products
-          </div>
-        </div>
-      ),
-    },
-    {
       id: "status",
       header: "Account status",
       cell: (b) => (
@@ -133,18 +121,31 @@ export function BranchesListPage() {
     },
     {
       id: "approved",
-      header: "Approval",
-      cell: (b) => (
-        <div className="text-xs">
-          <div className="text-muted-foreground">
-            {b.approvedAt ? formatDate(b.approvedAt) : "—"}
+      header: "Approved by",
+      cell: (b) => {
+        const status = statusOf(b);
+        const approvalTime = b.approvedAt ?? b.declinedAt ?? b.suspendedAt;
+        const fallback =
+          status === "pending"
+            ? "Pending approval"
+            : status === "declined"
+              ? "Declined"
+              : status === "suspended"
+                ? "Suspended"
+                : "No approval record";
+        return (
+          <div className="text-xs">
+            {b.approvedByName ? (
+              <div className="font-medium text-foreground">{b.approvedByName}</div>
+            ) : (
+              <div className="text-muted-foreground">{fallback}</div>
+            )}
+            <div className="text-muted-foreground">
+              {approvalTime ? formatDate(approvalTime) : "—"}
+            </div>
           </div>
-          {b.approvedByName ? (
-            <div className="text-muted-foreground">by {b.approvedByName}</div>
-          ) : null}
-        </div>
-      ),
-      className: "hidden xl:table-cell",
+        );
+      },
     },
     {
       id: "actions",
@@ -168,6 +169,7 @@ export function BranchesListPage() {
               </DropdownMenuItem>
             ) : null
           }
+          inlineApproval
         />
       ),
     },

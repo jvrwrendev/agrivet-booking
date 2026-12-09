@@ -72,14 +72,16 @@ const BRANCH_STATUS_OPTIONS = [
 
 function JourneyProgress({ status }: { status: string }) {
   const idx = orderJourneyIndex(status);
-  const pct = idx >= 0 ? ((idx + 1) / ORDER_JOURNEY.length) * 100 : 0;
+  const total = ORDER_JOURNEY.length;
+  const step = idx >= 0 ? idx + 1 : 0;
+  const pct = idx >= 0 ? (step / total) * 100 : 0;
   return (
     <div className="w-full min-w-[140px]">
       <div className="mb-1 flex items-center justify-between gap-2 text-xs">
         <span className="text-muted-foreground">
-          {idx >= 0 ? `Step ${idx + 1} of ${ORDER_JOURNEY.length}` : "Order ended"}
+          {idx >= 0 ? `Step ${step} of ${total}` : "Order ended"}
         </span>
-        <span className="font-medium tabular-nums">{pct}%</span>
+        <span className="font-medium tabular-nums">{step}/{total}</span>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
         <div

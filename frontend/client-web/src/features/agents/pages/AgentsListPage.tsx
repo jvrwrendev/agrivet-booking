@@ -125,18 +125,30 @@ export function AgentsListPage() {
     },
     {
       id: "approved",
-      header: "Approval",
-      cell: (a) => (
-        <div className="text-xs">
-          <div className="text-muted-foreground">
-            {a.approvedAt ? formatDate(a.approvedAt) : "—"}
+      header: "Approved by",
+      cell: (a) => {
+        const approvalTime = a.approvedAt ?? a.declinedAt ?? a.suspendedAt;
+        const fallback =
+          a.status === "pending"
+            ? "Pending approval"
+            : a.status === "declined"
+              ? "Declined"
+              : a.status === "suspended"
+                ? "Suspended"
+                : "No approval record";
+        return (
+          <div className="text-xs">
+            {a.approvedByName ? (
+              <div className="font-medium text-foreground">{a.approvedByName}</div>
+            ) : (
+              <div className="text-muted-foreground">{fallback}</div>
+            )}
+            <div className="text-muted-foreground">
+              {approvalTime ? formatDate(approvalTime) : "—"}
+            </div>
           </div>
-          {a.approvedByName ? (
-            <div className="text-muted-foreground">by {a.approvedByName}</div>
-          ) : null}
-        </div>
-      ),
-      className: "hidden xl:table-cell",
+        );
+      },
     },
     {
       id: "actions",
@@ -149,6 +161,7 @@ export function AgentsListPage() {
           canManage={canManage}
           onChangeStatus={(status, reason) => toggleStatus(a.id, status, reason)}
           viewHref={`/agents/${a.id}`}
+          inlineApproval
         />
       ),
     },

@@ -299,17 +299,17 @@ export function OrderDetailScreen() {
             </View>
           ) : null}
           <Button
-            label="Confirm Receipt"
+            label="Received Order"
             size="control"
             fullWidth
             loading={confirmingReceipt}
             onPress={() => {
               Alert.alert(
-                "Confirm receipt?",
+                "Mark order as received?",
                 "Confirm that this branch order has been received. The system admin will complete it after your confirmation.",
                 [
                   { text: "Cancel", style: "cancel" },
-                  { text: "Confirm Receipt", onPress: () => { void onConfirmReceipt(); } },
+                  { text: "Received Order", onPress: () => { void onConfirmReceipt(); } },
                 ],
               );
             }}

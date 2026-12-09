@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Animated,
   Easing,
-  Pressable,
   View,
   type LayoutChangeEvent,
 } from "react-native";
@@ -17,11 +16,14 @@ import Svg, {
 } from "react-native-svg";
 import { colors } from "@/theme";
 import { Text } from "@/components/ui/text";
-import type { SalesAnalyticsPoint } from "@/types/analytics";
-import { formatCurrency } from "@/lib/utils";
+import type {
+  SalesAnalyticsPeriod,
+  SalesAnalyticsPoint,
+} from "@/types/analytics";
 
 interface SalesLineChartProps {
   points: SalesAnalyticsPoint[];
+  period: SalesAnalyticsPeriod;
 }
 
 const CHART_HEIGHT = 168;
@@ -41,6 +43,41 @@ function niceCeiling(value: number): number {
   const step =
     normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
   return step * magnitude;
+}
+
+function peso(value: number): string {
+  return `₱${new Intl.NumberFormat("en-PH", {
+    maximumFractionDigits: 2,
+  }).format(value)}`;
+}
+
+function pointTitle(
+  point: SalesAnalyticsPoint,
+  period: SalesAnalyticsPeriod,
+): string {
+  const date = new Date(`${point.date}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return point.label;
+  if (period === "yearly") {
+    return new Intl.DateTimeFormat("en-PH", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(date);
+  }
+  if (period === "weekly") {
+    return new Intl.DateTimeFormat("en-PH", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(date);
+  }
+  return new Intl.DateTimeFormat("en-PH", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
 }
 
 function compactCurrency(value: number): string {
@@ -80,7 +117,7 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-export function SalesLineChart({ points }: SalesLineChartProps) {
+export function SalesLineChart({ points, period }: SalesLineChartProps) {
   const [width, setWidth] = useState(0);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [animation] = useState(() => new Animated.Value(0));
@@ -196,6 +233,19 @@ export function SalesLineChart({ points }: SalesLineChartProps) {
               />
             ) : null}
 
+            {active ? (
+              <Line
+                x1={active.x}
+                y1={PADDING.top}
+                x2={active.x}
+                y2={geometry.baseline}
+                stroke={colors.primary}
+                strokeOpacity={0.35}
+                strokeWidth={1}
+                strokeDasharray="4 4"
+              />
+            ) : null}
+
             {geometry.plotted.map((plotted, index) => {
               const isActive = index === activeIndex;
               return (
@@ -203,35 +253,34 @@ export function SalesLineChart({ points }: SalesLineChartProps) {
                   key={`marker-${plotted.point.date}-${index}`}
                   cx={plotted.x}
                   cy={plotted.y}
-                  r={isActive ? 5.5 : 3.5}
+                  r={isActive ? 5.5 : points.length > 16 ? 2.2 : 3.5}
                   fill={isActive ? colors.primary : colors.card}
                   stroke={colors.primary}
-                  strokeWidth={2}
+                  strokeWidth={isActive ? 2 : 1.5}
                 />
               );
             })}
           </Svg>
 
           <View
-            pointerEvents="box-none"
-            style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
-          >
-            {geometry.plotted.map((plotted, index) => (
-              <Pressable
-                key={`hit-${plotted.point.date}-${index}`}
-                onPress={() => setActiveIndex(isActiveIndex(index) ? null : index)}
-                accessibilityRole="button"
-                accessibilityLabel={`${plotted.point.label}: ${formatCurrency(plotted.point.sales)}, ${plotted.point.orders} completed orders`}
-                style={{
-                  position: "absolute",
-                  left: clamp(plotted.x - 16, 0, width - 32),
-                  top: clamp(plotted.y - 16, 0, CHART_HEIGHT - 32),
-                  width: 32,
-                  height: 32,
-                }}
-              />
-            ))}
-          </View>
+            accessibilityRole="adjustable"
+            accessibilityLabel="Sales chart. Swipe horizontally to inspect each point."
+            style={{
+              position: "absolute",
+              left: PADDING.left,
+              top: PADDING.top,
+              width: geometry.plotWidth,
+              height: geometry.plotHeight,
+            }}
+            onStartShouldSetResponder={() => true}
+            onMoveShouldSetResponder={() => true}
+            onResponderGrant={(event) =>
+              selectNearest(event.nativeEvent.locationX)
+            }
+            onResponderMove={(event) =>
+              selectNearest(event.nativeEvent.locationX)
+            }
+          />
 
           {active ? (
             <View
@@ -245,10 +294,10 @@ export function SalesLineChart({ points }: SalesLineChartProps) {
               className="rounded-xl border border-border bg-card px-3 py-2"
             >
               <Text variant="small" weight="semibold">
-                {active.point.label}
+                {pointTitle(active.point, period)}
               </Text>
               <Text variant="small" weight="semibold" tone="primary" className="mt-0.5">
-                {formatCurrency(active.point.sales)}
+                {peso(active.point.sales)}
               </Text>
               <Text variant="small" tone="muted" className="mt-0.5">
                 {active.point.orders} completed order
@@ -257,33 +306,42 @@ export function SalesLineChart({ points }: SalesLineChartProps) {
             </View>
           ) : null}
 
-          {geometry.plotted.map((plotted, index) => (
-            <View
-              key={`label-${plotted.point.date}-${index}`}
-              pointerEvents="none"
-              style={{
-                position: "absolute",
-                left: clamp(plotted.x - 22, 0, Math.max(width - 44, 0)),
-                top: geometry.baseline + 6,
-                width: 44,
-              }}
-            >
-              <Text
-                variant="small"
-                tone="muted"
-                className="text-center"
-                style={{ fontSize: 9 }}
+          {geometry.plotted.map((plotted, index) => {
+            const maxLabels = Math.max(3, Math.floor(geometry.plotWidth / 30));
+            const step = Math.max(1, Math.ceil(points.length / maxLabels));
+            const isLast = index === geometry.plotted.length - 1;
+            if (index % step !== 0 && !isLast) return null;
+            return (
+              <View
+                key={`label-${plotted.point.date}-${index}`}
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  left: clamp(plotted.x - 22, 0, Math.max(width - 44, 0)),
+                  top: geometry.baseline + 6,
+                  width: 44,
+                }}
               >
-                {plotted.point.label}
-              </Text>
-            </View>
-          ))}
+                <Text
+                  variant="small"
+                  tone="muted"
+                  className="text-center"
+                  style={{ fontSize: 9 }}
+                >
+                  {plotted.point.label}
+                </Text>
+              </View>
+            );
+          })}
         </Animated.View>
       ) : null}
     </View>
   );
 
-  function isActiveIndex(index: number): boolean {
-    return activeIndex === index;
+  function selectNearest(x: number): void {
+    if (!geometry || geometry.plotted.length === 0) return;
+    const ratio = clamp(x / Math.max(geometry.plotWidth, 1), 0, 1);
+    const index = Math.round(ratio * (geometry.plotted.length - 1));
+    setActiveIndex(index);
   }
 }

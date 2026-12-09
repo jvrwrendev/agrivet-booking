@@ -5,10 +5,10 @@ import type { BookingActor } from "./bookings.service.js";
 
 const TZ = "Asia/Manila";
 
-export type SalesAnalyticsPeriod = "daily" | "weekly" | "monthly";
+export type SalesAnalyticsPeriod = "weekly" | "monthly" | "yearly";
 
 export interface SalesAnalyticsPoint {
-  /** Short axis label, e.g. "Dec 3". */
+  /** Short axis label, e.g. "Mon", "12", "Jan". */
   label: string;
   /** First day of the bucket in Manila time, `YYYY-MM-DD`. */
   date: string;
@@ -21,6 +21,14 @@ export interface SalesAnalyticsPoint {
 export interface AgentSalesAnalytics {
   period: SalesAnalyticsPeriod;
   currency: "PHP";
+  /** Anchor date used to select the period, `YYYY-MM-DD`. */
+  anchor: string;
+  /** First day of the selected period. */
+  periodStart: string;
+  /** Last day of the selected period. */
+  periodEnd: string;
+  /** False when the user navigated to an older period. */
+  isCurrentPeriod: boolean;
   totalSales: number;
   completedOrders: number;
   previousTotalSales: number;
@@ -43,11 +51,13 @@ interface Bucket {
   date: string;
 }
 
-const BUCKET_COUNT: Record<SalesAnalyticsPeriod, number> = {
-  daily: 7,
-  weekly: 6,
-  monthly: 6,
-};
+interface PeriodWindow {
+  current: Bucket[];
+  previous: Bucket[];
+  periodStart: CalendarDate;
+  periodEnd: CalendarDate;
+  isCurrentPeriod: boolean;
+}
 
 function pad2(value: number): string {
   return String(value).padStart(2, "0");
@@ -75,9 +85,7 @@ function manilaStart(date: CalendarDate): Date {
 }
 
 function addDays(date: CalendarDate, delta: number): CalendarDate {
-  const next = new Date(
-    Date.UTC(date.year, date.month - 1, date.day + delta),
-  );
+  const next = new Date(Date.UTC(date.year, date.month - 1, date.day + delta));
   return {
     year: next.getUTCFullYear(),
     month: next.getUTCMonth() + 1,
@@ -94,77 +102,136 @@ function addMonths(date: CalendarDate, delta: number): CalendarDate {
   };
 }
 
+function daysInMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
 function dateKey(date: CalendarDate): string {
   return `${date.year}-${pad2(date.month)}-${pad2(date.day)}`;
 }
 
-function labelFor(date: CalendarDate, period: SalesAnalyticsPeriod): string {
-  if (period === "monthly") {
-    return new Intl.DateTimeFormat("en-PH", {
+function sameDate(a: CalendarDate, b: CalendarDate): boolean {
+  return a.year === b.year && a.month === b.month && a.day === b.day;
+}
+
+function parseAnchor(value: string): CalendarDate {
+  const [year, month, day] = value.split("-").map(Number);
+  const parsed = { year: year ?? 0, month: month ?? 0, day: day ?? 0 };
+  const check = new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day));
+  if (
+    !year ||
+    !month ||
+    !day ||
+    check.getUTCFullYear() !== parsed.year ||
+    check.getUTCMonth() + 1 !== parsed.month ||
+    check.getUTCDate() !== parsed.day
+  ) {
+    throw Errors.badRequest("Invalid anchor date");
+  }
+  return parsed;
+}
+
+function mondayOf(date: CalendarDate): CalendarDate {
+  const weekday = new Date(
+    Date.UTC(date.year, date.month - 1, date.day),
+  ).getUTCDay();
+  return addDays(date, -((weekday + 6) % 7));
+}
+
+function dayBucket(date: CalendarDate, label: string): Bucket {
+  return {
+    start: manilaStart(date),
+    end: manilaStart(addDays(date, 1)),
+    label,
+    date: dateKey(date),
+  };
+}
+
+function monthBucket(monthStart: CalendarDate): Bucket {
+  return {
+    start: manilaStart(monthStart),
+    end: manilaStart(addMonths(monthStart, 1)),
+    label: new Intl.DateTimeFormat("en-PH", {
       month: "short",
       timeZone: "UTC",
-    }).format(new Date(Date.UTC(date.year, date.month - 1, 1)));
-  }
+    }).format(new Date(Date.UTC(monthStart.year, monthStart.month - 1, 1))),
+    date: dateKey(monthStart),
+  };
+}
+
+function weekdayLabel(date: CalendarDate): string {
   return new Intl.DateTimeFormat("en-PH", {
-    month: "short",
-    day: "numeric",
+    weekday: "short",
     timeZone: "UTC",
   }).format(new Date(Date.UTC(date.year, date.month - 1, date.day)));
 }
 
 /**
- * Builds ascending buckets for the current window followed by the previous
- * equivalent window. The last `BUCKET_COUNT` buckets are "current".
+ * Builds the selected period and the immediately preceding equivalent period.
+ * Weekly = Monday–Sunday, Monthly = each day of the month, Yearly = Jan–Dec.
  */
-function buildBuckets(period: SalesAnalyticsPeriod): Bucket[] {
-  const count = BUCKET_COUNT[period];
-  const total = count * 2;
-  const today = manilaParts(new Date());
-  const buckets: Bucket[] = [];
-
-  if (period === "daily") {
-    for (let offset = total - 1; offset >= 0; offset -= 1) {
-      const day = addDays(today, -offset);
-      const start = manilaStart(day);
-      const end = manilaStart(addDays(day, 1));
-      buckets.push({ start, end, label: labelFor(day, period), date: dateKey(day) });
-    }
-    return buckets;
-  }
-
+function buildPeriod(
+  period: SalesAnalyticsPeriod,
+  anchor: CalendarDate,
+  today: CalendarDate,
+): PeriodWindow {
   if (period === "weekly") {
-    const weekday = new Date(
-      Date.UTC(today.year, today.month - 1, today.day),
-    ).getUTCDay();
-    const daysSinceMonday = (weekday + 6) % 7;
-    const thisMonday = addDays(today, -daysSinceMonday);
-
-    for (let offset = total - 1; offset >= 0; offset -= 1) {
-      const weekStart = addDays(thisMonday, -offset * 7);
-      const start = manilaStart(weekStart);
-      const end = manilaStart(addDays(weekStart, 7));
-      buckets.push({
-        start,
-        end,
-        label: labelFor(weekStart, period),
-        date: dateKey(weekStart),
-      });
-    }
-    return buckets;
-  }
-
-  for (let offset = total - 1; offset >= 0; offset -= 1) {
-    const monthStart = addMonths(today, -offset);
-    const start = manilaStart(monthStart);
-    const end = manilaStart(addMonths(monthStart, 1));
-    buckets.push({
-      start,
-      end,
-      label: labelFor(monthStart, period),
-      date: dateKey(monthStart),
+    const monday = mondayOf(anchor);
+    const current = Array.from({ length: 7 }, (_, index) => {
+      const day = addDays(monday, index);
+      return dayBucket(day, weekdayLabel(day));
     });
+    const previousMonday = addDays(monday, -7);
+    const previous = Array.from({ length: 7 }, (_, index) => {
+      const day = addDays(previousMonday, index);
+      return dayBucket(day, weekdayLabel(day));
+    });
+    return {
+      current,
+      previous,
+      periodStart: monday,
+      periodEnd: addDays(monday, 6),
+      isCurrentPeriod: sameDate(monday, mondayOf(today)),
+    };
   }
-  return buckets;
+
+  if (period === "monthly") {
+    const first = { year: anchor.year, month: anchor.month, day: 1 };
+    const totalDays = daysInMonth(first.year, first.month);
+    const current = Array.from({ length: totalDays }, (_, index) => {
+      const day = addDays(first, index);
+      return dayBucket(day, String(day.day));
+    });
+    const previousFirst = addMonths(first, -1);
+    const previousDays = daysInMonth(previousFirst.year, previousFirst.month);
+    const previous = Array.from({ length: previousDays }, (_, index) => {
+      const day = addDays(previousFirst, index);
+      return dayBucket(day, String(day.day));
+    });
+    return {
+      current,
+      previous,
+      periodStart: first,
+      periodEnd: { year: first.year, month: first.month, day: totalDays },
+      isCurrentPeriod:
+        first.year === today.year && first.month === today.month,
+    };
+  }
+
+  const yearStart = { year: anchor.year, month: 1, day: 1 };
+  const current = Array.from({ length: 12 }, (_, index) =>
+    monthBucket({ year: anchor.year, month: index + 1, day: 1 }),
+  );
+  const previous = Array.from({ length: 12 }, (_, index) =>
+    monthBucket({ year: anchor.year - 1, month: index + 1, day: 1 }),
+  );
+  return {
+    current,
+    previous,
+    periodStart: yearStart,
+    periodEnd: { year: anchor.year, month: 12, day: 31 },
+    isCurrentPeriod: anchor.year === today.year,
+  };
 }
 
 function round2(value: number): number {
@@ -187,19 +254,17 @@ export async function getAgentSalesAnalytics(
   }
 
   const period = query.period;
-  const currentCount = BUCKET_COUNT[period];
-  const buckets = buildBuckets(period).map((bucket) => ({
+  const anchor = query.anchor ? parseAnchor(query.anchor) : manilaParts(new Date());
+  const window = buildPeriod(period, anchor, manilaParts(new Date()));
+  const allBuckets = [...window.previous, ...window.current].map((bucket) => ({
     ...bucket,
     sales: 0,
     orders: 0,
   }));
-  const firstBucket = buckets[0];
+  const firstBucket = allBuckets[0];
   if (!firstBucket) {
     throw Errors.badRequest("Unable to resolve the analytics date range");
   }
-  const currentBuckets = buckets.slice(-currentCount);
-  const previousBuckets = buckets.slice(0, currentCount);
-  const windowStart = firstBucket.start;
 
   // `updatedAt` moves whenever a booking is updated (including the update that
   // marks it completed), so it is a safe, index-friendly pre-filter. The exact
@@ -208,7 +273,7 @@ export async function getAgentSalesAnalytics(
     where: {
       agentId: actor.agentId,
       status: "COMPLETED",
-      updatedAt: { gte: windowStart },
+      updatedAt: { gte: firstBucket.start },
     },
     select: {
       id: true,
@@ -225,7 +290,7 @@ export async function getAgentSalesAnalytics(
 
   for (const row of rows) {
     const completedAt = row.statusHistory[0]?.createdAt ?? row.updatedAt;
-    const bucket = buckets.find(
+    const bucket = allBuckets.find(
       (candidate) =>
         completedAt >= candidate.start && completedAt < candidate.end,
     );
@@ -234,6 +299,8 @@ export async function getAgentSalesAnalytics(
     bucket.orders += 1;
   }
 
+  const currentBuckets = allBuckets.slice(window.previous.length);
+  const previousBuckets = allBuckets.slice(0, window.previous.length);
   const totalSales = round2(
     currentBuckets.reduce((sum, bucket) => sum + bucket.sales, 0),
   );
@@ -253,6 +320,10 @@ export async function getAgentSalesAnalytics(
   return {
     period,
     currency: "PHP",
+    anchor: dateKey(anchor),
+    periodStart: dateKey(window.periodStart),
+    periodEnd: dateKey(window.periodEnd),
+    isCurrentPeriod: window.isCurrentPeriod,
     totalSales,
     completedOrders,
     previousTotalSales,

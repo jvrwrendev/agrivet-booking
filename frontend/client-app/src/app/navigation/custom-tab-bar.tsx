@@ -10,6 +10,7 @@ import Animated, {
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import type { LucideIcon } from "lucide-react-native";
 import { colors, fontFamily } from "@/theme";
+import { useOrderBadgeCount } from "@/hooks/use-order-badge-count";
 
 export type TabNavItem = {
   name: string;
@@ -41,6 +42,7 @@ function TabButton({
   onLongPress,
   accessibilityLabel,
   compact,
+  badgeCount = 0,
 }: {
   label: string;
   Icon: LucideIcon;
@@ -49,6 +51,7 @@ function TabButton({
   onLongPress: () => void;
   accessibilityLabel: string;
   compact: boolean;
+  badgeCount?: number;
 }) {
   const progress = useSharedValue(focused ? 1 : 0);
 
@@ -101,6 +104,13 @@ function TabButton({
           </Text>
         </Animated.View>
       </Animated.View>
+      {badgeCount > 0 ? (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>
+            {badgeCount > 99 ? "99+" : badgeCount}
+          </Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -109,6 +119,7 @@ export function CustomTabBar({ state, descriptors, navigation, items }: CustomTa
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const compact = width < 380;
+  const { bookings, branchOrders } = useOrderBadgeCount();
   const bottomInset = Math.max(insets.bottom, 8);
   const floatingBottom = bottomInset > 12 ? bottomInset - 4 : 12;
 
@@ -165,6 +176,13 @@ export function CustomTabBar({ state, descriptors, navigation, items }: CustomTa
               onLongPress={onLongPress}
               accessibilityLabel={options?.tabBarAccessibilityLabel ?? `${label} tab`}
               compact={compact}
+              badgeCount={
+                route.name === "Bookings"
+                  ? bookings
+                  : route.name === "Orders"
+                    ? branchOrders
+                    : 0
+              }
             />
           );
         })}
@@ -193,6 +211,26 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     minHeight: 44,
     minWidth: 44,
+  },
+  badge: {
+    position: "absolute",
+    top: -2,
+    right: -2,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 999,
+    paddingHorizontal: 4,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.primary,
+    borderWidth: 1.5,
+    borderColor: colors.card,
+  },
+  badgeText: {
+    color: colors.card,
+    fontFamily: fontFamily.semibold,
+    fontSize: 10,
+    lineHeight: 12,
   },
   tabItem: {
     flexDirection: "row",

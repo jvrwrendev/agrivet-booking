@@ -519,7 +519,17 @@ export async function listBookings(
   }
   if (query.status) where.status = query.status;
   if (query.branchId) where.branchId = query.branchId;
-  if (query.agentId) where.agentId = query.agentId;
+  if (query.agentId) {
+    // Admin UIs pass the agent's User id, while bookings store the public
+    // AGT-… profile id. Accept either so agent detail pages show their history.
+    const agentUser = await prisma.user.findUnique({
+      where: { id: query.agentId },
+      select: { agentId: true },
+    });
+    where.agentId = agentUser?.agentId
+      ? { in: [query.agentId, agentUser.agentId] }
+      : query.agentId;
+  }
   if (query.customerId) where.customerId = query.customerId;
   if (query.assignedAdminId) where.assignedAdminId = query.assignedAdminId;
   if (query.assignment === "assigned") where.assignedAdminId = { not: null };

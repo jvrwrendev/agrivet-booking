@@ -4,11 +4,15 @@ import type {
   SalesAnalyticsPeriod,
 } from "@/types/analytics";
 
-/** Bucketed completed-sales series for the authenticated agent. */
+/**
+ * Bucketed completed-sales series for the authenticated agent.
+ * `anchor` is any date inside the requested period (`YYYY-MM-DD`).
+ */
 export async function getAgentSalesAnalytics(
-  period: SalesAnalyticsPeriod
+  period: SalesAnalyticsPeriod,
+  anchor?: string
 ): Promise<AgentSalesAnalytics> {
-  return request<AgentSalesAnalytics>(
-    `/bookings/analytics?period=${encodeURIComponent(period)}`
-  );
+  const query = new URLSearchParams({ period });
+  if (anchor) query.set("anchor", anchor);
+  return request<AgentSalesAnalytics>(`/bookings/analytics?${query.toString()}`);
 }

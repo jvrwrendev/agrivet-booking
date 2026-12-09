@@ -149,9 +149,14 @@ export const bulkDeleteBookingsDto = z
   );
 export type BulkDeleteBookingsDto = z.infer<typeof bulkDeleteBookingsDto>;
 
-/** Bucket size for the agent sales analytics series. */
+/** Bucket size and anchor date for the agent sales analytics series. */
 export const agentSalesAnalyticsQueryDto = z.object({
-  period: z.enum(["daily", "weekly", "monthly"]).default("weekly"),
+  period: z.enum(["weekly", "monthly", "yearly"]).default("weekly"),
+  /** Any date inside the requested period, `YYYY-MM-DD`. Defaults to today. */
+  anchor: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Anchor must be YYYY-MM-DD")
+    .optional(),
 });
 export type AgentSalesAnalyticsQueryDto = z.infer<
   typeof agentSalesAnalyticsQueryDto

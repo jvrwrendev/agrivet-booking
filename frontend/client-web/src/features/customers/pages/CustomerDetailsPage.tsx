@@ -24,6 +24,7 @@ import { getStatusVariant, humanize } from "@/lib/status";
 import { formatCurrency, formatDate, initials } from "@/lib/utils";
 import type { Booking } from "@/types/booking";
 import type { InventoryTransaction } from "@/types/inventory";
+import { ApiError } from "@/lib/api-client";
 import { listBookings } from "@/features/bookings/services/bookings.service";
 import { listInventoryTransactions, toInventoryTransaction } from "@/features/inventory/services/inventory.service";
 import { useRealtimeRefresh } from "@/features/realtime/RealtimeProvider";
@@ -62,14 +63,60 @@ export function CustomerDetailsPage() {
     setBookingsError(null);
     try {
       const result = await listBookings({ customerId: id, pageSize: 100, sortBy: "createdAt", sortOrder: "desc" });
-      setBookings(result.bookings);
-      setSummary(result.summary);
-    } catch {
-      setBookingsError("Could not load customer bookings.");
+      let rows = result.bookings;
+      let nextSummary = result.summary;
+
+      // Legacy bookings may have been stored without customerId. Recover only
+      // exact name matches (and contact when both sides have one) so one
+      // customer's history never leaks into another's.
+      if (rows.length === 0 && customer) {
+        const fallback = await listBookings({
+          search: customer.fullName,
+          pageSize: 100,
+          sortBy: "createdAt",
+          sortOrder: "desc",
+        });
+        const matches = fallback.bookings.filter(
+          (booking) =>
+            !booking.customerId &&
+            booking.customerName === customer.fullName &&
+            (!booking.customerContact ||
+              !customer.contactNumber ||
+              booking.customerContact === customer.contactNumber),
+        );
+        if (matches.length > 0) {
+          rows = matches;
+          nextSummary = matches.reduce(
+            (acc, booking) => {
+              acc.total += 1;
+              if (booking.status === "completed") {
+                acc.completed += 1;
+                acc.completedAmount += booking.totalAmount;
+              } else if (booking.status === "cancelled" || booking.status === "rejected") {
+                acc.cancelled += 1;
+              } else {
+                acc.pending += 1;
+              }
+              acc.totalAmount += booking.totalAmount;
+              return acc;
+            },
+            { total: 0, pending: 0, completed: 0, cancelled: 0, totalAmount: 0, completedAmount: 0 },
+          );
+        }
+      }
+
+      setBookings(rows);
+      setSummary(nextSummary);
+    } catch (err) {
+      setBookingsError(
+        err instanceof ApiError
+          ? err.message
+          : "Could not load customer bookings.",
+      );
     } finally {
       setBookingsLoading(false);
     }
-  }, [id]);
+  }, [id, customer]);
 
   const loadTransactions = useCallback(async () => {
     setTransactionsLoading(true);

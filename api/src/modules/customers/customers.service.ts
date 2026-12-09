@@ -80,7 +80,15 @@ const MINDANAO_REGION_NAME_HINTS = [
   "barrm",
 ];
 
-function toCustomerView(customer: CustomerRecord): CustomerView {
+interface BookingTotals {
+  count: number;
+  purchases: number;
+}
+
+function toCustomerView(
+  customer: CustomerRecord,
+  totals?: BookingTotals,
+): CustomerView {
   return {
     id: customer.id,
     fullName: customer.fullName,
@@ -91,13 +99,52 @@ function toCustomerView(customer: CustomerRecord): CustomerView {
     assignedAgentId: customer.agentId,
     assignedAgentName: customer.agentName,
     status: customer.status === "ACTIVE" ? "active" : "inactive",
-    totalBookings: customer.totalBookings,
-    totalPurchases: Number(customer.totalPurchases),
+    // The denormalized columns can lag behind real bookings; prefer the live
+    // aggregate whenever it was computed.
+    totalBookings: totals?.count ?? customer.totalBookings,
+    totalPurchases: totals?.purchases ?? Number(customer.totalPurchases),
     notes: customer.notes,
     registeredDate: customer.createdAt,
     createdAt: customer.createdAt,
     updatedAt: customer.updatedAt,
   };
+}
+
+async function bookingTotalsFor(
+  customerIds: string[],
+): Promise<Map<string, BookingTotals>> {
+  const totals = new Map<string, BookingTotals>();
+  if (customerIds.length === 0) return totals;
+  const groups = await prisma.booking.groupBy({
+    by: ["customerId"],
+    where: { customerId: { in: customerIds } },
+    _count: { _all: true },
+    _sum: { totalAmount: true },
+  });
+  for (const group of groups) {
+    if (!group.customerId) continue;
+    totals.set(group.customerId, {
+      count: group._count._all,
+      purchases: Number(group._sum.totalAmount ?? 0),
+    });
+  }
+  return totals;
+}
+
+async function toCustomerViews(
+  customers: CustomerRecord[],
+): Promise<CustomerView[]> {
+  const totals = await bookingTotalsFor(customers.map((c) => c.id));
+  return customers.map((customer) =>
+    toCustomerView(customer, totals.get(customer.id)),
+  );
+}
+
+async function toCustomerViewWithTotals(
+  customer: CustomerRecord,
+): Promise<CustomerView> {
+  const totals = await bookingTotalsFor([customer.id]);
+  return toCustomerView(customer, totals.get(customer.id));
 }
 
 function buildAddress(parts: AddressPartsDto): string {
@@ -216,7 +263,7 @@ export async function listCustomers(
   ]);
 
   return {
-    customers: customers.map(toCustomerView),
+    customers: await toCustomerViews(customers),
     total,
     page: query.page,
     pageSize: query.pageSize,
@@ -253,7 +300,7 @@ export async function listAllCustomers(
   ]);
 
   return {
-    customers: customers.map(toCustomerView),
+    customers: await toCustomerViews(customers),
     total,
     page: query.page,
     pageSize: query.pageSize,
@@ -265,11 +312,11 @@ export async function getCustomerById(
   agentId: string,
   id: string,
 ): Promise<CustomerView> {
-  return toCustomerView(await mustGetCustomer(agentId, id));
+  return toCustomerViewWithTotals(await mustGetCustomer(agentId, id));
 }
 
 export async function getCustomerByIdAsAdmin(id: string): Promise<CustomerView> {
-  return toCustomerView(await mustGetCustomerById(id));
+  return toCustomerViewWithTotals(await mustGetCustomerById(id));
 }
 
 export async function createCustomer(
@@ -353,7 +400,7 @@ export async function updateCustomer(
       data,
       select: CUSTOMER_SELECT,
     });
-    return toCustomerView(updated);
+    return toCustomerViewWithTotals(updated);
   } catch (error) {
     if (isUniqueCustomerError(error)) {
       throw Errors.conflict(
@@ -419,7 +466,7 @@ export async function updateCustomerAsAdmin(
       data,
       select: CUSTOMER_SELECT,
     });
-    return toCustomerView(updated);
+    return toCustomerViewWithTotals(updated);
   } catch (error) {
     if (isUniqueCustomerError(error)) {
       throw Errors.conflict(
