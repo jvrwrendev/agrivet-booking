@@ -28,15 +28,12 @@ import { OrderCard } from "@/components/shared/order-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { ModuleHeader } from "@/components/shared/module-header";
-import {
-  NotificationBell,
-  type NotificationItem,
-} from "@/components/shared/notification-bell";
+import { NotificationBell } from "@/components/shared/notification-bell";
 import { RecommendedProducts } from "@/features/dashboard/components/recommended-products";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
+import { useNotifications } from "@/hooks/use-notifications";
 import { listOrdersForBranch } from "@/services/branch-order.service";
 import { listProductsPage } from "@/services/product.service";
-import { formatDateTime } from "@/lib/utils";
 import type { BranchOrder } from "@/types/branch-order";
 import type { Product } from "@/types/product";
 import type {
@@ -87,6 +84,7 @@ export function BranchDashboardScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState("");
   const branchId = user?.branchId ?? "";
+  const { items: notifications } = useNotifications();
 
   const layoutWidth = Math.min(width, CONTENT_MAX_WIDTH);
   const statColumns = layoutWidth >= 768 ? 4 : 2;
@@ -233,55 +231,6 @@ export function BranchDashboardScreen() {
     [navigation]
   );
 
-  const notifications = useMemo<NotificationItem[]>(() => {
-    const items: NotificationItem[] = [];
-
-    if (counts.pending > 0) {
-      items.push({
-        id: "pending-orders",
-        title: "Pending orders",
-        description: `${counts.pending} order${counts.pending === 1 ? "" : "s"} waiting to be processed.`,
-        tone: "warning",
-      });
-    }
-
-    if (counts.ready > 0) {
-      items.push({
-        id: "ready-orders",
-        title: "Orders ready",
-        description: `${counts.ready} order${counts.ready === 1 ? "" : "s"} ready for pickup or delivery.`,
-        tone: "primary",
-      });
-    }
-
-    recent.slice(0, 3).forEach((order) => {
-      items.push({
-        id: order.id,
-        title: order.reference,
-        description: `${order.totalQuantity} item${order.totalQuantity === 1 ? "" : "s"} · ${order.status}`,
-        time: formatDateTime(order.createdAt),
-        tone:
-          order.status === "pending"
-            ? "warning"
-            : order.status === "ready"
-              ? "primary"
-              : "info",
-      });
-    });
-
-    if (items.length === 0) {
-      items.push({
-        id: "all-clear",
-        title: "You're all caught up",
-        description: "No recent activity on your orders.",
-        tone: "muted",
-        unread: false,
-      });
-    }
-
-    return items;
-  }, [counts, recent]);
-
 
 
   const statCards = [
@@ -334,7 +283,7 @@ export function BranchDashboardScreen() {
           action={
             <NotificationBell
               items={notifications}
-              onPress={() => navigation.navigate("Notifications", { items: notifications, role: "branch" })}
+              onPress={() => navigation.navigate("Notifications", { role: "branch" })}
               tone="dark"
             />
           }

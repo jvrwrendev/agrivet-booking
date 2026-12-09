@@ -25,19 +25,16 @@ import { ErrorState } from "@/components/shared/error-state";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ModuleHeader } from "@/components/shared/module-header";
 import { LocationTrackingIndicator } from "@/components/shared/location-tracking-indicator";
-import {
-  NotificationBell,
-  type NotificationItem,
-} from "@/components/shared/notification-bell";
+import { NotificationBell } from "@/components/shared/notification-bell";
 import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
 import { StatCard } from "@/components/shared/stat-card";
 import { SectionHeader } from "@/components/ui/section-header";
-import { formatDateTime } from "@/lib/utils";
 import { SalesAnalyticsCard } from "./components/sales-analytics-card";
 import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
+import { useNotifications } from "@/hooks/use-notifications";
 
 export function AgentDashboardScreen() {
   const navigation =
@@ -52,6 +49,7 @@ export function AgentDashboardScreen() {
   const [query, setQuery] = useState("");
   const [analyticsRefreshKey, setAnalyticsRefreshKey] = useState(0);
   const agentId = user?.agentId ?? "";
+  const { items: notifications } = useNotifications();
 
   const load = useCallback(async () => {
     setError(null);
@@ -134,46 +132,6 @@ export function AgentDashboardScreen() {
     },
   ];
 
-  const notifications = useMemo<NotificationItem[]>(() => {
-    const items: NotificationItem[] = [];
-
-    if (pendingBookings > 0) {
-      items.push({
-        id: "pending-bookings",
-        title: "Pending bookings",
-        description: `${pendingBookings} booking${pendingBookings === 1 ? "" : "s"} awaiting your confirmation.`,
-        tone: "warning",
-      });
-    }
-
-    recent.slice(0, 4).forEach((booking) => {
-      items.push({
-        id: booking.id,
-        title: booking.reference,
-        description: `${booking.customerName} · ${booking.status}`,
-        time: formatDateTime(booking.createdAt),
-        tone:
-          booking.status === "pending"
-            ? "warning"
-            : booking.status === "ready" || booking.status === "completed"
-              ? "primary"
-              : "info",
-      });
-    });
-
-    if (items.length === 0) {
-      items.push({
-        id: "all-clear",
-        title: "You're all caught up",
-        description: "No recent activity on your bookings.",
-        tone: "muted",
-        unread: false,
-      });
-    }
-
-    return items;
-  }, [pendingBookings, recent]);
-
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return null;
@@ -217,7 +175,7 @@ export function AgentDashboardScreen() {
               action={
                 <NotificationBell
                   items={notifications}
-                  onPress={() => navigation.navigate("Notifications", { items: notifications, role: "agent" })}
+                  onPress={() => navigation.navigate("Notifications", { role: "agent" })}
                   tone="dark"
                 />
               }
