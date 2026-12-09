@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import type { AuthUser } from "@/types/auth";
 import type { Booking, BookingStatus } from "@/types/booking";
 import { ApiError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/features/realtime/RealtimeProvider";
 import { humanize } from "@/lib/status";
 import { formatCurrency } from "@/lib/utils";
 import {
@@ -123,6 +124,10 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useRealtimeRefresh("bookings", () => {
+    void refresh();
+  });
 
   const loadBooking = useCallback(
     async (id: string) => {

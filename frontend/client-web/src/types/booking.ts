@@ -9,8 +9,9 @@ export type BookingStatus =
   | "confirmed"
   | "processing"
   | "ready"
-  | "completed"
   | "ready_for_delivery"
+  | "delivered"
+  | "completed"
   | "cancelled"
   | "rejected";
 
@@ -71,6 +72,7 @@ export const BOOKING_STATUS_FLOW: BookingStatus[] = [
   "processing",
   "ready",
   "ready_for_delivery",
+  "delivered",
   "completed",
 ];
 

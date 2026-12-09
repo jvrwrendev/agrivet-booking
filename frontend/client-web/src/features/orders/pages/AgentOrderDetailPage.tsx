@@ -63,6 +63,7 @@ const NEXT_ACTION: Record<string, { label: string; target: BookingStatus; confir
   review_order: { label: "Process Order", target: "processing" },
   processing: { label: "Mark as Ready", target: "ready" },
   ready: { label: "Ready for Delivery", target: "ready_for_delivery", confirm: true },
+  delivered: { label: "Complete Order", target: "completed", confirm: true },
 };
 
 export function AgentOrderDetailPage() {
@@ -131,16 +132,18 @@ export function AgentOrderDetailPage() {
       case "admin_accepted": return "Accept this order?";
       case "rejected": return "Reject this order?";
       case "review_order": return "Return to Review Order?";
+      case "completed": return "Complete this order?";
       default: return "Confirm action?";
     }
   })();
 
   const confirmDescription = (() => {
     switch (pendingAction?.target) {
-      case "ready_for_delivery": return `Order ${booking.reference} will be assigned to ${booking.agentName} for delivery. The delivery agent completes the order after a successful delivery.`;
+      case "ready_for_delivery": return `Order ${booking.reference} will be marked ready for delivery. The assigned agent must confirm delivery in the mobile app before you can complete it.`;
       case "admin_accepted": return `You are accepting order ${booking.reference}. It will move to the review stage.`;
       case "rejected": return `This will reject order ${booking.reference}. This action cannot be undone.`;
       case "review_order": return `Order ${booking.reference} will be moved back to Review Order so items, quantities, and discounts can be updated before processing again.`;
+      case "completed": return `Order ${booking.reference} will be marked as completed. This should be done only after the agent has confirmed delivery.`;
       default: return "";
     }
   })();
@@ -190,6 +193,12 @@ export function AgentOrderDetailPage() {
       )}
       {booking.assignedAdminId && !isAssignedToMe && !isTerminal && booking.status !== "assigned" && (
         <Notice text={<>This order is assigned to <span className="font-medium text-foreground">{booking.assignedAdminName}</span>. You can view its details but cannot process it.</>} />
+      )}
+      {booking.status === "ready_for_delivery" && (
+        <Notice text="This order is ready for delivery. The assigned agent must confirm delivery in the mobile app before you can complete it." />
+      )}
+      {booking.status === "delivered" && (
+        <Notice text="The agent confirmed delivery. You can now mark this order as completed." />
       )}
       {isAdminUser && isTerminal && (
         <Notice text={<>This order is <span className="font-medium text-foreground">{humanize(booking.status).toLowerCase()}</span> and no further action is available.</>} />

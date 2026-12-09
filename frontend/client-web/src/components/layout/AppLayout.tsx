@@ -1,34 +1,21 @@
 import { useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { usePermissions } from "@/hooks/usePermissions";
-import { ShieldOff } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
+import { useRoleHome } from "@/routes/RoleHomeRedirect";
 
 export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { can } = usePermissions();
+  const home = useRoleHome();
+  const location = useLocation();
 
-  if (!can("dashboard.view")) {
-    return (
-      <div className="fixed inset-0 flex items-center justify-center bg-background p-6">
-        <div className="max-w-md text-center">
-          <ShieldOff className="mx-auto mb-3 h-10 w-10 text-muted-foreground" aria-hidden />
-          <h2 className="text-lg font-semibold text-foreground">
-            No dashboard access
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Your account does not have permission to view the dashboard.
-          </p>
-          <Button asChild className="mt-4" variant="outline">
-            <Link to="/login">Sign in with a different user</Link>
-          </Button>
-        </div>
-      </div>
-    );
+  // Dashboard is the preferred landing page but not a hard requirement:
+  // administrators without it continue to their next authorized module.
+  if (location.pathname === "/dashboard" && !can("dashboard.view")) {
+    return <Navigate to={home} replace />;
   }
 
   return (

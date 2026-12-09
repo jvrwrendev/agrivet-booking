@@ -1,27 +1,24 @@
-import { Navigate, createBrowserRouter } from "react-router-dom";
-import { AppLayout } from "@/components/layout/AppLayout";
+import { createBrowserRouter } from "react-router-dom";
 import { ProtectedRoute, PermissionRoute } from "@/routes/ProtectedRoute";
+import { RoleHomeRedirect } from "@/routes/RoleHomeRedirect";
+import { WebEntry } from "./WebEntry";
 
 import { LoginPage } from "@/features/auth/pages/LoginPage";
 import { DashboardPage } from "@/features/dashboard/pages/DashboardPage";
 
 import { ProductsListPage } from "@/features/products/pages/ProductsListPage";
 import { ProductDetailPage } from "@/features/products/pages/ProductDetailPage";
-import { ProductsProvider } from "@/features/products/hooks/useProductsStore";
 
 import { CategoriesListPage } from "@/features/categories/pages/CategoriesListPage";
-import { CategoriesProvider } from "@/features/categories/hooks/useCategoriesStore";
 
 import { SuppliersListPage } from "@/features/suppliers/pages/SuppliersListPage";
 import { SupplierEditPage } from "@/features/suppliers/pages/SupplierEditPage";
 
 import { InventoryPage } from "@/features/inventory/pages/InventoryPage";
-import { InventoryProvider } from "@/features/inventory/hooks/useInventoryStore";
 
 import { BookingsListPage } from "@/features/bookings/pages/BookingsListPage";
 import { BookingDetailPage } from "@/features/bookings/pages/BookingDetailPage";
 import { AssignBookingPage } from "@/features/bookings/pages/AssignBookingPage";
-import { BookingsProvider } from "@/features/bookings/hooks/useBookingsStore";
 
 import { OrdersPage } from "@/features/orders/pages/OrdersPage";
 import { AgentOrderDetailPage } from "@/features/orders/pages/AgentOrderDetailPage";
@@ -29,27 +26,23 @@ import { BranchOrderDetailPage as OrdersBranchOrderDetailPage } from "@/features
 
 import { BranchOrdersListPage } from "@/features/branch-orders/pages/BranchOrdersListPage";
 import { BranchOrderDetailPage } from "@/features/branch-orders/pages/BranchOrderDetailPage";
-import { BranchOrdersProvider } from "@/features/branch-orders/hooks/useBranchOrdersStore";
 
 import { CustomersListPage } from "@/features/customers/pages/CustomersListPage";
 import { CustomerDetailsPage } from "@/features/customers/pages/CustomerDetailsPage";
-import { CustomersProvider } from "@/features/customers/hooks/useCustomersStore";
 
 import { AgentsListPage } from "@/features/agents/pages/AgentsListPage";
 import { AgentDetailsPage } from "@/features/agents/pages/AgentDetailsPage";
 import { AgentLocationPage } from "@/features/agents/pages/AgentLocationPage";
-import { AgentsProvider } from "@/features/agents/hooks/useAgentsStore";
 
 import { BranchesListPage } from "@/features/branches/pages/BranchesPages";
 import { BranchDetailsPage } from "@/features/branches/pages/BranchDetailsPage";
-import { BranchesProvider } from "@/features/branches/hooks/useBranchesStore";
 
 import { UsersListPage } from "@/features/users/pages/UsersListPage";
-import { UsersProvider } from "@/features/users/hooks/useUsersStore";
 import { ReportsPage } from "@/features/reports/pages/ReportsPage";
 import { AuditLogsPage } from "@/features/audit-logs/pages/AuditLogsPage";
 import { SettingsPage } from "@/features/settings/pages/SettingsPage";
 import { NotFound } from "@/components/common/NotFound";
+import { NoAccessPage } from "@/features/auth/pages/NoAccessPage";
 
 import { RolesOverviewPage } from "@/features/roles-permissions/pages/RolesOverviewPage";
 import { RolePermissionsPage } from "@/features/roles-permissions/pages/RolePermissionsPage";
@@ -67,29 +60,12 @@ export const router = createBrowserRouter([
     path: "/",
     element: (
       <ProtectedRoute>
-        <CategoriesProvider>
-          <ProductsProvider>
-            <InventoryProvider>
-              <BookingsProvider>
-                <BranchOrdersProvider>
-                  <AgentsProvider>
-                    <BranchesProvider>
-                      <CustomersProvider>
-                        <UsersProvider>
-                          <AppLayout />
-                        </UsersProvider>
-                      </CustomersProvider>
-                    </BranchesProvider>
-                  </AgentsProvider>
-                </BranchOrdersProvider>
-              </BookingsProvider>
-            </InventoryProvider>
-          </ProductsProvider>
-        </CategoriesProvider>
+        <WebEntry />
       </ProtectedRoute>
     ),
     children: [
-      { index: true, element: <Navigate to="/dashboard" replace /> },
+      { index: true, element: <RoleHomeRedirect /> },
+      { path: "no-access", element: <NoAccessPage /> },
       {
         path: "dashboard",
         element: (

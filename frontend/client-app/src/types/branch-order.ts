@@ -9,6 +9,7 @@ export type BranchOrderStatus =
   | "processing"
   | "ready"
   | "ready_for_delivery"
+  | "received"
   | "completed"
   | "rejected";
 
@@ -56,6 +57,7 @@ export const BRANCH_ORDER_STATUS_FLOW: BranchOrderStatus[] = [
   "processing",
   "ready",
   "ready_for_delivery",
+  "received",
   "completed",
 ];
 

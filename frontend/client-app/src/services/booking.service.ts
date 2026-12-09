@@ -17,6 +17,7 @@ type ApiBookingStatus =
   | "PROCESSING"
   | "READY"
   | "READY_FOR_DELIVERY"
+  | "DELIVERED"
   | "COMPLETED"
   | "CANCELLED"
   | "REJECTED";

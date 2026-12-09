@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { AppNotification } from "@/features/notifications/types";
 import { useAuth } from "@/hooks/useAuth";
+import { useRealtimeRefresh } from "@/features/realtime/RealtimeProvider";
 import {
   listNotifications,
   markAllNotificationsRead,
@@ -68,12 +69,11 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
-  // Light polling so admins see new order/assignment notifications.
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    const id = window.setInterval(() => { void refresh(); }, 30000);
-    return () => window.clearInterval(id);
-  }, [isAuthenticated, refresh]);
+  // Push updates replace polling: the API emits a targeted notification
+  // event to this user's room after the notification row is committed.
+  useRealtimeRefresh("notifications", () => {
+    if (isAuthenticated) void refresh();
+  });
 
   const markRead = useCallback((id: string) => {
     setNotifications((prev) => {

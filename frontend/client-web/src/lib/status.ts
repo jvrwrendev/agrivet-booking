@@ -74,8 +74,10 @@ const BOOKING_STATUS_VARIANTS: Record<string, StatusVariant> = {
   confirmed: "info",
   processing: "info",
   ready: "info",
+  ready_for_delivery: "info",
+  delivered: "success",
+  received: "success",
   completed: "success",
-  ready_for_delivery: "success",
   cancelled: "destructive",
   rejected: "destructive",
 };
@@ -133,6 +135,8 @@ export const ORDER_STATUS_OPTIONS: StatusOption[] = [
   { value: "processing", label: "Processing" },
   { value: "ready", label: "Ready" },
   { value: "ready_for_delivery", label: "Ready for delivery" },
+  { value: "delivered", label: "Delivered" },
+  { value: "received", label: "Received" },
   { value: "completed", label: "Completed" },
   { value: "rejected", label: "Rejected" },
   { value: "cancelled", label: "Cancelled" },
@@ -148,8 +152,9 @@ export const BRANCH_ORDER_STATUS_OPTIONS: StatusOption[] = [
   { value: "review_order", label: "Review order" },
   { value: "processing", label: "Processing" },
   { value: "ready", label: "Ready" },
-  { value: "completed", label: "Completed" },
   { value: "ready_for_delivery", label: "Ready for delivery" },
+  { value: "received", label: "Received" },
+  { value: "completed", label: "Completed" },
   { value: "rejected", label: "Rejected" },
 ];
 

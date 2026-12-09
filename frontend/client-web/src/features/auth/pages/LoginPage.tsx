@@ -55,7 +55,7 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
-  const from = (location.state as LocationState)?.from?.pathname || "/dashboard";
+  const from = (location.state as LocationState)?.from?.pathname || "/";
 
   // A live session should never land on the sign-in form — including the
   // moment right after a successful login. This is the only navigation path.

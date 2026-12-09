@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import type { Permission, Role } from "@/lib/permissions";
+import {
+  ADMIN_ROLES,
+  ROLE_PERMISSIONS,
+  type Permission,
+  type Role,
+} from "@/lib/permissions";
 import { useAuth } from "./useAuth";
 import { useRolesPermissionsStore } from "@/features/roles-permissions/hooks/useRolesPermissionsStore";
 
@@ -7,7 +12,13 @@ export function usePermissions() {
   const { user } = useAuth();
   const { getRolePermissions } = useRolesPermissionsStore();
   const role: Role | null = user?.role ?? null;
-  const permissions = getRolePermissions(role);
+
+  // The System Admin role is authoritative: it always keeps full access and
+  // cannot be locked out by a stale or accidental client-side revocation.
+  const permissions =
+    role === "SUPER_ADMIN"
+      ? ROLE_PERMISSIONS.SUPER_ADMIN
+      : getRolePermissions(role);
 
   const can = (permission: Permission): boolean =>
     !!role && permissions.includes(permission);
@@ -20,11 +31,15 @@ export function usePermissions() {
 
   return {
     role,
+    permissions,
     can,
     canAny,
     canAll,
+    isAdminRole: !!role && ADMIN_ROLES.includes(role),
     isSuperAdmin: role === "SUPER_ADMIN",
     isAdmin: role === "ADMIN",
+    isAgent: role === "AGENT",
+    isBranch: role === "BRANCH",
   };
 }
 

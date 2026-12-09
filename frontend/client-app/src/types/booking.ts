@@ -10,6 +10,7 @@ export type BookingStatus =
   | "processing"
   | "ready"
   | "ready_for_delivery"
+  | "delivered"
   | "completed"
   | "cancelled"
   | "rejected";
@@ -57,12 +58,13 @@ export const BOOKING_STATUS_FLOW: BookingStatus[] = [
   "pending",
   "accepted",
   "assigned",
-  "admin_accepted",
-  "review_order",
-  "processing",
-  "ready",
-  "ready_for_delivery",
-  "completed",
+  "admin_accepted"
+  ,"review_order"
+  ,"processing"
+  ,"ready"
+  ,"ready_for_delivery"
+  ,"delivered"
+  ,"completed",
 ];
 
 export const TERMINAL_BOOKING_STATUSES: BookingStatus[] = [

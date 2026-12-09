@@ -443,8 +443,9 @@ export type BookingStatusDto =
   | "CONFIRMED"
   | "PROCESSING"
   | "READY"
-  | "COMPLETED"
   | "READY_FOR_DELIVERY"
+  | "DELIVERED"
+  | "COMPLETED"
   | "CANCELLED"
   | "REJECTED";
 
@@ -557,8 +558,9 @@ export type BranchOrderStatusDto =
   | "REVIEW_ORDER"
   | "PROCESSING"
   | "READY"
-  | "COMPLETED"
   | "READY_FOR_DELIVERY"
+  | "RECEIVED"
+  | "COMPLETED"
   | "REJECTED";
 
 export interface BranchOrderItemDto {

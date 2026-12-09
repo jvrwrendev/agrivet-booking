@@ -61,6 +61,7 @@ const STEPPER_FLOW: BranchOrderStatus[] = [
   "processing",
   "ready",
   "ready_for_delivery",
+  "received",
   "completed",
 ];
 
@@ -75,7 +76,7 @@ const NEXT_ACTION: Record<string, { label: string; target: BranchOrderStatus; co
   review_order: { label: "Process Order", target: "processing" },
   processing: { label: "Mark as Ready", target: "ready" },
   ready: { label: "Ready for Delivery", target: "ready_for_delivery", confirm: true },
-  ready_for_delivery: { label: "Complete Order", target: "completed", confirm: true },
+  received: { label: "Complete Order", target: "completed", confirm: true },
 };
 
 const CONFIRM_COPY: Record<string, { title: string; description: (reference: string) => string }> = {
@@ -258,7 +259,8 @@ export function BranchOrderDetailView({ backHref, backLabel, breadcrumbs }: Bran
         <Notice text={<>Assigned to <span className="font-medium text-foreground">{order.assignedAdminName}</span>. Awaiting acceptance by the assigned admin.</>} />
       )}
       {order.status === "ready" && <Notice text="Mark this order ready for delivery once it has been prepared." />}
-      {order.status === "ready_for_delivery" && <Notice text="This order is ready for delivery. Complete it once delivery has been confirmed." />}
+      {order.status === "ready_for_delivery" && <Notice text="This order is ready for delivery. The branch must confirm receipt in the mobile app before you can complete it." />}
+      {order.status === "received" && <Notice text="The branch confirmed receipt. You can now mark this order as completed." />}
       {order.assignedAdminId && !isAssignedToMe && !isTerminal && order.status !== "assigned" && (
         <Notice text={<>This order is assigned to <span className="font-medium text-foreground">{order.assignedAdminName}</span>. You can view its details but cannot process it.</>} />
       )}

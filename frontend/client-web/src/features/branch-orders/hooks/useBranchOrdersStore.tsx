@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import type { AuthUser } from "@/types/auth";
 import type { BranchOrder, BranchOrderStatus } from "@/types/branch-order";
 import { ApiError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/features/realtime/RealtimeProvider";
 import { humanize } from "@/lib/status";
 import { formatCurrency } from "@/lib/utils";
 import {
@@ -126,6 +127,10 @@ export function BranchOrdersProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useRealtimeRefresh("branch-orders", () => {
+    void refresh();
+  });
 
   const loadOrder = useCallback(
     async (id: string) => {

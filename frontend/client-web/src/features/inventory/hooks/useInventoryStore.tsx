@@ -11,7 +11,7 @@ import { toast } from "sonner";
 
 import { ApiError } from "@/lib/api-client";
 import { PAGE_SIZE_DEFAULT } from "@/lib/constants";
-import { useDebounce } from "@/hooks/usePermissions";
+import { useDebounce, usePermissions } from "@/hooks/usePermissions";
 import type {
   InventoryBranch,
   InventoryItem,
@@ -125,6 +125,8 @@ function messageFor(error: unknown, fallback: string): string {
 }
 
 export function InventoryProvider({ children }: { children: ReactNode }) {
+  const { can } = usePermissions();
+  const canViewInventory = can("inventory.view");
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -239,8 +241,15 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    if (!canViewInventory) {
+      setLoading(false);
+      setSummaryLoading(false);
+      setTransactionLoading(false);
+      return;
+    }
     void load(page, pageSize);
   }, [
+    canViewInventory,
     debouncedSearch,
     filters.categoryId,
     filters.status,
@@ -250,12 +259,21 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   ]);
 
   useEffect(() => {
+    if (!canViewInventory) {
+      setSummaryLoading(false);
+      return;
+    }
     void loadSummary();
-  }, [loadSummary]);
+  }, [canViewInventory, loadSummary]);
 
   useEffect(() => {
+    if (!canViewInventory) {
+      setTransactionLoading(false);
+      return;
+    }
     void loadTransactions(transactionPage, transactionPageSize);
   }, [
+    canViewInventory,
     debouncedTransactionSearch,
     transactionFilters.type,
     transactionFilters.branchId,
@@ -265,6 +283,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   ]);
 
   useEffect(() => {
+    if (!canViewInventory) return;
     listInventoryBranches()
       .then(setBranches)
       .catch((err) => {
@@ -272,7 +291,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           description: messageFor(err, "Please try again."),
         });
       });
-  }, []);
+  }, [canViewInventory]);
 
   const setSearch = useCallback((value: string) => {
     setFilters((prev) => ({ ...prev, search: value }));

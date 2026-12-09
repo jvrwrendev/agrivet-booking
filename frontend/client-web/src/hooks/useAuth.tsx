@@ -191,12 +191,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSessionHint();
       setUser(toAuthUser(dto));
     } catch (error) {
+      // Only an authentication rejection ends the session. A transient
+      // network/server failure must not sign the user out.
       if (error instanceof ApiError && error.isUnauthorized) {
         clearSessionHint();
         setBearerToken(null);
         markSessionInvalid();
+        setUser(null);
       }
-      setUser(null);
     }
   }, []);
 
@@ -206,12 +208,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await refreshUser();
   }, [refreshUser]);
 
-  // Visibility/focus recovery: if the user returns to the tab and we have a
-  // hint but no user, attempt one recovery.
+  // Visibility/focus recovery and synchronization:
+  // - with a hint but no user, attempt one session recovery;
+  // - with a signed-in user, re-read /auth/me so server-side role changes
+  //   (e.g. promoted/demoted accounts) propagate without a full reload.
   useEffect(() => {
     const recover = () => {
+      if (document.visibilityState === "hidden") return;
       if (hasSessionHint() && !user) {
         void refreshSession();
+      } else if (user) {
+        void refreshUser();
       }
     };
     document.addEventListener("visibilitychange", recover);
@@ -220,7 +227,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       document.removeEventListener("visibilitychange", recover);
       window.removeEventListener("focus", recover);
     };
-  }, [user, refreshSession]);
+  }, [user, refreshSession, refreshUser]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

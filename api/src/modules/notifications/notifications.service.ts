@@ -1,4 +1,5 @@
 import { prisma } from "../../lib/prisma.js";
+import { publishDataChange } from "../../lib/realtime.js";
 
 export async function listNotifications(userId: string, page = 1, pageSize = 20, unreadOnly = false) {
   const where: any = { recipientId: userId };
@@ -27,11 +28,14 @@ export async function markRead(userId: string, id: string) {
   const n = await prisma.notification.findFirst({ where: { id, recipientId: userId } });
   if (!n) throw new Error("Not found");
   if (n.readAt) return n;
-  return prisma.notification.update({ where: { id }, data: { readAt: new Date() } });
+  const updated = await prisma.notification.update({ where: { id }, data: { readAt: new Date() } });
+  publishDataChange({ entity: "notifications", action: "read", ids: [id], userIds: [userId] });
+  return updated;
 }
 
 export async function markAllRead(userId: string) {
   await prisma.notification.updateMany({ where: { recipientId: userId, readAt: null }, data: { readAt: new Date() } });
+  publishDataChange({ entity: "notifications", action: "read_all", userIds: [userId] });
 }
 
 export async function createNotification(data: {
@@ -44,7 +48,7 @@ export async function createNotification(data: {
   dedupeKey?: string;
 }) {
   try {
-    return await prisma.notification.create({
+    const created = await prisma.notification.create({
       data: {
         recipientId: data.recipientId,
         type: data.type,
@@ -55,6 +59,13 @@ export async function createNotification(data: {
         dedupeKey: data.dedupeKey ?? null,
       },
     });
+    publishDataChange({
+      entity: "notifications",
+      action: "created",
+      ids: [created.id],
+      userIds: [data.recipientId],
+    });
+    return created;
   } catch (e: any) {
     // Unique constraint on dedupeKey -> ignore duplicate
     if (e?.code === "P2002") return null;

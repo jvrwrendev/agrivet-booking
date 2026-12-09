@@ -1,6 +1,19 @@
-export type Role = "SUPER_ADMIN" | "ADMIN";
+/**
+ * Roles accepted by the API (and stored in PostgreSQL). The web console is
+ * aimed at administrators, but keeping every backend role in the union means
+ * a mobile-only account can never be mis-typed as an administrator.
+ */
+export type Role = "SUPER_ADMIN" | "ADMIN" | "AGENT" | "BRANCH";
 
-export const ALL_ROLES: Role[] = ["SUPER_ADMIN", "ADMIN"];
+/** Roles that can sign in to the administrative web console. */
+export const ADMIN_ROLES: Role[] = ["SUPER_ADMIN", "ADMIN"];
+
+/** Every role the backend knows about. */
+export const ALL_ROLES: Role[] = [...ADMIN_ROLES, "AGENT", "BRANCH"];
+
+export function isAdminRole(role: Role | null | undefined): boolean {
+  return !!role && ADMIN_ROLES.includes(role);
+}
 
 export type Permission =
   | "dashboard.view"
@@ -155,6 +168,10 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "reports.view",
     "settings.manage",
   ],
+  // Agent and branch accounts use the mobile app. They intentionally have no
+  // administrative web permissions; the API also restricts these modules.
+  AGENT: [],
+  BRANCH: [],
 };
 
 export function hasPermission(
@@ -184,9 +201,13 @@ export function hasAllPermissions(
 export const ROLE_LABELS: Record<Role, string> = {
   SUPER_ADMIN: "Super Admin",
   ADMIN: "Admin",
+  AGENT: "Agent",
+  BRANCH: "Branch",
 };
 
 export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   SUPER_ADMIN: "Full system access including user management, audit logs, and sensitive settings.",
   ADMIN: "Operational management of inventory, bookings, customers, agents, and branches.",
+  AGENT: "Field agent account. Uses the AGRIVET mobile app for customers and bookings.",
+  BRANCH: "Branch account. Uses the AGRIVET mobile app for branch orders and receipt confirmation.",
 };

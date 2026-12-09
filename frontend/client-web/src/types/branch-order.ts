@@ -8,8 +8,9 @@ export type BranchOrderStatus =
   | "review_order"
   | "processing"
   | "ready"
-  | "completed"
   | "ready_for_delivery"
+  | "received"
+  | "completed"
   | "rejected";
 
 export interface BranchOrderItem {

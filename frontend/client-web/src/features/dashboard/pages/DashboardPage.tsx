@@ -25,6 +25,7 @@ import {
 } from "recharts";
 
 import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
 import dashboardFields from "@/assets/dashboard-fields.jpg";
 import { ChartCard } from "@/components/common/ChartCard";
 import { StatisticsCard } from "@/components/common/StatisticsCard";
@@ -81,6 +82,8 @@ function trend(v: number | null | undefined) {
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const { can } = usePermissions();
+  const canViewInventory = can("inventory.view");
   const [preset, setPreset] = useState<RangePreset>("30d");
   const initial = presetRange("30d");
   const [dateFrom, setDateFrom] = useState(initial.from);
@@ -97,10 +100,14 @@ export function DashboardPage() {
 
   useEffect(() => {
     let cancelled = false;
+    if (!canViewInventory) {
+      setSummaryLoading(false);
+      return () => { cancelled = true; };
+    }
     setSummaryLoading(true);
     getInventorySummary().then((s) => !cancelled && setInventorySummary(s)).catch(() => {}).finally(() => !cancelled && setSummaryLoading(false));
     return () => { cancelled = true; };
-  }, []);
+  }, [canViewInventory]);
 
   useEffect(() => {
     let cancelled = false;

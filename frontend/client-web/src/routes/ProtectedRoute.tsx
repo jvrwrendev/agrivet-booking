@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useRoleHome } from "@/routes/RoleHomeRedirect";
 import type { Permission } from "@/lib/permissions";
 import { ShieldOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -82,6 +83,7 @@ export function PermissionRoute({
 }
 
 function AccessDenied() {
+  const home = useRoleHome();
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
       <ShieldOff className="mb-3 h-10 w-10 text-muted-foreground" />
@@ -91,7 +93,7 @@ function AccessDenied() {
         contact your administrator if you believe this is a mistake.
       </p>
       <Button asChild className="mt-5" variant="outline">
-        <Link to="/dashboard">Return to dashboard</Link>
+        <Link to={home}>Go to your home page</Link>
       </Button>
     </div>
   );

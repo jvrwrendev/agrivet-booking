@@ -22,6 +22,7 @@ import { notificationsModule } from "./modules/notifications/notifications.modul
 import { registerModules } from "./app.module.js";
 import { authenticateUnlessPublic } from "./middleware/auth.middleware.js";
 import { maintenanceMiddleware } from "./middleware/maintenance.middleware.js";
+import { realtimeEventsMiddleware } from "./middleware/realtime-events.middleware.js";
 import {
   errorHandler,
   notFoundHandler,
@@ -92,6 +93,7 @@ export function createApp(): Express {
 
   app.use(authenticateUnlessPublic);
   app.use(maintenanceMiddleware);
+  app.use(realtimeEventsMiddleware);
 
   app.get("/health", (_req, res) => {
     sendSuccess(res, { status: "ok" });

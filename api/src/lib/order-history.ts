@@ -8,6 +8,8 @@ const STATUS_ACTIONS: Record<string, string> = {
   PROCESSING: "started processing",
   READY: "marked the order ready",
   READY_FOR_DELIVERY: "marked the order ready for delivery",
+  DELIVERED: "confirmed delivery",
+  RECEIVED: "confirmed receipt",
   COMPLETED: "completed the order",
   CANCELLED: "cancelled the order",
   REJECTED: "rejected the order",

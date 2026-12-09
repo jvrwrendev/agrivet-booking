@@ -29,11 +29,16 @@ function toneFor(status: string) {
     case "ready":
     case "READY":
       return "info" as const;
+    case "delivered":
+    case "DELIVERED":
+    case "received":
+    case "RECEIVED":
     case "completed":
     case "COMPLETED":
+      return "success" as const;
     case "ready_for_delivery":
     case "READY_FOR_DELIVERY":
-      return "success" as const;
+      return "info" as const;
     case "cancelled":
     case "rejected":
     case "CANCELLED":

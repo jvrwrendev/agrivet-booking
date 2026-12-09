@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { Alert, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Package, Calendar, Store, UserCheck } from "lucide-react-native";
+import { AlertCircle, Calendar, Package, Store, UserCheck } from "lucide-react-native";
 import { useAuth } from "@/hooks/use-auth";
-import { getOrderForBranch } from "@/services/branch-order.service";
+import { getOrderForBranch, updateBranchOrderStatus } from "@/services/branch-order.service";
 import { listProducts } from "@/services/product.service";
 import type { BranchOrder } from "@/types/branch-order";
 import type { Product } from "@/types/product";
@@ -59,6 +59,8 @@ export function OrderDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [confirmingReceipt, setConfirmingReceipt] = useState(false);
+  const [receiptError, setReceiptError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,6 +99,21 @@ export function OrderDetailScreen() {
     for (const p of products) map.set(p.id, p.image);
     return map;
   }, [products]);
+
+  const onConfirmReceipt = async () => {
+    if (!order || confirmingReceipt) return;
+    setConfirmingReceipt(true);
+    setReceiptError(null);
+    try {
+      const updated = await updateBranchOrderStatus(order.id, "received");
+      if (updated) setOrder(updated);
+      else setReceiptError("Order not found.");
+    } catch (e) {
+      setReceiptError(e instanceof Error && e.message ? e.message : "Failed to confirm receipt. Please try again.");
+    } finally {
+      setConfirmingReceipt(false);
+    }
+  };
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-background">
@@ -266,7 +283,34 @@ export function OrderDetailScreen() {
         )}
       </ScrollView>
 
-      {order ? (
+      {order?.status === "ready_for_delivery" ? (
+        <View className="border-t border-border bg-background px-5 py-4">
+          {receiptError ? (
+            <View className="mb-3 flex-row items-start gap-2.5 rounded-md border border-danger/30 bg-danger/5 px-3 py-2.5">
+              <AlertCircle size={14} color={colors.error} style={{ marginTop: 2 }} />
+              <Text variant="small" tone="danger" className="flex-1">
+                {receiptError}
+              </Text>
+            </View>
+          ) : null}
+          <Button
+            label="Confirm Receipt"
+            size="control"
+            fullWidth
+            loading={confirmingReceipt}
+            onPress={() => {
+              Alert.alert(
+                "Confirm receipt?",
+                "Confirm that this branch order has been received. The system admin will complete it after your confirmation.",
+                [
+                  { text: "Cancel", style: "cancel" },
+                  { text: "Confirm Receipt", onPress: () => { void onConfirmReceipt(); } },
+                ],
+              );
+            }}
+          />
+        </View>
+      ) : order ? (
         <View className="border-t border-border bg-background px-5 py-4">
           <Button
             label="Return to Home"

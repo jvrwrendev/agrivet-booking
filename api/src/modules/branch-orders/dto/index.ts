@@ -8,8 +8,9 @@ export const BRANCH_ORDER_STATUSES = [
   "REVIEW_ORDER",
   "PROCESSING",
   "READY",
-  "COMPLETED",
   "READY_FOR_DELIVERY",
+  "RECEIVED",
+  "COMPLETED",
   "REJECTED",
 ] as const;
 

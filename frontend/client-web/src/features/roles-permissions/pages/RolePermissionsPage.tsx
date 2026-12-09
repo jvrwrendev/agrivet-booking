@@ -25,8 +25,8 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 
 import {
+  ADMIN_ROLES,
   ALL_PERMISSIONS,
-  ALL_ROLES,
   ROLE_LABELS,
   type Permission,
   type Role,
@@ -44,7 +44,7 @@ export function RolePermissionsPage() {
 
   const role: Role | null = useMemo(() => {
     if (!roleId) return null;
-    return ALL_ROLES.includes(roleId as Role) ? (roleId as Role) : null;
+    return ADMIN_ROLES.includes(roleId as Role) ? (roleId as Role) : null;
   }, [roleId]);
 
   if (!role) {

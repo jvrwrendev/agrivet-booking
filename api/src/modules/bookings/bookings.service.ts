@@ -122,8 +122,9 @@ const STATUS_LABELS: Record<BookingStatus, string> = {
   CONFIRMED: "Confirmed",
   PROCESSING: "Processing",
   READY: "Ready",
-  COMPLETED: "Completed",
   READY_FOR_DELIVERY: "Ready for delivery",
+  DELIVERED: "Delivered",
+  COMPLETED: "Completed",
   CANCELLED: "Cancelled",
   REJECTED: "Rejected",
 };
@@ -137,7 +138,8 @@ const ALLOWED_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
   CONFIRMED: ["REVIEW_ORDER", "PROCESSING", "REJECTED", "CANCELLED"],
   PROCESSING: ["REVIEW_ORDER", "READY", "REJECTED", "CANCELLED"],
   READY: ["READY_FOR_DELIVERY", "REJECTED", "CANCELLED"],
-  READY_FOR_DELIVERY: ["COMPLETED", "CANCELLED"],
+  READY_FOR_DELIVERY: ["DELIVERED", "CANCELLED"],
+  DELIVERED: ["COMPLETED"],
   COMPLETED: [],
   CANCELLED: [],
   REJECTED: [],
@@ -150,12 +152,12 @@ const TERMINAL_STATUSES = new Set<BookingStatus>([
 ]);
 
 const STOCK_COMMITTED_STATUSES = new Set<BookingStatus>([
-  "REVIEW_ORDER",
   "CONFIRMED",
   "PROCESSING",
   "READY",
-  "COMPLETED",
   "READY_FOR_DELIVERY",
+  "DELIVERED",
+  "COMPLETED",
 ]);
 
 function toBookingView(booking: BookingRecord): BookingView {
@@ -387,11 +389,6 @@ async function assertItemsEditable(
       "Order items can only be edited during Review Order",
     );
   }
-  if (STOCK_COMMITTED_STATUSES.has(booking.status)) {
-    throw Errors.conflict(
-      "Items cannot be changed after stock has been committed",
-    );
-  }
   if (await hasCommittedStock(tx, booking.id)) {
     throw Errors.conflict(
       "Items cannot be changed after stock has been committed",
@@ -443,10 +440,10 @@ function assertStatusChangeAllowed(
     assertBookingAccess(booking, actor);
     if (
       booking.status !== "READY_FOR_DELIVERY" ||
-      target !== "COMPLETED"
+      target !== "DELIVERED"
     ) {
       throw Errors.forbidden(
-        "Agents can only complete bookings that are ready for delivery",
+        "Agents can only mark ready-for-delivery bookings as delivered",
       );
     }
     return;
@@ -455,12 +452,20 @@ function assertStatusChangeAllowed(
   if (actor.role !== "ADMIN" && actor.role !== "SUPER_ADMIN") {
     throw Errors.forbidden("You cannot change this booking status");
   }
-  if (target === "COMPLETED") {
+  if (target === "DELIVERED") {
     throw Errors.forbidden(
-      "Only the assigned agent can complete this booking",
+      "Only the assigned agent can confirm delivery for this booking",
     );
   }
-  assertAssignedActor(booking, actor);
+  if (target === "COMPLETED") {
+    if (booking.status !== "DELIVERED") {
+      throw Errors.forbidden(
+        "Agent delivery must be confirmed before the booking can be completed",
+      );
+    }
+  } else {
+    assertAssignedActor(booking, actor);
+  }
 }
 
 async function resolveAdmin(
@@ -985,6 +990,8 @@ export async function updateBookingStatus(
 
     const isReturnToReview =
       booking.status === "PROCESSING" && input.status === "REVIEW_ORDER";
+    const roleLabel = actor.role ? actor.role.replaceAll("_", " ").toLowerCase() : "user";
+    const actorLabel = `${actor.name} (${roleLabel})`;
 
     return tx.booking.update({
       where: { id },
@@ -996,8 +1003,8 @@ export async function updateBookingStatus(
             toStatus: input.status,
             label: withHistoryNote(
               isReturnToReview
-                ? `${actor.name} returned the order to Review Order`
-                : statusActionLabel(input.status, actor.name),
+                ? `${actorLabel} returned the order to Review Order`
+                : statusActionLabel(input.status, actorLabel),
               input.note,
             ),
             byName: actor.name,
@@ -1008,7 +1015,32 @@ export async function updateBookingStatus(
     });
   });
 
-  return toBookingView(updated);
+  const view = toBookingView(updated);
+
+  // Notify relevant users of status changes (best-effort).
+  void (async () => {
+    const title = `Booking ${view.reference} status updated`;
+    const description = `${actor.name} changed status to ${statusLabel(input.status)}.`;
+    const href = `/bookings/${view.id}`;
+    const dedupeKey = `booking-status:${view.id}:${input.status}:${view.updatedAt.toISOString()}`;
+    const recipients = new Set<string>();
+    if (view.agentId) recipients.add(view.agentId);
+    // notify assigned admin if actor is not them? include assigned admin too
+    if (view.assignedAdminId) recipients.add(view.assignedAdminId);
+    // notify admins for key milestones
+    const notifyAdminStatuses = new Set(["DELIVERED","COMPLETED","CANCELLED","REJECTED","READY_FOR_DELIVERY"]);
+    const tasks: Promise<unknown>[] = [];
+    for (const recipientId of recipients) {
+      if (recipientId === actor.id) continue;
+      tasks.push(createNotification({ recipientId, type: "ORDER_STATUS", title, description, href, dedupeKey: `${dedupeKey}:${recipientId}`, payload: { kind: "booking", orderId: view.id, status: input.status } }));
+    }
+    if (notifyAdminStatuses.has(input.status)) {
+      tasks.push(notifyAdmins({ type: "ORDER_STATUS", title, description, href, dedupeKey: `${dedupeKey}:admins`, payload: { kind: "booking", orderId: view.id, status: input.status } }));
+    }
+    await Promise.all(tasks);
+  })().catch((error) => console.error("Failed to send booking status notifications:", error));
+
+  return view;
 }
 
 export async function assignBooking(

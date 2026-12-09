@@ -9,8 +9,9 @@ export const BOOKING_STATUSES = [
   "CONFIRMED",
   "PROCESSING",
   "READY",
-  "COMPLETED",
   "READY_FOR_DELIVERY",
+  "DELIVERED",
+  "COMPLETED",
   "CANCELLED",
   "REJECTED",
 ] as const;

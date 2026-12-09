@@ -214,6 +214,29 @@ export async function createBranchOrder(
   return toBranchOrder(branchOrder);
 }
 
+export async function updateBranchOrderStatus(
+  id: string,
+  status: BranchOrderStatus,
+  note?: string,
+): Promise<BranchOrder | null> {
+  try {
+    const { branchOrder } = await request<ApiBranchOrderResponse>(
+      `/branch-orders/${encodeURIComponent(id)}/status`,
+      {
+        method: "PATCH",
+        body: {
+          status: status.toUpperCase() as ApiBranchOrderStatus,
+          ...(note ? { note } : {}),
+        },
+      },
+    );
+    return toBranchOrder(branchOrder);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
 export function summarizeOrderItems(items: BranchOrderItem[]) {
   const totalQuantity = items.reduce((acc, i) => acc + i.quantity, 0);
   const subtotal = items.reduce((acc, i) => acc + i.subtotal, 0);

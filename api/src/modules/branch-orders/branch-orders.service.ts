@@ -106,8 +106,9 @@ const STATUS_LABELS: Record<BranchOrderStatus, string> = {
   REVIEW_ORDER: "Review order",
   PROCESSING: "Processing",
   READY: "Ready",
-  COMPLETED: "Completed",
   READY_FOR_DELIVERY: "Ready for delivery",
+  RECEIVED: "Received",
+  COMPLETED: "Completed",
   REJECTED: "Rejected",
 };
 
@@ -119,7 +120,8 @@ const ALLOWED_TRANSITIONS: Record<BranchOrderStatus, BranchOrderStatus[]> = {
   REVIEW_ORDER: ["PROCESSING", "REJECTED"],
   PROCESSING: ["REVIEW_ORDER", "READY", "REJECTED"],
   READY: ["READY_FOR_DELIVERY", "REJECTED"],
-  READY_FOR_DELIVERY: ["COMPLETED"],
+  READY_FOR_DELIVERY: ["RECEIVED"],
+  RECEIVED: ["COMPLETED"],
   COMPLETED: [],
   REJECTED: [],
 };
@@ -439,9 +441,25 @@ function assertStatusChangeAllowed(
   target: BranchOrderStatus,
   actor: BranchOrderActor,
 ): void {
+  if (actor.role === "BRANCH") {
+    assertOrderAccess(order, actor);
+    if (order.status !== "READY_FOR_DELIVERY" || target !== "RECEIVED") {
+      throw Errors.forbidden(
+        "Branches can only confirm receipt for ready-for-delivery orders",
+      );
+    }
+    return;
+  }
+
   if (actor.role !== "ADMIN" && actor.role !== "SUPER_ADMIN") {
     throw Errors.forbidden(
       "Only system administrators can change branch order status",
+    );
+  }
+
+  if (target === "RECEIVED") {
+    throw Errors.forbidden(
+      "Only the ordering branch can confirm receipt of this order",
     );
   }
 
@@ -453,6 +471,16 @@ function assertStatusChangeAllowed(
     }
     return;
   }
+
+  if (target === "COMPLETED") {
+    if (order.status !== "RECEIVED") {
+      throw Errors.forbidden(
+        "Branch receipt must be confirmed before the order can be completed",
+      );
+    }
+    return;
+  }
+
   assertAssignedActor(order, actor);
 }
 
@@ -864,6 +892,8 @@ export async function updateBranchOrderStatus(
 
     const isReturnToReview =
       order.status === "PROCESSING" && input.status === "REVIEW_ORDER";
+    const roleLabel = actor.role ? actor.role.replaceAll("_", " ").toLowerCase() : "user";
+    const actorLabel = `${actor.name} (${roleLabel})`;
 
     return tx.branchOrder.update({
       where: { id },
@@ -875,8 +905,8 @@ export async function updateBranchOrderStatus(
             toStatus: input.status,
             label: withHistoryNote(
               isReturnToReview
-                ? `${actor.name} returned the order to Review Order`
-                : statusActionLabel(input.status, actor.name),
+                ? `${actorLabel} returned the order to Review Order`
+                : statusActionLabel(input.status, actorLabel),
               input.note,
             ),
             byName: actor.name,
@@ -887,7 +917,31 @@ export async function updateBranchOrderStatus(
     });
   });
 
-  return toBranchOrderView(updated);
+  const view = toBranchOrderView(updated);
+
+  void (async () => {
+    const title = `Branch order ${view.reference} status updated`;
+    const description = `${actor.name} changed status to ${statusLabel(input.status)}.`;
+    const href = `/branch-orders/${view.id}`;
+    const dedupeKey = `branch-order-status:${view.id}:${input.status}:${view.updatedAt.toISOString()}`;
+    const tasks: Promise<unknown>[] = [];
+    // notify branch account users for this branch
+    const branchUsers = await prisma.user.findMany({ where: { branchId: view.branchId, role: "BRANCH", status: { in: ["ACTIVE", "APPROVED"] } }, select: { id: true } });
+    for (const u of branchUsers) {
+      if (u.id === actor.id) continue;
+      tasks.push(createNotification({ recipientId: u.id, type: "ORDER_STATUS", title, description, href, dedupeKey: `${dedupeKey}:${u.id}`, payload: { kind: "branch_order", orderId: view.id, status: input.status } }));
+    }
+    if (view.assignedAdminId && view.assignedAdminId !== actor.id) {
+      tasks.push(createNotification({ recipientId: view.assignedAdminId, type: "ORDER_STATUS", title, description, href, dedupeKey: `${dedupeKey}:${view.assignedAdminId}`, payload: { kind: "branch_order", orderId: view.id, status: input.status } }));
+    }
+    const notifyAdminStatuses = new Set(["RECEIVED","COMPLETED","REJECTED","READY_FOR_DELIVERY"]);
+    if (notifyAdminStatuses.has(input.status)) {
+      tasks.push(notifyAdmins({ type: "ORDER_STATUS", title, description, href, dedupeKey: `${dedupeKey}:admins`, payload: { kind: "branch_order", orderId: view.id, status: input.status } }));
+    }
+    await Promise.all(tasks);
+  })().catch((error) => console.error("Failed to send branch order status notifications:", error));
+
+  return view;
 }
 
 export async function assignBranchOrder(

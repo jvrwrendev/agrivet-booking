@@ -82,6 +82,17 @@ export function RolesPermissionsProvider({
     }
   }, [rolePermissions]);
 
+  // Keep permission changes in sync across tabs/windows instead of leaving a
+  // stale in-memory copy behind.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY) return;
+      setRolePermissions(loadRolePermissions());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   const getRolePermissions = useCallback(
     (role: Role | null | undefined): Permission[] =>
       role ? rolePermissions[role] ?? [] : [],

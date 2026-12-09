@@ -1,6 +1,6 @@
 import { colors } from "@/theme";
 import React, { useCallback, useMemo, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { Alert, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AlertCircle, Calendar, Package, Store, User, UserCheck } from "lucide-react-native";
 import {
@@ -62,8 +62,8 @@ export function BookingDetailScreen() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [completing, setCompleting] = useState(false);
-  const [completeError, setCompleteError] = useState<string | null>(null);
+  const [confirmingDelivery, setConfirmingDelivery] = useState(false);
+  const [deliveryError, setDeliveryError] = useState<string | null>(null);
 
   const agentId = user?.agentId ?? "";
 
@@ -96,25 +96,25 @@ export function BookingDetailScreen() {
     return map;
   }, [products]);
 
-  const onMarkCompleted = async () => {
-    if (!booking || completing) return;
-    setCompleting(true);
-    setCompleteError(null);
+  const onConfirmDelivery = async () => {
+    if (!booking || confirmingDelivery) return;
+    setConfirmingDelivery(true);
+    setDeliveryError(null);
     try {
-      const updated = await updateBookingStatus(booking.id, "completed");
+      const updated = await updateBookingStatus(booking.id, "delivered");
       if (updated) {
         setBooking(updated);
       } else {
-        setCompleteError("Booking not found.");
+        setDeliveryError("Booking not found.");
       }
     } catch (updateFailure) {
-      setCompleteError(
+      setDeliveryError(
         updateFailure instanceof Error && updateFailure.message
           ? updateFailure.message
-          : "Failed to update booking. Please try again."
+          : "Failed to confirm delivery. Please try again."
       );
     } finally {
-      setCompleting(false);
+      setConfirmingDelivery(false);
     }
   };
 
@@ -301,21 +301,28 @@ export function BookingDetailScreen() {
 
       {booking?.status === "ready_for_delivery" ? (
         <View className="border-t border-border bg-background px-5 py-4">
-          {completeError ? (
+          {deliveryError ? (
             <View className="mb-3 flex-row items-start gap-2.5 rounded-md border border-danger/30 bg-danger/5 px-3 py-2.5">
               <AlertCircle size={14} color={colors.error} style={{ marginTop: 2 }} />
               <Text variant="small" tone="danger" className="flex-1">
-                {completeError}
+                {deliveryError}
               </Text>
             </View>
           ) : null}
           <Button
-            label="Confirm delivery & complete"
+            label="Mark as Delivered"
             size="control"
             fullWidth
-            loading={completing}
+            loading={confirmingDelivery}
             onPress={() => {
-              void onMarkCompleted();
+              Alert.alert(
+                "Confirm delivery?",
+                "Mark this order as delivered. The system admin will complete it after your confirmation.",
+                [
+                  { text: "Cancel", style: "cancel" },
+                  { text: "Confirm Delivery", onPress: () => { void onConfirmDelivery(); } },
+                ],
+              );
             }}
           />
         </View>

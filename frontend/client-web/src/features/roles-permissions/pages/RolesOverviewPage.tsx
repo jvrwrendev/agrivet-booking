@@ -13,8 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 
 import {
+  ADMIN_ROLES,
   ALL_PERMISSIONS,
-  ALL_ROLES,
   ROLE_DESCRIPTIONS,
   ROLE_LABELS,
   type Role,
@@ -25,6 +25,8 @@ import { useRolesPermissionsStore } from "../hooks/useRolesPermissionsStore";
 const ROLE_ICONS: Record<Role, React.ComponentType<{ className?: string }>> = {
   SUPER_ADMIN: ShieldCheck,
   ADMIN: UsersIcon,
+  AGENT: UsersIcon,
+  BRANCH: UsersIcon,
 };
 
 function roleMemberCount(role: Role): number {
@@ -42,14 +44,14 @@ export function RolesOverviewPage() {
         breadcrumbs={[{ label: "Administration" }, { label: "Roles & Permissions" }]}
         actions={
           <div className="flex items-center gap-2">
-            <Badge variant="secondary">{ALL_ROLES.length} roles</Badge>
+            <Badge variant="secondary">{ADMIN_ROLES.length} roles</Badge>
             <Badge variant="secondary">{ALL_PERMISSIONS.length} permissions</Badge>
           </div>
         }
       />
 
       <div className="grid gap-4 md:grid-cols-2">
-        {ALL_ROLES.map((role) => {
+        {ADMIN_ROLES.map((role) => {
           const Icon = ROLE_ICONS[role];
           const permissions = getRolePermissions(role);
           const members = roleMemberCount(role);
