@@ -13,6 +13,7 @@ import {
   withHistoryNote,
 } from "../../lib/order-history.js";
 import { prisma } from "../../lib/prisma.js";
+import { recordAudit } from "../audit-logs/audit-logs.service.js";
 import { createNotification, notifyAdmins } from "../notifications/notifications.service.js";
 import {
   commitOrderStockInTransaction,
@@ -621,7 +622,7 @@ export async function createBranchOrder(
         throw Errors.badRequest("Discount cannot exceed the subtotal");
       }
 
-      return tx.branchOrder.create({
+      const created = await tx.branchOrder.create({
         data: {
           reference: makeReference(),
           branchId: branch.id,
@@ -656,6 +657,35 @@ export async function createBranchOrder(
         },
         include: BRANCH_ORDER_INCLUDE,
       });
+
+      await recordAudit(
+        {
+          actorId: actor.id,
+          actorName: actor.name,
+          actorRole: actor.role,
+          action: "Create",
+          module: "Branch Orders",
+          entityType: "BranchOrder",
+          entityId: created.id,
+          description: `Created branch order ${created.reference}`,
+          newValues: {
+            reference: created.reference,
+            branchName: created.branchName,
+            status: created.status,
+            subtotal: Number(created.subtotal),
+            discount: Number(created.discount),
+            totalAmount: Number(created.totalAmount),
+            items: created.items.map((item) => ({
+              productName: item.productName,
+              quantity: item.quantity,
+              unitPrice: Number(item.unitPrice),
+            })),
+          },
+        },
+        tx,
+      );
+
+      return created;
     });
 
     const view = toBranchOrderView(order);
@@ -743,7 +773,7 @@ export async function updateBranchOrder(
       await tx.branchOrderItem.deleteMany({ where: { branchOrderId: id } });
     }
 
-    return tx.branchOrder.update({
+    const updatedOrder = await tx.branchOrder.update({
       where: { id },
       data: {
         ...(branch
@@ -785,6 +815,39 @@ export async function updateBranchOrder(
       },
       include: BRANCH_ORDER_INCLUDE,
     });
+
+    await recordAudit(
+      {
+        actorId: actor.id,
+        actorName: actor.name,
+        actorRole: actor.role,
+        action: "Update",
+        module: "Branch Orders",
+        entityType: "BranchOrder",
+        entityId: id,
+        description: `Edited branch order ${updatedOrder.reference}`,
+        previousValues: {
+          itemsSummary: previousItemsSummary,
+          subtotal: Number(order.subtotal),
+          discount: Number(order.discount),
+          totalAmount: Number(order.totalAmount),
+        },
+        newValues: {
+          itemsSummary: summarizeItems(
+            updatedOrder.items.map((item) => ({
+              productName: item.productName,
+              quantity: item.quantity,
+            })),
+          ),
+          subtotal: Number(updatedOrder.subtotal),
+          discount: Number(updatedOrder.discount),
+          totalAmount: Number(updatedOrder.totalAmount),
+        },
+      },
+      tx,
+    );
+
+    return updatedOrder;
   });
 
   return toBranchOrderView(updated);
@@ -895,7 +958,7 @@ export async function updateBranchOrderStatus(
     const roleLabel = actor.role ? actor.role.replaceAll("_", " ").toLowerCase() : "user";
     const actorLabel = `${actor.name} (${roleLabel})`;
 
-    return tx.branchOrder.update({
+    const updatedOrder = await tx.branchOrder.update({
       where: { id },
       data: {
         status: input.status,
@@ -915,6 +978,28 @@ export async function updateBranchOrderStatus(
       },
       include: BRANCH_ORDER_INCLUDE,
     });
+
+    await recordAudit(
+      {
+        actorId: actor.id,
+        actorName: actor.name,
+        actorRole: actor.role,
+        action: isReturnToReview
+          ? "Return to Review"
+          : input.status === "RECEIVED"
+            ? "Received"
+            : "Status Change",
+        module: "Branch Orders",
+        entityType: "BranchOrder",
+        entityId: id,
+        description: `Changed branch order ${updatedOrder.reference} from ${order.status} to ${input.status}`,
+        previousValues: { status: order.status },
+        newValues: { status: input.status, note: input.note ?? null },
+      },
+      tx,
+    );
+
+    return updatedOrder;
   });
 
   const view = toBranchOrderView(updated);
@@ -974,7 +1059,7 @@ export async function assignBranchOrder(
     const nextStatus =
       order.status === "ACCEPTED" ? "ASSIGNED" : order.status;
 
-    return tx.branchOrder.update({
+    const updatedOrder = await tx.branchOrder.update({
       where: { id },
       data: {
         assignedAdminId: admin.id,
@@ -997,6 +1082,32 @@ export async function assignBranchOrder(
       },
       include: BRANCH_ORDER_INCLUDE,
     });
+
+    await recordAudit(
+      {
+        actorId: actor.id,
+        actorName: actor.name,
+        actorRole: actor.role,
+        action: isReassign ? "Reassign" : "Assign",
+        module: "Branch Orders",
+        entityType: "BranchOrder",
+        entityId: id,
+        description: `${isReassign ? "Reassigned" : "Assigned"} branch order ${updatedOrder.reference} to ${admin.name}`,
+        previousValues: {
+          assignedAdminId: order.assignedAdminId,
+          assignedAdminName: order.assignedAdminName,
+          status: order.status,
+        },
+        newValues: {
+          assignedAdminId: admin.id,
+          assignedAdminName: admin.name,
+          status: nextStatus,
+        },
+      },
+      tx,
+    );
+
+    return updatedOrder;
   });
 
   const view = toBranchOrderView(updated);
@@ -1081,7 +1192,7 @@ export async function applyBranchOrderDiscount(
       throw Errors.badRequest("Discount cannot exceed the subtotal");
     }
 
-    return tx.branchOrder.update({
+    const updatedOrder = await tx.branchOrder.update({
       where: { id },
       data: {
         discount: input.discount,
@@ -1100,6 +1211,31 @@ export async function applyBranchOrderDiscount(
       },
       include: BRANCH_ORDER_INCLUDE,
     });
+
+    await recordAudit(
+      {
+        actorId: actor.id,
+        actorName: actor.name,
+        actorRole: actor.role,
+        action: "Discount",
+        module: "Branch Orders",
+        entityType: "BranchOrder",
+        entityId: id,
+        description: `Updated discount for branch order ${updatedOrder.reference}`,
+        previousValues: {
+          discount: Number(order.discount),
+          totalAmount: Number(order.totalAmount),
+        },
+        newValues: {
+          discount: input.discount,
+          totalAmount: subtotal - input.discount,
+          note: input.note ?? null,
+        },
+      },
+      tx,
+    );
+
+    return updatedOrder;
   });
 
   return toBranchOrderView(updated);

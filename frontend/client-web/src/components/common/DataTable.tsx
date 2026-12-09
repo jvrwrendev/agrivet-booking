@@ -58,6 +58,11 @@ export interface DataTableServerMode {
   total: number;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
+  /** Current server-side sort, when the API supports ordering. */
+  sort?: { key: string; direction: "asc" | "desc" } | null;
+  onSortChange?: (
+    sort: { key: string; direction: "asc" | "desc" } | null,
+  ) => void;
 }
 
 interface DataTableProps<T> {
@@ -169,9 +174,26 @@ export function DataTable<T>({
     }
   };
 
+  const activeSort = isServer ? (serverMode?.sort ?? null) : sort;
+
   const handleSort = (col: DataTableColumn<T>) => {
-    if (!col.sortable || !col.sortKey || isServer) return;
+    if (!col.sortable || !col.sortKey) return;
     const key = col.sortKey as string;
+
+    if (isServer) {
+      const onSortChange = serverMode?.onSortChange;
+      if (!onSortChange) return;
+      const prev = serverMode?.sort ?? null;
+      if (!prev || prev.key !== key) {
+        onSortChange({ key, direction: "asc" });
+      } else if (prev.direction === "asc") {
+        onSortChange({ key, direction: "desc" });
+      } else {
+        onSortChange(null);
+      }
+      return;
+    }
+
     setSort((prev) => {
       if (!prev || prev.key !== key) return { key, direction: "asc" };
       if (prev.direction === "asc") return { key, direction: "desc" };
@@ -279,9 +301,9 @@ export function DataTable<T>({
                       key={col.id}
                       scope="col"
                       aria-sort={
-                        sort && sort.key === col.sortKey
-                          ? sort.direction === "asc"
-                          ? "ascending"
+                        activeSort && activeSort.key === col.sortKey
+                          ? activeSort.direction === "asc"
+                            ? "ascending"
                             : "descending"
                           : undefined
                       }
@@ -294,16 +316,18 @@ export function DataTable<T>({
                         <button
                           type="button"
                           onClick={() => handleSort(col)}
-                          disabled={isServer}
-                          title={isServer
-                            ? "Sorting is handled by the server"
-                            : undefined}
+                          disabled={isServer && !serverMode?.onSortChange}
+                          title={
+                            isServer && !serverMode?.onSortChange
+                              ? "Sorting is handled by the server"
+                              : undefined
+                          }
                           className="inline-flex items-center gap-1 rounded-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-default disabled:opacity-70"
                         >
                           {col.header}
-                          {sort && sort.key === col.sortKey && (
+                          {activeSort && activeSort.key === col.sortKey && (
                             <span className="text-foreground" aria-hidden>
-                              {sort.direction === "asc" ? "↑" : "↓"}
+                              {activeSort.direction === "asc" ? "↑" : "↓"}
                             </span>
                           )}
                         </button>

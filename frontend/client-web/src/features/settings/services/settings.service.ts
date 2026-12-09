@@ -70,11 +70,6 @@ export async function getSystemInfo() {
   return res.system;
 }
 
-export async function listAuditLogs(params?: Record<string, string>) {
-  const qs = params ? "?" + new URLSearchParams(params).toString() : "";
-  return request<any>(`/audit-logs${qs}`);
-}
-
 export async function getLoginHistory(params?: Record<string, string>) {
   const qs = params ? "?" + new URLSearchParams(params).toString() : "";
   const res = await request<any>(`/auth/login-history/me${qs}`);

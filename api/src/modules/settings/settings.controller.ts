@@ -24,7 +24,11 @@ export const updateSettingsController = asyncHandler(async (req: AuthenticatedRe
     values: unknown;
     version: number;
   };
-  const meta = { ip: req.ip, userAgent: req.headers["user-agent"] };
+  const meta = {
+    ip: req.ip,
+    userAgent: req.headers["user-agent"],
+    actorRole: req.user.role,
+  };
   const settings = await settingsService.updateSection(
     section,
     values,

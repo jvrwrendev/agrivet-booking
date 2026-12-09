@@ -3,6 +3,7 @@ import type { Role } from "@prisma/client";
 import { hashPassword } from "../../lib/argon2.js";
 import { Errors } from "../../lib/app-error.js";
 import { prisma } from "../../lib/prisma.js";
+import { recordAudit } from "../audit-logs/audit-logs.service.js";
 import { PUBLIC_USER_SELECT } from "../../lib/user-select.js";
 import type {
   CreateUserDto,
@@ -292,6 +293,30 @@ export async function updateUserStatus(
         data: { status: branchOperationalStatus },
       });
     }
+
+    const verb =
+      input.status === "APPROVED" || input.status === "ACTIVE"
+        ? "Approved"
+        : input.status === "DECLINED"
+          ? "Rejected"
+          : input.status === "SUSPENDED"
+            ? "Suspended"
+            : "Updated";
+    await recordAudit(
+      {
+        actorId: actor.id,
+        actorName: actorName ?? "Administrator",
+        actorRole: actor.role,
+        action: verb === "Updated" ? "Update" : verb,
+        module: target.role === "BRANCH" ? "Branches" : "Agents",
+        entityType: "User",
+        entityId: id,
+        description: `${verb} ${target.role === "BRANCH" ? "branch" : "agent"} account ${target.name}`,
+        previousValues: { status: target.status },
+        newValues: { status: input.status, reason },
+      },
+      tx,
+    );
 
     return user;
   });

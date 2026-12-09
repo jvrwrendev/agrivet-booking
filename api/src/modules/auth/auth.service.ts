@@ -6,6 +6,7 @@ import { signAccessToken, sessionTtlMs } from "../../lib/jwt.js";
 import { sendVerificationCodeEmail } from "../../lib/email.js";
 import { env } from "../../config/env.js";
 import { prisma } from "../../lib/prisma.js";
+import { publishDataChange } from "../../lib/realtime.js";
 import {
   PUBLIC_USER_SELECT,
   toPublicUser,
@@ -270,6 +271,11 @@ async function recordLoginHistory(data: {
         ipAddress: data.ip ?? null,
         userAgent: data.userAgent ?? null,
       },
+    });
+    publishDataChange({
+      entity: "audit-logs",
+      action: "login",
+      roles: ["SUPER_ADMIN", "ADMIN"],
     });
   } catch {
     // Never block authentication on audit persistence.

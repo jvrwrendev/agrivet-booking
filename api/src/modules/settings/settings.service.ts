@@ -1,4 +1,5 @@
 import { prisma } from "../../lib/prisma.js";
+import { recordAudit } from "../audit-logs/audit-logs.service.js";
 import { Errors } from "../../lib/app-error.js";
 import { settingsDefaults, type GeneralSettings } from "./dto/index.js";
 import type {
@@ -53,7 +54,7 @@ export async function updateSection(
   version: number,
   actorId: string,
   actorName: string,
-  meta?: { ip?: string; userAgent?: string },
+  meta?: { ip?: string; userAgent?: string; actorRole?: string },
 ): Promise<SettingsSnapshot> {
   // validate
   const mod = await import("./dto/index.js");
@@ -68,39 +69,48 @@ export async function updateSection(
   const schema = schemaMap[section];
   const parsed = schema.parse(values);
 
-  const existing = await prisma.systemSetting.findUnique({ where: { id: "global" } });
-  if (existing && existing.version !== version) {
-    throw Errors.conflict("Settings were modified by another user. Refresh and try again.");
-  }
+  const row = await prisma.$transaction(async (tx) => {
+    const existing = await tx.systemSetting.findUnique({ where: { id: "global" } });
+    if (existing && existing.version !== version) {
+      throw Errors.conflict("Settings were modified by another user. Refresh and try again.");
+    }
 
-  const nextVersion = (existing?.version ?? 0) + 1;
-  const data: any = {
-    [section]: parsed,
-    version: nextVersion,
-    updatedById: actorId,
-  };
+    const nextVersion = (existing?.version ?? 0) + 1;
+    const data: any = {
+      [section]: parsed,
+      version: nextVersion,
+      updatedById: actorId,
+    };
 
-  const row = await prisma.systemSetting.upsert({
-    where: { id: "global" },
-    create: { id: "global", ...data, version: 1 },
-    update: data,
-    include: { updatedBy: { select: { name: true } } },
-  });
+    const updated = await tx.systemSetting.upsert({
+      where: { id: "global" },
+      create: { id: "global", ...data, version: 1 },
+      update: data,
+      include: { updatedBy: { select: { name: true } } },
+    });
 
-  // audit
-  await prisma.auditLog.create({
-    data: {
-      actorId,
-      actorName,
-      action: "Update",
-      module: "Settings",
-      entityType: "SystemSetting",
-      entityId: "global",
-      description: `Updated ${section} settings`,
-      ipAddress: meta?.ip,
-      userAgent: meta?.userAgent,
-      metadata: { section, values: parsed } as any,
-    },
+    await recordAudit(
+      {
+        actorId,
+        actorName,
+        actorRole: meta?.actorRole,
+        action: "Update",
+        module: "Settings",
+        entityType: "SystemSetting",
+        entityId: "global",
+        description: `Updated ${section} settings`,
+        previousValues: existing
+          ? { [section]: (existing as Record<string, unknown>)[section] }
+          : null,
+        newValues: { [section]: parsed },
+        ipAddress: meta?.ip,
+        userAgent: meta?.userAgent,
+        metadata: { section },
+      },
+      tx,
+    );
+
+    return updated;
   });
 
   const merged = mergeDefaults(row);

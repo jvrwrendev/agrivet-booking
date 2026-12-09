@@ -13,6 +13,7 @@ import {
   withHistoryNote,
 } from "../../lib/order-history.js";
 import { prisma } from "../../lib/prisma.js";
+import { recordAudit } from "../audit-logs/audit-logs.service.js";
 import { createNotification, notifyAdmins } from "../notifications/notifications.service.js";
 import { getSettings } from "../settings/settings.service.js";
 import { ensureStockRow, recordTransaction } from "../inventory/inventory.service.js";
@@ -727,6 +728,33 @@ export async function createBooking(
         );
       }
 
+      await recordAudit(
+        {
+          actorId: actor.id ?? null,
+          actorName: actor.name,
+          actorRole: actor.role ?? null,
+          action: "Create",
+          module: "Bookings",
+          entityType: "Booking",
+          entityId: created.id,
+          description: `Created booking ${created.reference}`,
+          newValues: {
+            reference: created.reference,
+            status: created.status,
+            customerName: created.customerName,
+            subtotal: Number(created.subtotal),
+            discount: Number(created.discount),
+            totalAmount: Number(created.totalAmount),
+            items: created.items.map((item) => ({
+              productName: item.productName,
+              quantity: item.quantity,
+              unitPrice: Number(item.unitPrice),
+            })),
+          },
+        },
+        tx,
+      );
+
       return created;
     });
 
@@ -818,7 +846,7 @@ export async function updateBooking(
       await tx.bookingItem.deleteMany({ where: { bookingId: id } });
     }
 
-    return tx.booking.update({
+    const updatedBooking = await tx.booking.update({
       where: { id },
       data: {
         ...(input.customerId !== undefined
@@ -871,6 +899,39 @@ export async function updateBooking(
       },
       include: BOOKING_INCLUDE,
     });
+
+    await recordAudit(
+      {
+        actorId: actor.id ?? null,
+        actorName: actor.name,
+        actorRole: actor.role ?? null,
+        action: "Update",
+        module: "Bookings",
+        entityType: "Booking",
+        entityId: id,
+        description: `Edited booking ${updatedBooking.reference}`,
+        previousValues: {
+          itemsSummary: previousItemsSummary,
+          subtotal: Number(booking.subtotal),
+          discount: Number(booking.discount),
+          totalAmount: Number(booking.totalAmount),
+        },
+        newValues: {
+          itemsSummary: summarizeItems(
+            updatedBooking.items.map((item) => ({
+              productName: item.productName,
+              quantity: item.quantity,
+            })),
+          ),
+          subtotal: Number(updatedBooking.subtotal),
+          discount: Number(updatedBooking.discount),
+          totalAmount: Number(updatedBooking.totalAmount),
+        },
+      },
+      tx,
+    );
+
+    return updatedBooking;
   });
 
   return toBookingView(updated);
@@ -1003,7 +1064,7 @@ export async function updateBookingStatus(
     const roleLabel = actor.role ? actor.role.replaceAll("_", " ").toLowerCase() : "user";
     const actorLabel = `${actor.name} (${roleLabel})`;
 
-    return tx.booking.update({
+    const updatedBooking = await tx.booking.update({
       where: { id },
       data: {
         status: input.status,
@@ -1023,6 +1084,24 @@ export async function updateBookingStatus(
       },
       include: BOOKING_INCLUDE,
     });
+
+    await recordAudit(
+      {
+        actorId: actor.id ?? null,
+        actorName: actor.name,
+        actorRole: actor.role ?? null,
+        action: isReturnToReview ? "Return to Review" : "Status Change",
+        module: "Bookings",
+        entityType: "Booking",
+        entityId: id,
+        description: `Changed booking ${updatedBooking.reference} from ${booking.status} to ${input.status}`,
+        previousValues: { status: booking.status },
+        newValues: { status: input.status, note: input.note ?? null },
+      },
+      tx,
+    );
+
+    return updatedBooking;
   });
 
   const view = toBookingView(updated);
@@ -1078,7 +1157,7 @@ export async function assignBooking(
     const nextStatus =
       booking.status === "ACCEPTED" ? "ASSIGNED" : booking.status;
 
-    return tx.booking.update({
+    const updatedBooking = await tx.booking.update({
       where: { id },
       data: {
         assignedAdminId: admin.id,
@@ -1101,6 +1180,32 @@ export async function assignBooking(
       },
       include: BOOKING_INCLUDE,
     });
+
+    await recordAudit(
+      {
+        actorId: actor.id,
+        actorName: actor.name,
+        actorRole: actor.role,
+        action: isReassign ? "Reassign" : "Assign",
+        module: "Bookings",
+        entityType: "Booking",
+        entityId: id,
+        description: `${isReassign ? "Reassigned" : "Assigned"} booking ${updatedBooking.reference} to ${admin.name}`,
+        previousValues: {
+          assignedAdminId: booking.assignedAdminId,
+          assignedAdminName: booking.assignedAdminName,
+          status: booking.status,
+        },
+        newValues: {
+          assignedAdminId: admin.id,
+          assignedAdminName: admin.name,
+          status: nextStatus,
+        },
+      },
+      tx,
+    );
+
+    return updatedBooking;
   });
 
   const view = toBookingView(updated);
@@ -1186,17 +1291,21 @@ export async function recordBookingDeposit(
       },
       include: BOOKING_INCLUDE,
     });
-    await prisma.auditLog.create({
-      data: {
+    await recordAudit(
+      {
         actorId: actor.id ?? null,
         actorName: actor.name,
+        actorRole: actor.role ?? null,
         action: "Update",
         module: "Bookings",
         entityType: "Booking",
         entityId: id,
         description: `Recorded deposit of ${amount} for booking ${booking.reference}`,
+        previousValues: { depositPaid: Number(booking.depositPaid ?? 0) },
+        newValues: { depositPaid: newPaid, depositReference: reference ?? booking.depositReference },
       },
-    });
+      tx,
+    );
     return row;
   });
   return toBookingView(updated);
@@ -1224,7 +1333,7 @@ export async function applyBookingDiscount(
       throw Errors.badRequest("Discount cannot exceed the subtotal");
     }
 
-    return tx.booking.update({
+    const updatedBooking = await tx.booking.update({
       where: { id },
       data: {
         discount: input.discount,
@@ -1243,6 +1352,31 @@ export async function applyBookingDiscount(
       },
       include: BOOKING_INCLUDE,
     });
+
+    await recordAudit(
+      {
+        actorId: actor.id ?? null,
+        actorName: actor.name,
+        actorRole: actor.role ?? null,
+        action: "Discount",
+        module: "Bookings",
+        entityType: "Booking",
+        entityId: id,
+        description: `Updated discount for booking ${updatedBooking.reference}`,
+        previousValues: {
+          discount: Number(booking.discount),
+          totalAmount: Number(booking.totalAmount),
+        },
+        newValues: {
+          discount: input.discount,
+          totalAmount: subtotal - input.discount,
+          note: input.note ?? null,
+        },
+      },
+      tx,
+    );
+
+    return updatedBooking;
   });
 
   return toBookingView(updated);

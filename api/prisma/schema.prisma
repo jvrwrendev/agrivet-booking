@@ -539,24 +539,29 @@ model SystemSetting {
 }
 
 model AuditLog {
-  id          String   @id @default(cuid())
-  actorId     String?
-  actor       User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
-  actorName   String
-  action      String
-  module      String
-  entityType  String?
-  entityId    String?
-  description String
-  ipAddress   String?  @db.VarChar(45)
-  userAgent   String?
-  metadata    Json?
-  createdAt   DateTime @default(now())
+  id             String   @id @default(cuid())
+  actorId        String?
+  actor          User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actorName      String
+  actorRole      String?
+  action         String
+  module         String
+  entityType     String?
+  entityId       String?
+  description    String
+  status         String   @default("SUCCESS")
+  previousValues Json?
+  newValues      Json?
+  ipAddress      String?  @db.VarChar(45)
+  userAgent      String?
+  metadata       Json?
+  createdAt      DateTime @default(now())
 
   @@index([createdAt])
   @@index([actorId, createdAt])
   @@index([module, action, createdAt])
   @@index([entityType, entityId])
+  @@index([status, createdAt])
   @@map("audit_logs")
 }
 
