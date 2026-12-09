@@ -2,7 +2,7 @@ import React from "react";
 import { Pressable, View } from "react-native";
 import { Plus, Minus } from "lucide-react-native";
 import { Text } from "@/components/ui/text";
-import { colors } from "@/theme";
+import { colors, radius } from "@/theme";
 import { cn } from "@/lib/utils";
 
 interface QuantitySelectorProps {
@@ -38,8 +38,9 @@ export function QuantitySelector({
 
   return (
     <View
+      style={{ borderRadius: radius.control }}
       className={cn(
-        "flex-row items-center overflow-hidden rounded-full border border-primary/20 bg-primary-light",
+        "flex-row items-center overflow-hidden border border-primary/20 bg-primary-light",
         disabled && "opacity-50",
         className
       )}

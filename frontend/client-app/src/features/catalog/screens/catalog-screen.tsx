@@ -1,4 +1,4 @@
-import { colors } from "@/theme";
+import { colors, radius } from "@/theme";
 import React, {
   useCallback,
   useEffect,
@@ -318,14 +318,18 @@ export function CatalogScreen() {
         className="mb-4"
       />
 
-      <View className="flex-row rounded-full border border-border bg-card p-1">
+      <View
+        className="flex-row border border-border bg-card p-1"
+        style={{ borderRadius: radius.control }}
+      >
         <Pressable
           onPress={() => setMode("products")}
           accessibilityRole="tab"
           accessibilityState={{ selected: mode === "products" }}
           accessibilityLabel="Products"
+          style={{ borderRadius: radius.control }}
           className={cn(
-            "h-11 flex-1 flex-row items-center justify-center gap-2 rounded-full border",
+            "h-11 flex-1 flex-row items-center justify-center gap-2 border",
             mode === "products"
               ? "border-primary/20 bg-primary-light"
               : "border-transparent bg-transparent"
@@ -350,8 +354,9 @@ export function CatalogScreen() {
           accessibilityRole="tab"
           accessibilityState={{ selected: mode === "categories" }}
           accessibilityLabel="Categories"
+          style={{ borderRadius: radius.control }}
           className={cn(
-            "h-11 flex-1 flex-row items-center justify-center gap-2 rounded-full border",
+            "h-11 flex-1 flex-row items-center justify-center gap-2 border",
             mode === "categories"
               ? "border-primary/20 bg-primary-light"
               : "border-transparent bg-transparent"

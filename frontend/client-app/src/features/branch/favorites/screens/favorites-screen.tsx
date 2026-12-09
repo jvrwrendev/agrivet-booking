@@ -1,4 +1,4 @@
-import { colors } from "@/theme";
+import { colors, radius } from "@/theme";
 import React, { useCallback } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -115,7 +115,10 @@ export function FavoritesScreen() {
                 </Text>
               </View>
               <View className="items-center gap-2">
-                <View className="flex-row items-center gap-2 rounded-full border border-border px-1 py-1">
+                <View
+                  style={{ borderRadius: radius.control }}
+                  className="flex-row items-center gap-2 border border-border px-1 py-1"
+                >
                   <Pressable
                     onPress={() => onDecrease(item)}
                     hitSlop={6}

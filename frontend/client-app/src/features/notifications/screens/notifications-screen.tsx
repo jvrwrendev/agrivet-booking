@@ -11,7 +11,7 @@ import { LoadingState } from "@/components/shared/loading-state";
 import { ErrorState } from "@/components/shared/error-state";
 import type { NotificationTone } from "@/components/shared/notification-bell";
 import { useNotifications, type AppNotification } from "@/hooks/use-notifications";
-import { colors } from "@/theme";
+import { colors, radius } from "@/theme";
 import { cn } from "@/lib/utils";
 import type {
   AgentStackParamList,
@@ -118,7 +118,8 @@ export function NotificationsScreen() {
                 onPress={() => void markAllRead()}
                 accessibilityRole="button"
                 accessibilityLabel="Mark all notifications as read"
-                className="rounded-full bg-primary-light px-3 py-2 active:opacity-70"
+                style={{ borderRadius: radius.control }}
+                className="bg-primary-light px-3 py-2 active:opacity-70"
               >
                 <Text variant="small" weight="semibold" tone="primary">
                   Mark all read
@@ -128,7 +129,10 @@ export function NotificationsScreen() {
           }
         />
 
-        <View className="mb-4 flex-row rounded-xl bg-secondary/60 p-1">
+        <View
+          style={{ borderRadius: radius.control }}
+          className="mb-4 flex-row bg-secondary/60 p-1"
+        >
           {TABS.map((option) => {
             const active = tab === option.key;
             return (
@@ -137,8 +141,9 @@ export function NotificationsScreen() {
                 onPress={() => setTab(option.key)}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
+                style={{ borderRadius: radius.control }}
                 className={cn(
-                  "flex-1 items-center justify-center rounded-lg py-2",
+                  "flex-1 items-center justify-center py-2",
                   active && "border border-border bg-card",
                 )}
               >

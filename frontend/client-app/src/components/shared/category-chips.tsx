@@ -1,3 +1,4 @@
+import { radius } from "@/theme";
 import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { cn } from "@/lib/utils";
@@ -36,8 +37,9 @@ export function CategoryChips({
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
               accessibilityLabel={`Filter by ${label}`}
+              style={{ borderRadius: radius.control }}
               className={cn(
-                "min-h-[36px] justify-center rounded-full border px-4 py-2",
+                "min-h-[36px] justify-center border px-4 py-2",
                 active
                   ? "border-primary bg-primary"
                   : "border-border bg-card"

@@ -109,6 +109,9 @@ const PUBLIC_PATHS = [
   "/api/v1/settings/branding",
 ] as const;
 
+/** Reference data that is safe to read before a session exists. */
+const PUBLIC_PREFIXES = ["/api/v1/psgc"] as const;
+
 export function unless(
   paths: readonly string[],
   handler: RequestHandler,
@@ -116,7 +119,10 @@ export function unless(
   const publicSet = new Set(paths);
   return (req, res, next) => {
     const normalized = req.path.replace(/\/+$/, "");
-    if (publicSet.has(normalized)) {
+    const publicPrefix = PUBLIC_PREFIXES.some(
+      (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`),
+    );
+    if (publicSet.has(normalized) || publicPrefix) {
       next();
       return;
     }

@@ -1,4 +1,4 @@
-import { colors } from "@/theme";
+import { colors, radius } from "@/theme";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
@@ -92,7 +92,10 @@ function QuantityField({
   };
 
   return (
-    <View className="flex-row items-center overflow-hidden rounded-full border border-primary/20 bg-primary-light">
+    <View
+      style={{ borderRadius: radius.control }}
+      className="flex-row items-center overflow-hidden border border-primary/20 bg-primary-light"
+    >
       <Pressable
         onPress={() => onChange(clamp(value - 1))}
         disabled={value <= 1}

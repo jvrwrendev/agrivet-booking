@@ -1,4 +1,4 @@
-import { colors } from "@/theme";
+import { colors, radius } from "@/theme";
 import React, { useRef, useState } from "react";
 import {
   Keyboard,
@@ -216,7 +216,8 @@ export function CustomerAddScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Select gender"
                     disabled={submitting}
-                    className={`h-control flex-row items-center justify-between rounded-xl border bg-card px-3 ${
+                    style={{ borderRadius: radius.control }}
+                    className={`h-control flex-row items-center justify-between border bg-card px-3 ${
                       submitting ? "opacity-60" : ""
                     } border-field hover:border-field-hover active:border-field-focus`}
                   >

@@ -279,6 +279,7 @@ export function BranchDashboardScreen() {
           title={user?.fullName ?? "Branch"}
           subtitle="Manage your inventory and branch orders."
           avatarName={user?.fullName ?? "Branch"}
+          avatarUri={user?.avatar}
           tone="dark"
           action={
             <NotificationBell

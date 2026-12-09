@@ -8,7 +8,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from "lucide-react-native";
-import { colors } from "@/theme";
+import { colors, radius } from "@/theme";
 import { cn, formatCurrency } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
@@ -191,7 +191,10 @@ export function SalesAnalyticsCard({
         </View>
       </View>
 
-      <View className="mt-3 flex-row rounded-xl bg-muted p-1">
+      <View
+        style={{ borderRadius: radius.control }}
+        className="mt-3 flex-row bg-muted p-1"
+      >
         {PERIODS.map((option) => {
           const active = option.key === period;
           return (
@@ -200,8 +203,9 @@ export function SalesAnalyticsCard({
               onPress={() => handlePeriodChange(option.key)}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
+              style={{ borderRadius: radius.control }}
               className={cn(
-                "flex-1 items-center justify-center rounded-lg py-1.5",
+                "flex-1 items-center justify-center py-1.5",
                 active && "border border-border bg-card"
               )}
             >

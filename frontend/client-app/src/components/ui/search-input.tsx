@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { TextInput, View } from "react-native";
 import { Search } from "lucide-react-native";
 import { cn } from "@/lib/utils";
-import { colors, fontFamily } from "@/theme";
+import { colors, fontFamily, radius } from "@/theme";
 
 interface SearchInputProps {
   value: string;
@@ -21,8 +21,9 @@ export function SearchInput({
 
   return (
     <View
+      style={{ borderRadius: radius.control }}
       className={cn(
-        "h-12 flex-row items-center rounded-xl border bg-card px-3.5",
+        "h-12 flex-row items-center border bg-card px-3.5",
         focused
           ? "border-field-focus"
           : "border-field hover:border-field-hover",

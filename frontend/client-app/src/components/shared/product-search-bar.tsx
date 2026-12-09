@@ -1,4 +1,4 @@
-import { colors } from "@/theme";
+import { colors, radius } from "@/theme";
 import React from "react";
 import { Pressable, View } from "react-native";
 import { Search, SlidersHorizontal } from "lucide-react-native";
@@ -27,7 +27,6 @@ export function ProductSearchBar({
       <Input
         size="control"
         containerClassName="flex-1"
-        className="rounded-full bg-card"
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -41,8 +40,9 @@ export function ProductSearchBar({
           onPress={onFilterPress}
           accessibilityRole="button"
           accessibilityLabel={filterActive ? "Filters active" : "Open filters"}
+          style={{ borderRadius: radius.control }}
           className={cn(
-            "h-control w-[52px] items-center justify-center rounded-full border",
+            "h-control w-[52px] items-center justify-center border",
             filterActive ? "border-primary bg-primary-light" : "border-border bg-card"
           )}
         >

@@ -1,6 +1,6 @@
-import { colors } from "@/theme";
+import { colors, radius } from "@/theme";
 import React, { useEffect, useMemo, useState } from "react";
-import { FlatList, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { ChevronDown } from "lucide-react-native";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
@@ -12,6 +12,7 @@ import {
   fetchProvinces,
   fetchRegions,
   MINDANAO_REGION_CODES,
+  MINDANAO_REGIONS,
   type PSGCBarangay,
   type PSGCCityOrMunicipality,
   type PSGCProvince,
@@ -60,17 +61,33 @@ export function AddressSelector({
     error: string | null;
   }>({ key: "", data: [], error: null });
 
+  const [reload, setReload] = useState({
+    regions: 0,
+    provinces: 0,
+    cities: 0,
+    barangays: 0,
+  });
+  const retry = (key: keyof typeof reload) =>
+    setReload((current) => ({ ...current, [key]: current[key] + 1 }));
+
   useEffect(() => {
     let active = true;
+
+    const fallback = [...MINDANAO_REGIONS].sort((a, b) =>
+      a.name.localeCompare(b.name)
+    );
 
     fetchRegions()
       .then((items) => {
         if (!active) return;
+        const mindanao = items
+          .filter((region) => MINDANAO_REGION_CODES.has(region.code))
+          .sort((a, b) => a.name.localeCompare(b.name));
         setRegionsState({
           key: "mindanao",
-          data: items
-            .filter((region) => MINDANAO_REGION_CODES.has(region.code))
-            .sort((a, b) => a.name.localeCompare(b.name)),
+          // Keep the picker usable if the service responds with an unexpected
+          // shape or no matching region codes.
+          data: mindanao.length > 0 ? mindanao : fallback,
           error: null,
         });
       })
@@ -78,15 +95,15 @@ export function AddressSelector({
         if (!active) return;
         setRegionsState({
           key: "mindanao",
-          data: [],
-          error: "Failed to load Mindanao regions.",
+          data: fallback,
+          error: null,
         });
       });
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [reload.regions]);
 
   useEffect(() => {
     const key = value.region.code;
@@ -115,7 +132,7 @@ export function AddressSelector({
     return () => {
       active = false;
     };
-  }, [value.region.code]);
+  }, [value.region.code, reload.provinces]);
 
   useEffect(() => {
     const key = value.province.code;
@@ -148,7 +165,7 @@ export function AddressSelector({
     return () => {
       active = false;
     };
-  }, [value.province.code]);
+  }, [value.province.code, reload.cities]);
 
   useEffect(() => {
     const key = value.city.code;
@@ -177,7 +194,7 @@ export function AddressSelector({
     return () => {
       active = false;
     };
-  }, [value.city.code]);
+  }, [value.city.code, reload.barangays]);
 
   const regionsLoading = regionsState.key !== "mindanao";
   const regionsError =
@@ -246,6 +263,8 @@ export function AddressSelector({
         disabled={disabled || regionsLoading}
         loading={regionsLoading}
         error={regionsError}
+        onRetry={() => retry("regions")}
+        fullScreen
         onChange={(region) =>
           onChange({
             ...value,
@@ -254,6 +273,7 @@ export function AddressSelector({
             city: EMPTY_REF,
             barangay: EMPTY_REF,
             purok: "",
+            street: "",
           })
         }
       />
@@ -272,6 +292,8 @@ export function AddressSelector({
         disabled={disabled || !value.region.code || provincesLoading}
         loading={provincesLoading}
         error={provincesError}
+        onRetry={() => retry("provinces")}
+        fullScreen
         onChange={(province) =>
           onChange({
             ...value,
@@ -279,6 +301,7 @@ export function AddressSelector({
             city: EMPTY_REF,
             barangay: EMPTY_REF,
             purok: "",
+            street: "",
           })
         }
       />
@@ -297,12 +320,15 @@ export function AddressSelector({
         disabled={disabled || !value.province.code || citiesLoading}
         loading={citiesLoading}
         error={citiesError}
+        onRetry={() => retry("cities")}
+        fullScreen
         onChange={(city) =>
           onChange({
             ...value,
             city,
             barangay: EMPTY_REF,
             purok: "",
+            street: "",
           })
         }
       />
@@ -321,7 +347,9 @@ export function AddressSelector({
         disabled={disabled || !value.city.code || barangaysLoading}
         loading={barangaysLoading}
         error={barangaysError}
-        onChange={(barangay) => onChange({ ...value, barangay, purok: "" })}
+        onRetry={() => retry("barangays")}
+        fullScreen
+        onChange={(barangay) => onChange({ ...value, barangay, purok: "", street: "" })}
       />
 
       <Input
@@ -353,6 +381,8 @@ interface OptionFieldProps {
   disabled?: boolean;
   loading?: boolean;
   error?: string | null;
+  onRetry?: () => void;
+  fullScreen?: boolean;
   onChange: (option: AddressRef) => void;
 }
 
@@ -364,6 +394,8 @@ function OptionField({
   disabled = false,
   loading = false,
   error,
+  onRetry,
+  fullScreen = false,
   onChange,
 }: OptionFieldProps) {
   const [open, setOpen] = useState(false);
@@ -383,7 +415,8 @@ function OptionField({
         accessibilityRole="button"
         accessibilityLabel={label}
         disabled={disabled}
-        className={`h-control flex-row items-center justify-between rounded-xl border bg-card px-3 ${
+        style={{ borderRadius: radius.control }}
+        className={`h-control flex-row items-center justify-between border bg-card px-3 ${
           disabled ? "opacity-60" : ""
         } ${
           error
@@ -402,9 +435,23 @@ function OptionField({
       </Pressable>
 
       {error ? (
-        <Text variant="small" tone="danger" className="mt-1">
-          {error}
-        </Text>
+        <View className="mt-1 flex-row flex-wrap items-center gap-2">
+          <Text variant="small" tone="danger">
+            {error}
+          </Text>
+          {onRetry ? (
+            <Pressable
+              onPress={onRetry}
+              accessibilityRole="button"
+              accessibilityLabel={`Retry loading ${label}`}
+              hitSlop={6}
+            >
+              <Text variant="small" weight="semibold" tone="primary">
+                Retry
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
       ) : null}
 
       <BottomSheet
@@ -412,38 +459,45 @@ function OptionField({
         onClose={() => setOpen(false)}
         title={label}
         description="Select an option from the list."
-        scrollable={false}
+        fullScreen={fullScreen}
       >
         {loading ? (
           <Text className="py-8 text-center text-[14px] text-muted-foreground">
             Loading...
           </Text>
+        ) : options.length === 0 ? (
+          <View className="items-center py-8">
+            <Text className="text-center text-[14px] text-muted-foreground">
+              No options available.
+            </Text>
+            {onRetry ? (
+              <Pressable
+                onPress={onRetry}
+                style={{ borderRadius: radius.control }}
+                className="mt-3 bg-primary-light px-4 py-2 active:opacity-70"
+                accessibilityRole="button"
+                accessibilityLabel={`Retry loading ${label}`}
+              >
+                <Text variant="small" weight="semibold" tone="primary">
+                  Try again
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
         ) : (
-          <FlatList
-            data={options}
-            keyExtractor={optionKey}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 8 }}
-            ListEmptyComponent={
-              <Text className="py-8 text-center text-[14px] text-muted-foreground">
-                No options available.
-              </Text>
-            }
-            renderItem={({ item }) => {
-              const isSelected = item.code === value.code;
-              return (
-                <BottomSheetOption
-                  label={item.name}
-                  selected={isSelected}
-                  onPress={() => {
-                    onChange(item);
-                    setOpen(false);
-                  }}
-                />
-              );
-            }}
-          />
+          <View className="pb-2">
+            {options.map((item) => (
+              <BottomSheetOption
+                key={optionKey(item)}
+                label={item.name}
+                selected={item.code === value.code}
+                onPress={() => {
+                  onChange(item);
+                  setOpen(false);
+                }}
+              />
+            ))}
+          </View>
         )}
       </BottomSheet>
     </View>

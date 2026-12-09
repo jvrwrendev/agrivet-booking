@@ -37,6 +37,8 @@ interface BottomSheetProps {
   contentContainerStyle?: ViewStyle;
   /** Allow dragging the handle/header up to expand to near full-screen. */
   expandable?: boolean;
+  /** Cover the whole screen (used by long option lists such as regions). */
+  fullScreen?: boolean;
 }
 
 export function BottomSheet({
@@ -52,11 +54,12 @@ export function BottomSheet({
   scrollable = true,
   contentContainerStyle,
   expandable = false,
+  fullScreen = false,
 }: BottomSheetProps) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
 
-  const minHeight = Math.round(windowHeight * heightRatio);
+  const minHeight = Math.round(windowHeight * (fullScreen ? 1 : heightRatio));
   const expandedHeight = Math.round(windowHeight - Math.max(insets.top, 12) - 8);
   const maxAllowedHeight =
     expandable && heightMode === "fixed" ? expandedHeight : minHeight;
@@ -76,7 +79,7 @@ export function BottomSheet({
   }, [minHeight, visible]);
 
   const panGesture = Gesture.Pan()
-    .enabled(expandable && heightMode === "fixed")
+    .enabled(expandable && heightMode === "fixed" && !fullScreen)
     .onBegin(() => {
       startHeight.value = animatedHeight.value;
     })
@@ -101,15 +104,128 @@ export function BottomSheet({
 
   const animatedSheetStyle = useAnimatedStyle(() => ({
     height:
-      expandable && heightMode === "fixed" ? animatedHeight.value : undefined,
+      expandable && heightMode === "fixed" && !fullScreen
+        ? animatedHeight.value
+        : undefined,
   }));
 
-  const sheetHeightStyle =
-    heightMode === "fixed"
+  const sheetHeightStyle = fullScreen
+    ? { flex: 1 }
+    : heightMode === "fixed"
       ? expandable
         ? { minHeight, maxHeight: maxAllowedHeight }
         : { height: minHeight }
       : { maxHeight: minHeight };
+
+  const headerContent = (
+    <GestureDetector gesture={panGesture}>
+      <View>
+        <View className="items-center pb-2 pt-3">
+          <View
+            style={{
+              width: 44,
+              height: 5,
+              borderRadius: 999,
+              backgroundColor: "#D1D5DB",
+            }}
+          />
+        </View>
+
+        {(title || description || showCloseButton) && (
+          <View className="flex-row items-start justify-between gap-4 px-5 pb-4 pt-1">
+            <View className="flex-1 pr-2">
+              {title ? (
+                <Text
+                  weight="semibold"
+                  className="text-[20px] leading-7 text-foreground"
+                >
+                  {title}
+                </Text>
+              ) : null}
+              {description ? (
+                <Text className="mt-1 text-[14px] leading-5 text-muted-foreground">
+                  {description}
+                </Text>
+              ) : null}
+              {expandable && !fullScreen ? (
+                <Text className="mt-2 text-[12px] text-muted-foreground">
+                  Drag up for full screen
+                </Text>
+              ) : null}
+            </View>
+            {showCloseButton ? (
+              <Pressable
+                onPress={onClose}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                className="h-9 w-9 items-center justify-center rounded-full border border-border bg-white active:bg-secondary"
+              >
+                <X size={18} color={colors.textSecondary} />
+              </Pressable>
+            ) : null}
+          </View>
+        )}
+      </View>
+    </GestureDetector>
+  );
+
+  const bodyContent = scrollable ? (
+    <ScrollView
+      style={{ flex: 1 }}
+      bounces={false}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={[
+        { paddingHorizontal: 20, paddingBottom: 16, flexGrow: 1 },
+        contentContainerStyle,
+      ]}
+    >
+      {children}
+    </ScrollView>
+  ) : (
+    <View
+      style={[
+        { paddingHorizontal: 20, paddingBottom: 16, flex: 1 },
+        contentContainerStyle,
+      ]}
+    >
+      {children}
+    </View>
+  );
+
+  const footerContent = footer ? (
+    <View className="border-t border-border px-5 pt-4">{footer}</View>
+  ) : null;
+
+  if (fullScreen) {
+    // Dedicated full-screen presentation. Using a plain flex container avoids
+    // Android edge-to-edge / translucent-status-bar layouts where a measured
+    // pixel height can leave the sheet looking half-height.
+    return (
+      <Modal
+        transparent
+        visible={visible}
+        animationType="slide"
+        onRequestClose={onClose}
+        statusBarTranslucent
+        navigationBarTranslucent
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: "#FFFFFF",
+            paddingTop: Math.max(insets.top, 12),
+            paddingBottom: Math.max(insets.bottom, 12) + 12,
+          }}
+        >
+          {headerContent}
+          {bodyContent}
+          {footerContent}
+        </View>
+      </Modal>
+    );
+  }
 
   return (
     <Modal
@@ -151,84 +267,9 @@ export function BottomSheet({
               animatedSheetStyle,
             ]}
           >
-            <GestureDetector gesture={panGesture}>
-              <View>
-                <View className="items-center pb-2 pt-3">
-                  <View
-                    style={{
-                      width: 44,
-                      height: 5,
-                      borderRadius: 999,
-                      backgroundColor: "#D1D5DB",
-                    }}
-                  />
-                </View>
-
-                {(title || description || showCloseButton) && (
-                  <View className="flex-row items-start justify-between gap-4 px-5 pb-4 pt-1">
-                    <View className="flex-1 pr-2">
-                      {title ? (
-                        <Text
-                          weight="semibold"
-                          className="text-[20px] leading-7 text-foreground"
-                        >
-                          {title}
-                        </Text>
-                      ) : null}
-                      {description ? (
-                        <Text className="mt-1 text-[14px] leading-5 text-muted-foreground">
-                          {description}
-                        </Text>
-                      ) : null}
-                      {expandable ? (
-                        <Text className="mt-2 text-[12px] text-muted-foreground">
-                          Drag up for full screen
-                        </Text>
-                      ) : null}
-                    </View>
-                    {showCloseButton ? (
-                      <Pressable
-                        onPress={onClose}
-                        hitSlop={8}
-                        accessibilityRole="button"
-                        accessibilityLabel="Close"
-                        className="h-9 w-9 items-center justify-center rounded-full border border-border bg-white active:bg-secondary"
-                      >
-                        <X size={18} color={colors.textSecondary} />
-                      </Pressable>
-                    ) : null}
-                  </View>
-                )}
-              </View>
-            </GestureDetector>
-
-            {scrollable ? (
-              <ScrollView
-                style={{ flex: 1 }}
-                bounces={false}
-                showsVerticalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={[
-                  { paddingHorizontal: 20, paddingBottom: 16, flexGrow: 1 },
-                  contentContainerStyle,
-                ]}
-              >
-                {children}
-              </ScrollView>
-            ) : (
-              <View
-                style={[
-                  { paddingHorizontal: 20, paddingBottom: 16, flex: 1 },
-                  contentContainerStyle,
-                ]}
-              >
-                {children}
-              </View>
-            )}
-
-            {footer ? (
-              <View className="border-t border-border px-5 pt-4">{footer}</View>
-            ) : null}
+            {headerContent}
+            {bodyContent}
+            {footerContent}
           </Animated.View>
         </KeyboardAvoidingView>
       </View>

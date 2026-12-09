@@ -18,6 +18,8 @@ interface ModuleHeaderProps {
   className?: string;
   tone?: "light" | "dark";
   avatarName?: string;
+  /** Profile image URL/data URI. Falls back to initials when absent. */
+  avatarUri?: string;
 }
 
 export function ModuleHeader({
@@ -31,6 +33,7 @@ export function ModuleHeader({
   className,
   tone = "light",
   avatarName,
+  avatarUri,
 }: ModuleHeaderProps) {
   const dark = tone === "dark";
 
@@ -60,6 +63,7 @@ export function ModuleHeader({
         {avatarName ? (
           <Avatar
             name={avatarName}
+            uri={avatarUri}
             size="md"
             className={dark ? "border border-white/20 bg-card/15" : undefined}
             textClassName={dark ? "text-white" : undefined}

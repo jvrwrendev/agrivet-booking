@@ -1,4 +1,4 @@
-import { colors } from "@/theme";
+import { colors, radius } from "@/theme";
 import React, { useState } from "react";
 import { Modal, Pressable, View } from "react-native";
 import { Check, Filter, X } from "lucide-react-native";
@@ -41,8 +41,9 @@ export function CategoryFilterButton({
         accessibilityLabel={
           active ? `Category filter: ${value}` : "Filter by category"
         }
+        style={{ borderRadius: radius.control }}
         className={cn(
-          "h-control w-[52px] items-center justify-center rounded-xl border active:opacity-70",
+          "h-control w-[52px] items-center justify-center border active:opacity-70",
           active ? "border-primary bg-primary-light" : "border-border bg-card",
           className
         )}

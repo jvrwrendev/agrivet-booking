@@ -7,7 +7,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { cn } from "@/lib/utils";
-import { colors } from "@/theme";
+import { colors, radius } from "@/theme";
 import { Text } from "./text";
 
 type Variant = "primary" | "secondary" | "outline" | "ghost" | "destructive";
@@ -28,7 +28,7 @@ interface ButtonProps extends Omit<PressableProps, "children" | "style"> {
 }
 
 const baseClass =
-  "flex-row items-center justify-center gap-2 rounded-full active:opacity-90";
+  "flex-row items-center justify-center gap-2 active:opacity-90";
 
 const variantClass: Record<Variant, string> = {
   primary: "bg-primary active:bg-primary-dark",
@@ -80,6 +80,7 @@ export function Button({
   textClassName,
   children,
   disabled,
+  style,
   ...rest
 }: ButtonProps) {
   const isDisabled = Boolean(disabled);
@@ -91,6 +92,7 @@ export function Button({
     <Pressable
       {...rest}
       disabled={blocked}
+      style={[{ borderRadius: radius.control }, style]}
       accessibilityRole="button"
       accessibilityState={{ disabled: blocked, busy: isBusy }}
       className={cn(

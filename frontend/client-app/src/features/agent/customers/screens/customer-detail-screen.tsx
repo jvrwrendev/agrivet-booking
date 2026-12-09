@@ -1,4 +1,4 @@
-import { colors } from "@/theme";
+import { colors, radius } from "@/theme";
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -303,7 +303,8 @@ export function CustomerDetailScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Select gender"
                     disabled={saving}
-                    className={`h-control flex-row items-center justify-between rounded-xl border bg-card px-3 ${
+                    style={{ borderRadius: radius.control }}
+                    className={`h-control flex-row items-center justify-between border bg-card px-3 ${
                       saving ? "opacity-60" : ""
                     } border-field hover:border-field-hover active:border-field-focus`}
                   >

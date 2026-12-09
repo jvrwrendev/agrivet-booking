@@ -4,7 +4,6 @@ import { FlatList, Pressable, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import {
-  Plus,
   CalendarCheck,
   Clock,
   Users,
@@ -28,7 +27,6 @@ import { LocationTrackingIndicator } from "@/components/shared/location-tracking
 import { NotificationBell } from "@/components/shared/notification-bell";
 import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
-import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
 import { StatCard } from "@/components/shared/stat-card";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -171,6 +169,7 @@ export function AgentDashboardScreen() {
               title={user?.fullName ?? "Agent"}
               subtitle="Manage your customers and bookings."
               avatarName={user?.fullName ?? "Agent"}
+              avatarUri={user?.avatar}
               tone="dark"
               action={
                 <NotificationBell
@@ -215,15 +214,6 @@ export function AgentDashboardScreen() {
                 value={query}
                 onChangeText={setQuery}
                 placeholder="Search bookings, customers, items..."
-              />
-            </View>
-
-            <View className="mt-5">
-              <Button
-                label="New Booking"
-                size="md"
-                leftIcon={<Plus size={16} color={colors.white} />}
-                onPress={() => navigation.navigate("BookingCreate")}
               />
             </View>
 

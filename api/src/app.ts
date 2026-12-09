@@ -15,6 +15,7 @@ import { inventoryModule } from "./modules/inventory/inventory.module.js";
 import { bookingsModule } from "./modules/bookings/bookings.module.js";
 import { branchOrdersModule } from "./modules/branch-orders/branch-orders.module.js";
 import { reportsModule } from "./modules/reports/reports.module.js";
+import { psgcModule } from "./modules/psgc/psgc.module.js";
 import { agentLocationsModule } from "./modules/agent-locations/agent-locations.module.js";
 import { settingsModule } from "./modules/settings/settings.module.js";
 import { auditLogsModule } from "./modules/audit-logs/audit-logs.module.js";
@@ -113,6 +114,7 @@ export function createApp(): Express {
     bookingsModule,
     branchOrdersModule,
     reportsModule,
+    psgcModule,
     agentLocationsModule,
     settingsModule,
     auditLogsModule,

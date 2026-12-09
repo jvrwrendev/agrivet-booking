@@ -7,7 +7,7 @@ import {
   type TextStyle,
 } from "react-native";
 import { cn } from "@/lib/utils";
-import { colors, fontFamily } from "@/theme";
+import { colors, fontFamily, radius } from "@/theme";
 import { Text } from "./text";
 
 interface InputProps extends TextInputProps {
@@ -63,8 +63,9 @@ export function Input({
         </View>
       )}
       <View
+        style={{ borderRadius: radius.control }}
         className={cn(
-          "flex-row items-center rounded-xl border bg-card px-3.5",
+          "flex-row items-center border bg-card px-3.5",
           error
             ? "border-danger"
             : focused
