@@ -156,6 +156,8 @@ export async function createUser(
           input.addressParts && hasAddress(input.addressParts)
             ? (input.addressParts as Prisma.InputJsonValue)
             : Prisma.JsonNull,
+        latitude: input.latitude ?? null,
+        longitude: input.longitude ?? null,
       },
       select: PUBLIC_USER_SELECT,
     });

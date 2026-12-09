@@ -1,5 +1,5 @@
 import React from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
 
@@ -12,6 +12,7 @@ interface StatCardProps {
   tone?: Tone;
   icon?: React.ReactNode;
   className?: string;
+  onPress?: () => void;
 }
 
 const chipToneClass: Record<Tone, string> = {
@@ -30,27 +31,28 @@ export function StatCard({
   tone = "default",
   icon,
   className,
+  onPress,
 }: StatCardProps) {
-  return (
-    <Card className={`flex-1 ${className ?? ""}`}>
+  const content = (
+    <>
       <View className="flex-row items-start justify-between gap-2">
         <Text
-          variant="label"
+          variant="small"
           tone="muted"
-          className="min-h-8 flex-1"
-          numberOfLines={2}
+          className="flex-1"
+          numberOfLines={1}
         >
           {label}
         </Text>
         {icon ? (
           <View
-            className={`h-8 w-8 shrink-0 items-center justify-center rounded-lg ${chipToneClass[tone]}`}
+            className={`h-7 w-7 shrink-0 items-center justify-center rounded-lg ${chipToneClass[tone]}`}
           >
             {icon}
           </View>
         ) : null}
       </View>
-      <Text variant="h1" weight="bold" className="mt-2.5">
+      <Text variant="h3" weight="bold" className="mt-1">
         {value}
       </Text>
       {hint ? (
@@ -58,6 +60,23 @@ export function StatCard({
           {hint}
         </Text>
       ) : null}
-    </Card>
+    </>
+  );
+
+  if (!onPress) {
+    return (
+      <Card className={`flex-1 p-3 ${className ?? ""}`}>{content}</Card>
+    );
+  }
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Open ${label}`}
+      className={`flex-1 active:opacity-80 ${className ?? ""}`}
+    >
+      <Card className="h-full p-3">{content}</Card>
+    </Pressable>
   );
 }

@@ -18,6 +18,8 @@ const BRANCH_SELECT = {
   contactNumber: true,
   address: true,
   addressParts: true,
+  latitude: true,
+  longitude: true,
   status: true,
   createdAt: true,
   updatedAt: true,
@@ -51,6 +53,8 @@ export interface BranchView {
   contactNumber: string;
   address: string;
   addressParts: AddressPartsDto | null;
+  latitude: number | null;
+  longitude: number | null;
   avatar: string | null;
   totalProducts: number;
   totalStock: number;
@@ -86,6 +90,8 @@ function toBranchView(branch: BranchRecord): BranchView {
       branch.contactNumber ?? branch.account?.contactNumber ?? "",
     address: branch.address ?? branch.account?.address ?? "",
     addressParts: branch.addressParts as AddressPartsDto | null,
+    latitude: branch.latitude,
+    longitude: branch.longitude,
     avatar: branch.account?.avatar ?? null,
     totalProducts: 0,
     totalStock: 0,
@@ -234,6 +240,8 @@ export async function createBranch(input: CreateBranchDto): Promise<BranchView> 
             input.addressParts && hasAddressValue
               ? (input.addressParts as Prisma.InputJsonValue)
               : Prisma.JsonNull,
+          latitude: input.latitude ?? null,
+          longitude: input.longitude ?? null,
           status: input.status,
         },
       });
@@ -251,6 +259,8 @@ export async function createBranch(input: CreateBranchDto): Promise<BranchView> 
             input.addressParts && hasAddressValue
               ? (input.addressParts as Prisma.InputJsonValue)
               : Prisma.JsonNull,
+          latitude: input.latitude ?? null,
+          longitude: input.longitude ?? null,
           branchId,
         },
       });
@@ -287,6 +297,8 @@ export async function updateBranch(
     branchData.address = address || null;
     branchData.addressParts = input.addressParts as Prisma.InputJsonValue;
   }
+  if (input.latitude !== undefined) branchData.latitude = input.latitude;
+  if (input.longitude !== undefined) branchData.longitude = input.longitude;
   if (input.status !== undefined) branchData.status = input.status;
 
   const accountData: Prisma.UserUpdateInput = {};
@@ -306,6 +318,8 @@ export async function updateBranch(
     accountData.address = address || null;
     accountData.addressParts = input.addressParts as Prisma.InputJsonValue;
   }
+  if (input.latitude !== undefined) accountData.latitude = input.latitude;
+  if (input.longitude !== undefined) accountData.longitude = input.longitude;
   if (input.status !== undefined) {
     accountData.status = toAccountStatus(input.status);
   }
@@ -342,6 +356,8 @@ export async function updateBranch(
                 ? (input.addressParts as Prisma.InputJsonValue)
                 : ((existing.addressParts as Prisma.InputJsonValue | null) ??
                   Prisma.JsonNull),
+            latitude: input.latitude ?? existing.latitude ?? null,
+            longitude: input.longitude ?? existing.longitude ?? null,
             branchId: id,
           },
         });

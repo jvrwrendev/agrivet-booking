@@ -39,6 +39,27 @@ export function formatDateTime(date: string | Date): string {
   });
 }
 
+const MANILA_OFFSET_MS = 8 * 60 * 60 * 1000;
+
+/**
+ * Calendar-day key in Asia/Manila (UTC+8, no daylight saving). Comparing
+ * these keys avoids the UTC-date truncation bug where an order created early
+ * in the Manila morning is attributed to the previous day.
+ */
+export function manilaDateKey(date: string | Date): string {
+  const value = typeof date === "string" ? new Date(date) : date;
+  if (isNaN(value.getTime())) return "";
+  const shifted = new Date(value.getTime() + MANILA_OFFSET_MS);
+  const year = shifted.getUTCFullYear();
+  const month = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(shifted.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function isTodayInManila(date: string | Date): boolean {
+  return manilaDateKey(date) === manilaDateKey(new Date());
+}
+
 export function initials(name: string): string {
   if (!name) return "??";
   return name

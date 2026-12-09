@@ -11,6 +11,8 @@ export const PUBLIC_USER_SELECT = {
   contactNumber: true,
   address: true,
   addressParts: true,
+  latitude: true,
+  longitude: true,
   avatar: true,
   agentId: true,
   branchId: true,
@@ -40,6 +42,8 @@ export interface PublicUser {
   contactNumber: string | null;
   address: string | null;
   addressParts: Prisma.JsonValue | null;
+  latitude: number | null;
+  longitude: number | null;
   avatar: string | null;
   agentId: string | null;
   branchId: string | null;

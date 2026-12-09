@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  latitudeDto,
+  longitudeDto,
+  refineCoordinatePair,
+} from "../../../lib/coordinates.js";
 
 const addressRefDto = z.object({
   code: z.string().trim().max(40).default(""),
@@ -27,29 +32,33 @@ export const listBranchesQueryDto = z.object({
   status: branchStatusDto.optional(),
 });
 
-export const createBranchDto = z.object({
-  name: z.string().trim().min(1, "Branch name is required").max(255),
-  code: z
-    .string()
-    .trim()
-    .min(1, "Branch code is required")
-    .max(50)
-    .transform((value) => value.toUpperCase()),
-  email: z
-    .string()
-    .trim()
-    .email("A valid email is required")
-    .max(255)
-    .toLowerCase(),
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters")
-    .max(128),
-  manager: z.string().trim().max(255).optional(),
-  contactNumber: z.string().trim().max(40).optional(),
-  addressParts: addressPartsDto.optional(),
-  status: branchStatusDto.default("ACTIVE"),
-});
+export const createBranchDto = z
+  .object({
+    name: z.string().trim().min(1, "Branch name is required").max(255),
+    code: z
+      .string()
+      .trim()
+      .min(1, "Branch code is required")
+      .max(50)
+      .transform((value) => value.toUpperCase()),
+    email: z
+      .string()
+      .trim()
+      .email("A valid email is required")
+      .max(255)
+      .toLowerCase(),
+    password: z
+      .string()
+      .min(8, "Password must be at least 8 characters")
+      .max(128),
+    manager: z.string().trim().max(255).optional(),
+    contactNumber: z.string().trim().max(40).optional(),
+    addressParts: addressPartsDto.optional(),
+    latitude: latitudeDto.optional(),
+    longitude: longitudeDto.optional(),
+    status: branchStatusDto.default("ACTIVE"),
+  })
+  .superRefine(refineCoordinatePair);
 
 export const updateBranchDto = z
   .object({
@@ -76,11 +85,14 @@ export const updateBranchDto = z
     manager: z.string().trim().max(255).nullable().optional(),
     contactNumber: z.string().trim().max(40).nullable().optional(),
     addressParts: addressPartsDto.nullable().optional(),
+    latitude: latitudeDto.nullable().optional(),
+    longitude: longitudeDto.nullable().optional(),
     status: branchStatusDto.optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one field must be provided",
-  });
+  })
+  .superRefine(refineCoordinatePair);
 
 export const updateBranchStatusDto = z.object({
   status: branchStatusDto,

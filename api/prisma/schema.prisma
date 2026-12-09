@@ -109,6 +109,8 @@ model User {
   contactNumber              String?
   address                    String?
   addressParts               Json?
+  latitude                   Float?
+  longitude                  Float?
   avatar                     String?
   agentId                    String?                 @unique
   branchId                   String?                 @unique
@@ -192,6 +194,8 @@ model Customer {
   gender         String?
   address        String
   addressParts   Json
+  latitude       Float?
+  longitude      Float?
   agentId        String
   agent          User           @relation("AgentCustomers", fields: [agentId], references: [id], onDelete: Cascade)
   agentName      String
@@ -228,6 +232,8 @@ model Branch {
   contactNumber String?
   address       String?
   addressParts  Json?
+  latitude      Float?
+  longitude     Float?
   status        BranchStatus           @default(ACTIVE)
   createdAt     DateTime               @default(now())
   updatedAt     DateTime               @updatedAt

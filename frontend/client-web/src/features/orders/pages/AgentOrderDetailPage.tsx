@@ -103,7 +103,9 @@ export function AgentOrderDetailPage() {
   }
 
   const customer = booking.customerId ? customers.find((c) => c.id === booking.customerId) : undefined;
-  const agent = booking.agentId ? agents.find((a) => a.id === booking.agentId) : undefined;
+  const agent = booking.agentId
+    ? agents.find((a) => a.id === booking.agentId || a.agentId === booking.agentId)
+    : undefined;
   const assignedUser = booking.assignedAdminId ? admins.find((u) => u.id === booking.assignedAdminId) : undefined;
   const isAssignedToMe = !!user?.id && booking.assignedAdminId === user.id;
   const canProcess = isAssignedToMe;
@@ -319,8 +321,8 @@ export function AgentOrderDetailPage() {
         <div className="space-y-4">
           <InfoCard title="Customer Information" icon={<User className="h-4 w-4 text-muted-foreground" aria-hidden />}>
             <InfoRow label="Name" value={customer?.fullName ?? booking.customerName} />
-            <InfoRow label="Contact" value={customer?.contactNumber ?? "—"} />
-            <InfoRow label="Address" value={customer?.address ?? "—"} />
+            <InfoRow label="Contact" value={customer?.contactNumber ?? booking.customerContact ?? "—"} />
+            <InfoRow label="Address" value={customer?.address ?? booking.customerAddress ?? "—"} />
           </InfoCard>
 
           <InfoCard title="Agent Information" icon={<UserCheck className="h-4 w-4 text-muted-foreground" aria-hidden />}>

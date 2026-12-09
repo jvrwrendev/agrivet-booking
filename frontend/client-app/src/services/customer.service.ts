@@ -10,6 +10,8 @@ interface ApiCustomer {
   gender: string | null;
   address: string;
   addressParts: AddressParts;
+  latitude: number | null;
+  longitude: number | null;
   assignedAgentId: string;
   assignedAgentName: string;
   status: "active" | "inactive";
@@ -35,6 +37,10 @@ function toCustomer(customer: ApiCustomer): Customer {
     gender: customer.gender ?? undefined,
     address: customer.address,
     addressParts: normalizeAddress(customer.addressParts),
+    coordinates:
+      customer.latitude != null && customer.longitude != null
+        ? { latitude: customer.latitude, longitude: customer.longitude }
+        : null,
     assignedAgentId: customer.assignedAgentId,
     assignedAgentName: customer.assignedAgentName,
     totalBookings: customer.totalBookings,
@@ -45,12 +51,23 @@ function toCustomer(customer: ApiCustomer): Customer {
   };
 }
 
-function toPayload(values: CustomerFormValues) {
+function toPayload(
+  values: CustomerFormValues,
+  mode: "create" | "update" = "create",
+) {
   return {
     fullName: values.fullName.trim(),
     contactNumber: values.contactNumber.trim(),
     gender: values.gender?.trim() || undefined,
     addressParts: values.addressParts,
+    ...(values.coordinates
+      ? {
+          latitude: values.coordinates.latitude,
+          longitude: values.coordinates.longitude,
+        }
+      : mode === "update"
+        ? { latitude: null, longitude: null }
+        : {}),
     notes: values.notes?.trim() || undefined,
   };
 }
@@ -107,7 +124,7 @@ export async function updateCustomerForAgent(
     `/customers/${encodeURIComponent(id)}`,
     {
       method: "PATCH",
-      body: toPayload(values),
+      body: toPayload(values, "update"),
     },
   );
   return toCustomer(customer);

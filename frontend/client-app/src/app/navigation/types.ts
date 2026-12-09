@@ -28,7 +28,11 @@ export type AgentStackParamList = {
 export type AgentTabParamList = {
   Dashboard: undefined;
   Customers: undefined;
-  Bookings: undefined;
+  Bookings:
+    | {
+        filter?: "today" | "pending" | "all";
+      }
+    | undefined;
   Catalog: undefined;
   Profile: undefined;
 };
@@ -64,7 +68,11 @@ export type BranchTabParamList = {
       }
     | undefined;
   Favorites: undefined;
-  Orders: undefined;
+  Orders:
+    | {
+        filter?: "all" | "pending" | "completed";
+      }
+    | undefined;
   Profile: undefined;
 };
 

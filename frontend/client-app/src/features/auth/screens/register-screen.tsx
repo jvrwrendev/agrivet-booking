@@ -28,7 +28,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { cn, formatAddress, validateEmail } from "@/lib/utils";
 import { pickProfileImage } from "@/lib/image-picker";
 import { isMindanaoRegion } from "@/lib/psgc-api";
-import { AddressSelector } from "@/components/shared/address-selector";
+import { AddressMethodSelector } from "@/components/shared/address-method-selector";
 import {
   WizardHeader,
   type WizardStep,
@@ -38,7 +38,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
 import type { Role } from "@/types/role";
-import type { AddressParts } from "@/types/auth";
+import type { AddressParts, Coordinates } from "@/types/auth";
 import type { RootStackParamList } from "@/app/navigation/types";
 
 const MUTED_ICON = colors.textSecondary;
@@ -124,6 +124,7 @@ export function RegisterScreen() {
   const [email, setEmail] = useState("");
   const [contactNumber, setContactNumber] = useState("");
   const [addressParts, setAddressParts] = useState<AddressParts>(EMPTY_ADDRESS);
+  const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [avatar, setAvatar] = useState<string | undefined>();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -287,6 +288,7 @@ export function RegisterScreen() {
         street: addressParts.street.trim(),
         purok: addressParts.purok.trim(),
       },
+      coordinates,
       password,
       confirmPassword,
       avatar,
@@ -559,12 +561,14 @@ export function RegisterScreen() {
                   <Text variant="label" tone="muted">
                     Address
                   </Text>
-                  <AddressSelector
+                  <AddressMethodSelector
                     value={addressParts}
                     onChange={(next) => {
                       setAddressParts(next);
                       resetFeedback();
                     }}
+                    coordinates={coordinates}
+                    onCoordinatesChange={setCoordinates}
                     disabled={submitting}
                   />
                   <Text variant="small" tone="muted" className="mt-1">

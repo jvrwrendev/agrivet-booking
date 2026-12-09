@@ -11,9 +11,11 @@ import {
 } from "lucide-react-native";
 import { useNavigation, type NavigationProp } from "@react-navigation/native";
 import { useAuth } from "@/hooks/use-auth";
+import { isTodayInManila } from "@/lib/utils";
 import { listBookingsForAgent } from "@/services/booking.service";
 import { listCustomersForAgent } from "@/services/customer.service";
 import type { Booking } from "@/types/booking";
+import { isBookingTerminal } from "@/types/booking";
 import type {
   AgentStackParamList,
   AgentTabParamList,
@@ -92,14 +94,13 @@ export function AgentDashboardScreen() {
   );
 
   const todaysBookings = useMemo(() => {
-    const today = new Date().toDateString();
-    return bookings.filter(
-      (b) => new Date(b.bookingDate || b.createdAt).toDateString() === today
-    ).length;
+    // createdAt carries the full timestamp; bookingDate is only a UTC date
+    // string and misclassifies early-morning Manila bookings.
+    return bookings.filter((b) => isTodayInManila(b.createdAt)).length;
   }, [bookings]);
 
   const pendingBookings = useMemo(
-    () => bookings.filter((b) => b.status === "pending").length,
+    () => bookings.filter((b) => !isBookingTerminal(b.status)).length,
     [bookings]
   );
 
@@ -109,24 +110,37 @@ export function AgentDashboardScreen() {
       value: todaysBookings,
       tone: "primary" as const,
       icon: <CalendarCheck size={16} color={colors.primary} />,
+      onPress: () =>
+        navigation.navigate("Bookings", {
+          filter: "today",
+        }),
     },
     {
       label: "Pending",
       value: pendingBookings,
       tone: "warning" as const,
       icon: <Clock size={16} color={colors.warning} />,
+      onPress: () =>
+        navigation.navigate("Bookings", {
+          filter: "pending",
+        }),
     },
     {
       label: "Customers",
       value: customerCount,
       tone: "info" as const,
       icon: <Users size={16} color={colors.info} />,
+      onPress: () => navigation.navigate("Customers"),
     },
     {
       label: "Total Bookings",
       value: bookings.length,
       tone: "default" as const,
       icon: <ClipboardList size={16} color={colors.text} />,
+      onPress: () =>
+        navigation.navigate("Bookings", {
+          filter: "all",
+        }),
     },
   ];
 
@@ -200,6 +214,7 @@ export function AgentDashboardScreen() {
                       value={stat.value}
                       tone={stat.tone}
                       icon={stat.icon}
+                      onPress={stat.onPress}
                       className="min-w-[45%]"
                     />
                   ))}

@@ -1,5 +1,5 @@
 import { randomBytes, randomInt } from "node:crypto";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { hashPassword, verifyPassword } from "../../lib/argon2.js";
 import { AppError, Errors } from "../../lib/app-error.js";
 import { signAccessToken, sessionTtlMs } from "../../lib/jwt.js";
@@ -310,6 +310,8 @@ export async function register(input: RegisterDto): Promise<RegisterResult> {
           manager: ownerName,
           address,
           addressParts: addressParts as Prisma.InputJsonValue,
+          latitude: input.latitude ?? null,
+          longitude: input.longitude ?? null,
           status: "INACTIVE",
         },
       });
@@ -325,6 +327,8 @@ export async function register(input: RegisterDto): Promise<RegisterResult> {
         contactNumber: input.contactNumber,
         address,
         addressParts: addressParts as Prisma.InputJsonValue,
+        latitude: input.latitude ?? null,
+        longitude: input.longitude ?? null,
         avatar: input.avatar,
         agentId,
         branchId,
@@ -550,6 +554,14 @@ export async function updateProfile(
     }
   }
 
+  const current = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true, branchId: true },
+  });
+  if (!current) {
+    throw Errors.unauthorized("Account no longer exists");
+  }
+
   const hasAddressParts = (parts: any) =>
     Boolean(
       parts &&
@@ -567,25 +579,54 @@ export async function updateProfile(
     ...(input.contactNumber !== undefined && {
       contactNumber: input.contactNumber,
     }),
+    ...(input.latitude !== undefined && { latitude: input.latitude }),
+    ...(input.longitude !== undefined && { longitude: input.longitude }),
     ...(input.avatar !== undefined && { avatar: input.avatar }),
   };
+
+  const branchData: any = {};
 
   if (input.addressParts !== undefined) {
     if (input.addressParts === null || !hasAddressParts(input.addressParts)) {
       data.addressParts = null;
       data.address = input.address ?? null;
+      branchData.addressParts = Prisma.DbNull;
+      branchData.address = input.address ?? null;
     } else {
       data.addressParts = input.addressParts;
       data.address = buildAddress(input.addressParts);
+      branchData.addressParts = input.addressParts;
+      branchData.address = data.address;
     }
   } else if (input.address !== undefined) {
     data.address = input.address;
   }
 
-  const user = await prisma.user.update({
-    where: { id: userId },
-    data,
-    select: PUBLIC_USER_SELECT,
+  if (input.latitude !== undefined) branchData.latitude = input.latitude;
+  if (input.longitude !== undefined) branchData.longitude = input.longitude;
+
+  const user = await prisma.$transaction(async (tx) => {
+    const updated = await tx.user.update({
+      where: { id: userId },
+      data,
+      select: PUBLIC_USER_SELECT,
+    });
+
+    // Branch accounts have a denormalized branch record used by inventory
+    // and branch orders. Keep its address and map pin in sync with the
+    // account profile so both views show the same location.
+    if (
+      current.role === "BRANCH" &&
+      current.branchId &&
+      Object.keys(branchData).length > 0
+    ) {
+      await tx.branch.update({
+        where: { id: current.branchId },
+        data: branchData,
+      });
+    }
+
+    return updated;
   });
 
   return toPublicUser(user);

@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  latitudeDto,
+  longitudeDto,
+  refineCoordinatePair,
+} from "../../../lib/coordinates.js";
 
 const addressRefDto = z.object({
   code: z.string().trim().max(40).default(""),
@@ -40,6 +45,8 @@ export const registerDto = z
     contactNumber: z.string().trim().max(40).optional(),
     address: z.string().trim().max(500).optional(),
     addressParts: addressPartsDto,
+    latitude: latitudeDto.optional(),
+    longitude: longitudeDto.optional(),
     avatar: z
       .string()
       .trim()
@@ -61,6 +68,7 @@ export const registerDto = z
         message: "Owner's full name is required for branch accounts",
       });
     }
+    refineCoordinatePair(data, ctx);
   });
 
 export type RegisterDto = z.infer<typeof registerDto>;

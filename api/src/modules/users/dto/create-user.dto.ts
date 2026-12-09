@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  latitudeDto,
+  longitudeDto,
+  refineCoordinatePair,
+} from "../../../lib/coordinates.js";
 
 const addressRefDto = z.object({
   code: z.string().trim().max(40).default(""),
@@ -30,6 +35,8 @@ export const createUserDto = z.object({
   status: z.enum(["ACTIVE", "INACTIVE", "SUSPENDED"]).default("ACTIVE"),
   contactNumber: z.string().trim().max(40).optional(),
   addressParts: addressPartsDto.optional(),
-});
+  latitude: latitudeDto.optional(),
+  longitude: longitudeDto.optional(),
+}).superRefine(refineCoordinatePair);
 
 export type CreateUserDto = z.infer<typeof createUserDto>;

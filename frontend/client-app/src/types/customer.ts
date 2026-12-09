@@ -1,4 +1,4 @@
-import type { AddressParts } from "./auth";
+import type { AddressParts, Coordinates } from "./auth";
 
 export interface Customer {
   id: string;
@@ -7,6 +7,7 @@ export interface Customer {
   gender?: string;
   address: string;
   addressParts: AddressParts;
+  coordinates: Coordinates | null;
   assignedAgentId: string;
   assignedAgentName: string;
   totalBookings: number;
@@ -21,5 +22,6 @@ export interface CustomerFormValues {
   contactNumber: string;
   gender?: string;
   addressParts: AddressParts;
+  coordinates?: Coordinates | null;
   notes?: string;
 }

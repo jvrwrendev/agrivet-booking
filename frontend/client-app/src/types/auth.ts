@@ -14,6 +14,11 @@ export interface AddressParts {
   region: AddressRef;
 }
 
+export interface Coordinates {
+  latitude: number;
+  longitude: number;
+}
+
 export type AccountStatus =
   | "active"
   | "inactive"
@@ -34,6 +39,8 @@ export interface AuthUser {
   contactNumber?: string;
   address?: string;
   addressParts?: AddressParts;
+  latitude?: number;
+  longitude?: number;
   lastLogin?: string;
   createdAt: string;
   agentId?: string;
@@ -53,6 +60,7 @@ export interface RegisterCredentials {
   email: string;
   contactNumber: string;
   addressParts: AddressParts;
+  coordinates?: Coordinates | null;
   password: string;
   confirmPassword: string;
   avatar?: string;
@@ -64,5 +72,6 @@ export interface UpdateProfileInput {
   contactNumber: string;
   address: string;
   addressParts?: AddressParts;
+  coordinates?: Coordinates | null;
   avatar?: string;
 }

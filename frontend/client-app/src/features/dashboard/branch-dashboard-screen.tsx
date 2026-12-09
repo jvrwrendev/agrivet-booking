@@ -35,6 +35,7 @@ import { useNotifications } from "@/hooks/use-notifications";
 import { listOrdersForBranch } from "@/services/branch-order.service";
 import { listProductsPage } from "@/services/product.service";
 import type { BranchOrder } from "@/types/branch-order";
+import { isBranchOrderTerminal } from "@/types/branch-order";
 import type { Product } from "@/types/product";
 import type {
   BranchStackParamList,
@@ -146,7 +147,7 @@ export function BranchDashboardScreen() {
 
   const counts = useMemo(
     () => ({
-      pending: orders.filter((o) => o.status === "pending").length,
+      pending: orders.filter((o) => !isBranchOrderTerminal(o.status)).length,
       processing: orders.filter((o) =>
         [
           "accepted",
@@ -157,9 +158,7 @@ export function BranchDashboardScreen() {
         ].includes(o.status)
       ).length,
       ready: orders.filter((o) => o.status === "ready").length,
-      completed: orders.filter((o) =>
-        ["completed", "ready_for_delivery"].includes(o.status)
-      ).length,
+      completed: orders.filter((o) => o.status === "completed").length,
     }),
     [orders]
   );
@@ -239,24 +238,37 @@ export function BranchDashboardScreen() {
       value: loadingCatalog ? "—" : productCount,
       tone: "primary" as const,
       icon: <Boxes size={16} color={colors.primary} />,
+      onPress: () => openCatalog(),
     },
     {
       label: "Orders",
       value: loadingOrders ? "—" : orders.length,
       tone: "info" as const,
       icon: <ShoppingBag size={16} color={colors.info} />,
+      onPress: () =>
+        navigation.navigate("Orders", {
+          filter: "all",
+        }),
     },
     {
       label: "Pending",
       value: loadingOrders ? "—" : counts.pending,
       tone: "warning" as const,
       icon: <Clock size={16} color={colors.warning} />,
+      onPress: () =>
+        navigation.navigate("Orders", {
+          filter: "pending",
+        }),
     },
     {
       label: "Completed",
       value: loadingOrders ? "—" : counts.completed,
       tone: "success" as const,
       icon: <CheckCircle2 size={16} color={colors.primary} />,
+      onPress: () =>
+        navigation.navigate("Orders", {
+          filter: "completed",
+        }),
     },
   ];
 
@@ -314,6 +326,7 @@ export function BranchDashboardScreen() {
                     value={stat.value}
                     tone={stat.tone}
                     icon={stat.icon}
+                    onPress={stat.onPress}
                     className="flex-1"
                   />
                 ))}

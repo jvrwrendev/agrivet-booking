@@ -16,6 +16,8 @@ const CUSTOMER_SELECT = {
   gender: true,
   address: true,
   addressParts: true,
+  latitude: true,
+  longitude: true,
   agentId: true,
   agentName: true,
   status: true,
@@ -37,6 +39,8 @@ export interface CustomerView {
   gender: string | null;
   address: string;
   addressParts: AddressPartsDto;
+  latitude: number | null;
+  longitude: number | null;
   assignedAgentId: string;
   assignedAgentName: string;
   status: "active" | "inactive";
@@ -96,6 +100,8 @@ function toCustomerView(
     gender: customer.gender,
     address: customer.address,
     addressParts: customer.addressParts as AddressPartsDto,
+    latitude: customer.latitude,
+    longitude: customer.longitude,
     assignedAgentId: customer.agentId,
     assignedAgentName: customer.agentName,
     status: customer.status === "ACTIVE" ? "active" : "inactive",
@@ -339,6 +345,8 @@ export async function createCustomer(
         gender: input.gender || null,
         address: buildAddress(input.addressParts),
         addressParts: input.addressParts as Prisma.InputJsonValue,
+        latitude: input.latitude ?? null,
+        longitude: input.longitude ?? null,
         agentId,
         agentName,
         status: input.status ?? "ACTIVE",
@@ -393,6 +401,8 @@ export async function updateCustomer(
     data.address = buildAddress(input.addressParts);
     data.addressParts = input.addressParts as Prisma.InputJsonValue;
   }
+  if (input.latitude !== undefined) data.latitude = input.latitude;
+  if (input.longitude !== undefined) data.longitude = input.longitude;
 
   try {
     const updated = await prisma.customer.update({
@@ -459,6 +469,8 @@ export async function updateCustomerAsAdmin(
     data.address = buildAddress(input.addressParts);
     data.addressParts = input.addressParts as Prisma.InputJsonValue;
   }
+  if (input.latitude !== undefined) data.latitude = input.latitude;
+  if (input.longitude !== undefined) data.longitude = input.longitude;
 
   try {
     const updated = await prisma.customer.update({

@@ -17,8 +17,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { createCustomerForAgent } from "@/services/customer.service";
 import { ApiError } from "@/lib/api-client";
 import { isMindanaoRegion } from "@/lib/psgc-api";
-import type { AddressParts } from "@/types/auth";
-import { AddressSelector } from "@/components/shared/address-selector";
+import type { AddressParts, Coordinates } from "@/types/auth";
+import { AddressMethodSelector } from "@/components/shared/address-method-selector";
 import { ScreenHeader } from "@/components/shared/screen-header";
 import { Text } from "@/components/ui/text";
 import { Input } from "@/components/ui/input";
@@ -58,6 +58,7 @@ export function CustomerAddScreen() {
   const [gender, setGender] = useState<string>("");
   const [genderOpen, setGenderOpen] = useState(false);
   const [addressParts, setAddressParts] = useState<AddressParts>(EMPTY_ADDRESS);
+  const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -115,6 +116,7 @@ export function CustomerAddScreen() {
             street: addressParts.street.trim(),
             purok: addressParts.purok.trim(),
           },
+          coordinates,
         },
         user?.agentId ?? "",
         user?.fullName ?? "Agent"
@@ -193,9 +195,11 @@ export function CustomerAddScreen() {
                   <Text variant="label" tone="muted" className="mb-3">
                     ADDRESS
                   </Text>
-                  <AddressSelector
+                  <AddressMethodSelector
                     value={addressParts}
                     onChange={setAddressParts}
+                    coordinates={coordinates}
+                    onCoordinatesChange={setCoordinates}
                     disabled={submitting}
                   />
                   {addressError ? (

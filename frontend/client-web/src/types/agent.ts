@@ -10,6 +10,7 @@ export type AgentStatus =
 
 export interface Agent {
   id: string;
+  agentId?: string | null;
   fullName: string;
   email: string;
   contactNumber: string;

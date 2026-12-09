@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  latitudeDto,
+  longitudeDto,
+  refineCoordinatePair,
+} from "../../../lib/coordinates.js";
 
 const addressRefDto = z.object({
   code: z.string().trim().max(40).default(""),
@@ -30,9 +35,12 @@ export const updateUserDto = z
       .optional(),
     contactNumber: z.string().trim().max(40).nullable().optional(),
     addressParts: addressPartsDto.nullable().optional(),
+    latitude: latitudeDto.nullable().optional(),
+    longitude: longitudeDto.nullable().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one field must be provided",
-  });
+  })
+  .superRefine(refineCoordinatePair);
 
 export type UpdateUserDto = z.infer<typeof updateUserDto>;

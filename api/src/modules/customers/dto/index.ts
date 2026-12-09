@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  latitudeDto,
+  longitudeDto,
+  refineCoordinatePair,
+} from "../../../lib/coordinates.js";
 
 const addressRefDto = z.object({
   code: z.string().trim().max(40).default(""),
@@ -35,19 +40,23 @@ export const listCustomersQueryDto = z.object({
   status: customerStatusDto.optional(),
 });
 
-export const createCustomerDto = z.object({
-  fullName: z
-    .string()
-    .trim()
-    .min(2, "Full name is required")
-    .max(120, "Full name is too long"),
-  contactNumber: contactNumberDto,
-  gender: z.string().trim().max(30).optional(),
-  addressParts: addressPartsDto,
-  assignedAgentId: z.string().trim().max(100).optional(),
-  status: customerStatusDto.optional(),
-  notes: z.string().trim().max(2000).optional(),
-});
+export const createCustomerDto = z
+  .object({
+    fullName: z
+      .string()
+      .trim()
+      .min(2, "Full name is required")
+      .max(120, "Full name is too long"),
+    contactNumber: contactNumberDto,
+    gender: z.string().trim().max(30).optional(),
+    addressParts: addressPartsDto,
+    latitude: latitudeDto.optional(),
+    longitude: longitudeDto.optional(),
+    assignedAgentId: z.string().trim().max(100).optional(),
+    status: customerStatusDto.optional(),
+    notes: z.string().trim().max(2000).optional(),
+  })
+  .superRefine(refineCoordinatePair);
 
 export const updateCustomerDto = z
   .object({
@@ -60,13 +69,16 @@ export const updateCustomerDto = z
     contactNumber: contactNumberDto.optional(),
     gender: z.string().trim().max(30).nullable().optional(),
     addressParts: addressPartsDto.optional(),
+    latitude: latitudeDto.nullable().optional(),
+    longitude: longitudeDto.nullable().optional(),
     assignedAgentId: z.string().trim().max(100).optional(),
     status: customerStatusDto.optional(),
     notes: z.string().trim().max(2000).nullable().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one field must be provided",
-  });
+  })
+  .superRefine(refineCoordinatePair);
 
 export type CustomerParamsDto = z.infer<typeof customerParamsDto>;
 export type ListCustomersQueryDto = z.infer<typeof listCustomersQueryDto>;

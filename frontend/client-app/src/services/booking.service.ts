@@ -138,12 +138,27 @@ function toBooking(dto: ApiBooking): Booking {
 export async function listBookingsForAgent(
   agentId?: string,
 ): Promise<Booking[]> {
-  const data = await request<ApiBookingList>(
-    `/bookings?page=${1}&pageSize=${LIST_PAGE_SIZE}&sortBy=createdAt&sortOrder=desc`,
-  );
-  const bookings = data.bookings.map(toBooking);
+  const raw: ApiBooking[] = [];
+  let page = 1;
+  let totalPages = 1;
+
+  do {
+    const data = await request<ApiBookingList>(
+      `/bookings?page=${page}&pageSize=${LIST_PAGE_SIZE}&sortBy=createdAt&sortOrder=desc`,
+    );
+    raw.push(...data.bookings);
+    totalPages = data.totalPages;
+    page += 1;
+  } while (page <= totalPages);
+
+  const bookings = raw.map(toBooking);
+  // The API already scopes AGENT sessions to their own bookings. Keep the
+  // optional guard for other callers, but do not drop legacy rows whose
+  // agentId was never backfilled.
   return agentId
-    ? bookings.filter((booking) => booking.agentId === agentId)
+    ? bookings.filter(
+        (booking) => !booking.agentId || booking.agentId === agentId
+      )
     : bookings;
 }
 

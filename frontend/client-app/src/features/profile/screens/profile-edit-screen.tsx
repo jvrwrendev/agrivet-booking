@@ -25,8 +25,8 @@ import { useRole } from "@/hooks/use-role";
 import { validateEmail, normalizeAddress, formatAddress } from "@/lib/utils";
 import { pickProfileImage } from "@/lib/image-picker";
 import { isMindanaoRegion } from "@/lib/psgc-api";
-import type { AddressParts } from "@/types/auth";
-import { AddressSelector } from "@/components/shared/address-selector";
+import type { AddressParts, Coordinates } from "@/types/auth";
+import { AddressMethodSelector } from "@/components/shared/address-method-selector";
 import type { ProfileStackParamList } from "@/app/navigation/types";
 import { ScreenHeader } from "@/components/shared/screen-header";
 import { Card } from "@/components/ui/card";
@@ -49,6 +49,11 @@ export function ProfileEditScreen() {
   });
   const [addressParts, setAddressParts] = useState<AddressParts>(
     normalizeAddress(user?.addressParts)
+  );
+  const [coordinates, setCoordinates] = useState<Coordinates | null>(
+    user?.latitude != null && user?.longitude != null
+      ? { latitude: user.latitude, longitude: user.longitude }
+      : null
   );
   const [avatar, setAvatar] = useState<string | undefined>(user?.avatar);
   const [submitted, setSubmitted] = useState(false);
@@ -117,6 +122,7 @@ export function ProfileEditScreen() {
       contactNumber: form.contactNumber.trim(),
       address: formatAddress(addressParts),
       addressParts,
+      coordinates,
       avatar,
     });
     setSaving(false);
@@ -252,9 +258,11 @@ export function ProfileEditScreen() {
               <Text variant="label" tone="muted" className="text-xs font-semibold uppercase tracking-wide">
                 Address
               </Text>
-              <AddressSelector
+              <AddressMethodSelector
                 value={addressParts}
                 onChange={setAddressParts}
+                coordinates={coordinates}
+                onCoordinatesChange={setCoordinates}
                 disabled={saving || saved}
               />
               {addressError ? (

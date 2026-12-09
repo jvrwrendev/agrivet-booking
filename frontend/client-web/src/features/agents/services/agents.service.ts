@@ -30,6 +30,7 @@ const STATUS_TO_UI: Record<AccountStatusDto, AgentStatus> = {
 export function toAgent(dto: PublicUserDto): Agent {
   return {
     id: dto.id,
+    agentId: dto.agentId,
     fullName: dto.name,
     email: dto.email,
     contactNumber: dto.contactNumber ?? "",

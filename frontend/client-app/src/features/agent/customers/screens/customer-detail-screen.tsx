@@ -21,9 +21,9 @@ import {
 import { ApiError } from "@/lib/api-client";
 import { isMindanaoRegion } from "@/lib/psgc-api";
 import { formatAddress } from "@/lib/utils";
-import type { AddressParts } from "@/types/auth";
+import type { AddressParts, Coordinates } from "@/types/auth";
 import type { Customer } from "@/types/customer";
-import { AddressSelector } from "@/components/shared/address-selector";
+import { AddressMethodSelector } from "@/components/shared/address-method-selector";
 import { ScreenHeader } from "@/components/shared/screen-header";
 import { LoadingState } from "@/components/shared/loading-state";
 import { ErrorState } from "@/components/shared/error-state";
@@ -49,6 +49,7 @@ interface CustomerEditForm {
   contactNumber: string;
   gender: string;
   addressParts: AddressParts;
+  coordinates: Coordinates | null;
 }
 
 function InfoRow({
@@ -92,6 +93,7 @@ export function CustomerDetailScreen() {
     contactNumber: "",
     gender: "",
     addressParts: EMPTY_ADDRESS,
+    coordinates: null,
   });
 
   const agentId = user?.agentId ?? "";
@@ -112,6 +114,7 @@ export function CustomerDetailScreen() {
             contactNumber: c.contactNumber,
             gender: c.gender ?? "",
             addressParts: c.addressParts,
+            coordinates: c.coordinates,
           });
         }
         if (!c) setError("Customer not found.");
@@ -160,6 +163,7 @@ export function CustomerDetailScreen() {
             street: form.addressParts.street.trim(),
             purok: form.addressParts.purok.trim(),
           },
+          coordinates: form.coordinates,
         },
         agentId
       );
@@ -186,6 +190,7 @@ export function CustomerDetailScreen() {
       contactNumber: customer.contactNumber,
       gender: customer.gender ?? "",
       addressParts: customer.addressParts,
+      coordinates: customer.coordinates,
     });
     setEditing(true);
   };
@@ -198,6 +203,7 @@ export function CustomerDetailScreen() {
         contactNumber: customer.contactNumber,
         gender: customer.gender ?? "",
         addressParts: customer.addressParts,
+        coordinates: customer.coordinates,
       });
     }
     setEditing(false);
@@ -323,9 +329,13 @@ export function CustomerDetailScreen() {
                   <Text variant="label" tone="muted" className="text-xs font-semibold uppercase tracking-wide">
                     Address
                   </Text>
-                  <AddressSelector
+                  <AddressMethodSelector
                     value={form.addressParts}
                     onChange={(addressParts) => setForm({ ...form, addressParts })}
+                    coordinates={form.coordinates}
+                    onCoordinatesChange={(coordinates) =>
+                      setForm({ ...form, coordinates })
+                    }
                     disabled={saving}
                   />
                 </View>

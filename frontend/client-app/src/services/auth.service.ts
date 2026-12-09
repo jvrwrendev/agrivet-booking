@@ -20,6 +20,8 @@ interface ApiUser {
   contactNumber: string | null;
   address: string | null;
   addressParts: AddressParts | null;
+  latitude: number | null;
+  longitude: number | null;
   avatar: string | null;
   agentId: string | null;
   branchId: string | null;
@@ -41,6 +43,8 @@ function toAuthUser(apiUser: ApiUser): AuthUser {
     contactNumber: apiUser.contactNumber ?? undefined,
     address: apiUser.address ?? undefined,
     addressParts: normalizeAddress(apiUser.addressParts),
+    latitude: apiUser.latitude ?? undefined,
+    longitude: apiUser.longitude ?? undefined,
     avatar: apiUser.avatar ?? undefined,
     agentId: apiUser.agentId ?? undefined,
     branchId: apiUser.branchId ?? undefined,
@@ -99,6 +103,8 @@ export async function registerRequest(
         role: credentials.role,
         contactNumber: credentials.contactNumber.trim() || undefined,
         addressParts: credentials.addressParts,
+        latitude: credentials.coordinates?.latitude,
+        longitude: credentials.coordinates?.longitude,
         avatar: credentials.avatar || undefined,
       },
     });
@@ -182,6 +188,10 @@ export async function updateAccountRequest(
           ? formatAddress(patch.addressParts)
           : patch.address.trim(),
         addressParts: patch.addressParts ?? null,
+        ...(patch.coordinates !== undefined && {
+          latitude: patch.coordinates?.latitude ?? null,
+          longitude: patch.coordinates?.longitude ?? null,
+        }),
         avatar: patch.avatar || null,
       },
     });
