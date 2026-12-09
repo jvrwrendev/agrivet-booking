@@ -6,6 +6,7 @@ import { Plus, Search } from "lucide-react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuth } from "@/hooks/use-auth";
+import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { listOrdersForBranch } from "@/services/branch-order.service";
 import type { BranchOrder } from "@/types/branch-order";
 import { Input } from "@/components/ui/input";
@@ -56,6 +57,10 @@ export function OrderListScreen() {
     setRefreshing(true);
     void load();
   }, [load]);
+
+  useRealtimeRefresh("branch-orders", () => {
+    void load();
+  });
 
   const filtered = orders.filter((o) => {
     const q = query.trim().toLowerCase();

@@ -171,6 +171,9 @@ export function publishDataChange(input: DataChangeInput): DataChangeEvent {
 
 export function initRealtime(server: HttpServer) {
   io = new Server(server, {
+    // The raw WebSocket endpoint shares this HTTP server. Without this,
+    // Engine.IO destroys upgrades it does not own (e.g. /ws).
+    destroyUpgrade: false,
     cors: {
       origin: (origin, callback) => {
         if (!origin) return callback(null, true);
@@ -212,7 +215,14 @@ export function initRealtime(server: HttpServer) {
     socket.join(`agent-user:${user.id}`);
   });
 
-  wss = new WebSocketServer({ server, path: "/ws" });
+  wss = new WebSocketServer({ noServer: true });
+  server.on("upgrade", (request, socket, head) => {
+    const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
+    if (pathname !== "/ws") return;
+    wss?.handleUpgrade(request, socket, head, (client) => {
+      wss?.emit("connection", client, request);
+    });
+  });
   wss.on("connection", async (client, request) => {
     const url = new URL(request.url ?? "/ws", "http://localhost");
     const cookies = parseCookies(request.headers.cookie);

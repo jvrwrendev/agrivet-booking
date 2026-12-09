@@ -3,7 +3,7 @@ import { asyncHandler } from "../../lib/async-handler.js";
 import { sendSuccess } from "../../lib/api-response.js";
 import { env } from "../../config/env.js";
 import { AUTH_COOKIE_NAME } from "../../constants.js";
-import { sessionTtlMs, verifyAccessToken } from "../../lib/jwt.js";
+import { sessionTtlMs, signRealtimeToken, verifyAccessToken } from "../../lib/jwt.js";
 import { extractAccessToken } from "../../middleware/auth.middleware.js";
 import type { AuthenticatedRequest } from "./auth.types.js";
 import {
@@ -37,6 +37,14 @@ const cookieOptions: CookieOptions = {
   secure: env.isProduction,
   path: "/",
 };
+
+export const realtimeTokenController = asyncHandler(
+  async (req: Request, res) => {
+    const { session, user } = req as AuthenticatedRequest;
+    // Realtime-scoped token: it cannot be used against REST endpoints.
+    return sendSuccess(res, { token: signRealtimeToken(session.id, user.id) });
+  },
+);
 
 export const loginController = asyncHandler(async (req: Request, res) => {
   const dto = loginDto.parse(req.body);

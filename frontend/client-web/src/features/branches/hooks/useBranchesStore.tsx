@@ -10,6 +10,7 @@ import {
 import { toast } from "sonner";
 
 import { ApiError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/features/realtime/RealtimeProvider";
 import type { Branch, BranchFormValues } from "@/types/branch";
 import {
   createBranch as createBranchRequest,
@@ -165,6 +166,10 @@ export function BranchesProvider({ children }: { children: ReactNode }) {
       throw err;
     }
   }, [branches]);
+
+  useRealtimeRefresh("branches", () => {
+    void refresh();
+  });
 
   const value = useMemo<BranchesContextValue>(
     () => ({

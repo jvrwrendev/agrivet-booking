@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/features/realtime/RealtimeProvider";
 import type { Booking } from "@/types/booking";
 import { listBookings } from "../services/bookings.service";
 
@@ -98,6 +99,10 @@ export function useBookingList(
     resetPending.current = false;
     void load();
   }, [load, page]);
+
+  useRealtimeRefresh("bookings", () => {
+    void load();
+  });
 
   const changePageSize = useCallback((size: number) => {
     setPageSize(size);

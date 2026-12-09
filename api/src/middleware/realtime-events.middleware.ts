@@ -108,38 +108,42 @@ export function realtimeEventsMiddleware(
   next: NextFunction,
 ): void {
   const originalJson = res.json.bind(res);
-  let emitted = false;
+  let responseBody: unknown;
 
+  // Capture the response payload without changing it; the event itself is
+  // emitted from the "finish" handler so 204/streamed responses are covered
+  // too and nothing is published before the request has completed.
   res.json = function realtimeJson(body: unknown) {
-    const result = originalJson(body);
-    if (!emitted && res.statusCode < 400) {
-      emitted = true;
-      try {
-        const pathname = req.originalUrl.split("?")[0] ?? "";
-        const module = moduleFromPath(pathname);
-        const action = actionFor(req.method, pathname);
-        const roles = module ? MODULE_ROLES[module] : undefined;
-        if (
-          module &&
-          action &&
-          roles &&
-          !SKIPPED_MODULES.has(module) &&
-          !pathname.includes("/location")
-        ) {
-          publishDataChange({
-            entity: module,
-            action,
-            roles,
-            ...targetsFromBody(module, body),
-          });
-        }
-      } catch (error) {
-        // Realtime delivery must never break an API response.
-        console.error("Failed to publish realtime event:", error);
-      }
-    }
-    return result;
+    responseBody = body;
+    return originalJson(body);
   } as Response["json"];
+
+  res.on("finish", () => {
+    if (res.statusCode >= 400) return;
+    try {
+      const pathname = req.originalUrl.split("?")[0] ?? "";
+      const module = moduleFromPath(pathname);
+      const action = actionFor(req.method, pathname);
+      const roles = module ? MODULE_ROLES[module] : undefined;
+      if (
+        module &&
+        action &&
+        roles &&
+        !SKIPPED_MODULES.has(module) &&
+        !pathname.includes("/location")
+      ) {
+        publishDataChange({
+          entity: module,
+          action,
+          roles,
+          ...targetsFromBody(module, responseBody),
+        });
+      }
+    } catch (error) {
+      // Realtime delivery must never break an API response.
+      console.error("Failed to publish realtime event:", error);
+    }
+  });
 
   next();
 }

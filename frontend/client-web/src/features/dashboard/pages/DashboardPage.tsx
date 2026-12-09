@@ -26,6 +26,7 @@ import {
 
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useRealtimeRefresh } from "@/features/realtime/RealtimeProvider";
 import dashboardFields from "@/assets/dashboard-fields.jpg";
 import { ChartCard } from "@/components/common/ChartCard";
 import { StatisticsCard } from "@/components/common/StatisticsCard";
@@ -129,6 +130,22 @@ export function DashboardPage() {
       .finally(() => !cancelled && setReportLoading(false));
     return () => { cancelled = true; };
   }, [dateFrom, dateTo, period]);
+
+  useRealtimeRefresh(
+    ["bookings", "branch-orders", "inventory", "products", "customers", "agents", "branches"],
+    () => {
+      if (canViewInventory) {
+        getInventorySummary().then(setInventorySummary).catch(() => {});
+      }
+      getReports({ dateFrom, dateTo, period }).then(setReport).catch(() => {});
+      Promise.all([listBookingAgents(), listInventoryBranches()])
+        .then(([a, b]) => {
+          setAgentCount(a.length);
+          setBranchCount(b.length);
+        })
+        .catch(() => {});
+    },
+  );
 
   const onPreset = (p: RangePreset) => {
     setPreset(p);

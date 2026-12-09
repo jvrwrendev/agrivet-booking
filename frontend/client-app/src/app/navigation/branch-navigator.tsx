@@ -6,6 +6,7 @@ import { ProductDetailScreen } from "@/features/branch/inventory/screens/product
 import { OrderListScreen } from "@/features/branch/orders/screens/order-list-screen";
 import { OrderCreateScreen } from "@/features/branch/orders/screens/order-create-screen";
 import { OrderDetailScreen } from "@/features/branch/orders/screens/order-detail-screen";
+import { OrderSuccessScreen } from "@/features/orders/screens/order-success-screen";
 import { ProfileScreen } from "@/features/profile/screens/profile-screen";
 import { ProfileEditScreen } from "@/features/profile/screens/profile-edit-screen";
 import { ProfileChangePasswordScreen } from "@/features/profile/screens/profile-change-password-screen";
@@ -64,6 +65,11 @@ export function BranchNavigator() {
           options={{ gestureEnabled: false }}
         />
         <Stack.Screen name="OrderDetail" component={OrderDetailScreen} />
+        <Stack.Screen
+          name="OrderSuccess"
+          component={OrderSuccessScreen}
+          options={{ gestureEnabled: false }}
+        />
         <Stack.Screen name="FavoriteProducts" component={FavoriteProductsScreen} />
         <Stack.Screen name="Notifications" component={NotificationsScreen} />
         <Stack.Screen name="ProfileEdit" component={ProfileEditScreen} />

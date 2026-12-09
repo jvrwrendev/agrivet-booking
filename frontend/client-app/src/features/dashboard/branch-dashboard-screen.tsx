@@ -33,6 +33,7 @@ import {
   type NotificationItem,
 } from "@/components/shared/notification-bell";
 import { RecommendedProducts } from "@/features/dashboard/components/recommended-products";
+import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { listOrdersForBranch } from "@/services/branch-order.service";
 import { listProductsPage } from "@/services/product.service";
 import { formatDateTime } from "@/lib/utils";
@@ -139,6 +140,11 @@ export function BranchDashboardScreen() {
       setRefreshing(false)
     );
   }, [loadOrders, loadCatalog]);
+
+  useRealtimeRefresh(["branch-orders", "products"], () => {
+    void loadOrders();
+    void loadCatalog();
+  });
 
   const counts = useMemo(
     () => ({

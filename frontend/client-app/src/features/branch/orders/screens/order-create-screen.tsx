@@ -1,5 +1,5 @@
 import { colors } from "@/theme";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Keyboard,
@@ -27,6 +27,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuth } from "@/hooks/use-auth";
 import { useOrderCart } from "@/features/branch/orders/hooks/use-order-cart";
 import { listProducts } from "@/services/product.service";
+import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { createBranchOrder } from "@/services/branch-order.service";
 import { getBranchById } from "@/services/directory.service";
 import type { Product } from "@/types/product";
@@ -39,8 +40,6 @@ import { ErrorState } from "@/components/shared/error-state";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ProductImage } from "@/components/shared/product-image";
 import { ProductDetailsSheet } from "@/components/shared/product-details-sheet";
-import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
-import { ConfirmationDialog } from "@/components/shared/confirmation-dialog";
 import { ProductCard } from "@/components/shared/product-card";
 import { CategoryPickerModal } from "@/components/shared/category-picker-modal";
 import { ProductSearchBar } from "@/components/shared/product-search-bar";
@@ -156,10 +155,8 @@ export function OrderCreateScreen() {
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmedOrderId, setConfirmedOrderId] = useState<string | null>(null);
-  const [submitSuccess, setSubmitSuccess] = useState(false);
+  const submittingRef = useRef(false);
 
   const branchId = user?.branchId ?? "";
 
@@ -186,6 +183,10 @@ export function OrderCreateScreen() {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useRealtimeRefresh(["products", "branch-orders"], () => {
+    void load();
+  });
 
   const stockByProductId = useMemo(() => {
     const map = new Map<string, number>();
@@ -268,19 +269,17 @@ export function OrderCreateScreen() {
   };
 
   const submitOrder = async () => {
-    if (submitting || cart.items.length === 0) return;
+    if (submittingRef.current || cart.items.length === 0) return;
     if (quantityIssues.length > 0) {
       setError("Enter a valid quantity (1 or more) for each item before submitting.");
-      setConfirmSubmit(false);
       goTo("quantity");
       return;
     }
     if (!branchId) {
       setError("Your account is not linked to a branch. Contact an administrator.");
-      setConfirmSubmit(false);
       return;
     }
-    setConfirmSubmit(false);
+    submittingRef.current = true;
     setSubmitting(true);
     setError(null);
     try {
@@ -290,17 +289,14 @@ export function OrderCreateScreen() {
         notes: notes.trim() || undefined,
       });
       cart.clear();
-      setConfirmSubmit(false);
-      setConfirmedOrderId(order.id);
-      setSubmitSuccess(true);
+      navigation.replace("OrderSuccess", { kind: "branch", order });
     } catch (submitError) {
       setError(
         submitError instanceof Error && submitError.message
           ? submitError.message
           : "Failed to submit branch order. Please try again.",
       );
-      setConfirmSubmit(false);
-    } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -697,10 +693,41 @@ export function OrderCreateScreen() {
               </View>
             </ScrollView>
 
-            {bottomBar("Submit order", () => setConfirmSubmit(true), {
-              primaryDisabled: cart.items.length === 0 || submitting,
-              primaryLoading: submitting,
-            })}
+            <View className="border-t border-border bg-transparent px-6 py-4">
+              {error ? (
+                <View className="mb-3 flex-row items-start gap-2.5 rounded-md border border-danger/30 bg-danger/5 px-3 py-2.5">
+                  <AlertCircle size={14} color={colors.error} style={{ marginTop: 2 }} />
+                  <Text variant="small" tone="danger" className="flex-1">
+                    {error}
+                  </Text>
+                </View>
+              ) : null}
+              <View className="flex-row gap-3">
+                <Button
+                  variant="outline"
+                  size="control"
+                  className="flex-[3] bg-transparent"
+                  fullWidth
+                  onPress={onBack}
+                  disabled={submitting}
+                  accessibilityLabel="Back"
+                >
+                  <ChevronLeft size={20} color={colors.text} />
+                </Button>
+                <Button
+                  label="Submit order"
+                  size="control"
+                  className="flex-[7]"
+                  fullWidth
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    void submitOrder();
+                  }}
+                  disabled={cart.items.length === 0 || submitting}
+                  loading={submitting}
+                />
+              </View>
+            </View>
           </View>
         ) : null}
       </KeyboardAvoidingView>
@@ -712,42 +739,6 @@ export function OrderCreateScreen() {
         onAdd={onAddFromDetails}
       />
 
-      <ConfirmationDialog
-        visible={confirmSubmit}
-        title="Submit branch order?"
-        description="Your branch order will be submitted for administrator review. Please confirm that the products and quantities are correct."
-        confirmLabel={submitting ? "Submitting..." : "Submit Order"}
-        cancelLabel="Cancel"
-        presentation="drawer"
-        onConfirm={() => {
-          if (submitting) return;
-          setConfirmSubmit(false);
-          Keyboard.dismiss();
-          setTimeout(() => {
-            void submitOrder();
-          }, 280);
-        }}
-        onCancel={() => {
-          if (!submitting) setConfirmSubmit(false);
-        }}
-      />
-
-      <LoadingOverlay
-        visible={submitting || submitSuccess}
-        message={submitting ? "Submitting your order..." : "Order submitted"}
-        success={submitSuccess}
-        successMessage="Order submitted"
-        onSuccessComplete={() => {
-          const orderId = confirmedOrderId;
-          setSubmitSuccess(false);
-          setConfirmedOrderId(null);
-          if (orderId) {
-            navigation.replace("OrderDetail", { orderId });
-          } else {
-            navigation.navigate("BranchTabs", { screen: "Orders" });
-          }
-        }}
-      />
     </SafeAreaView>
   );
 }

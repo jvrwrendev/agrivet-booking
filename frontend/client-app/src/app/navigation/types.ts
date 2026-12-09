@@ -1,5 +1,11 @@
 import type { NavigatorScreenParams } from "@react-navigation/native";
 import type { NotificationItem } from "@/components/shared/notification-bell";
+import type { Booking } from "@/types/booking";
+import type { BranchOrder } from "@/types/branch-order";
+
+export type OrderSuccessParams =
+  | { kind: "agent"; order: Booking }
+  | { kind: "branch"; order: BranchOrder };
 
 export type AgentStackParamList = {
   AgentTabs: undefined;
@@ -12,6 +18,7 @@ export type AgentStackParamList = {
       }
     | undefined;
   BookingDetail: { bookingId: string };
+  OrderSuccess: OrderSuccessParams;
   CatalogProductDetail: { productId: string };
   Notifications: { items: NotificationItem[]; role: "agent" | "branch" };
   ProfileEdit: undefined;
@@ -35,6 +42,7 @@ export type BranchStackParamList = {
     | { initialStep?: "products" | "quantity" | "review" | "submit" }
     | undefined;
   OrderDetail: { orderId: string };
+  OrderSuccess: OrderSuccessParams;
   FavoriteProducts: undefined;
   Notifications: { items: NotificationItem[]; role: "agent" | "branch" };
   ProfileEdit: undefined;

@@ -50,6 +50,10 @@ export const authenticate: RequestHandler = asyncHandler(
     if (typeof payload.sid !== "string" || payload.sid.length === 0) {
       throw Errors.unauthorized("Session is invalid or has expired");
     }
+    // Realtime tokens may open a socket but must never authorize REST calls.
+    if ((payload as { scope?: string }).scope === "realtime") {
+      throw Errors.unauthorized("Session is invalid or has expired");
+    }
 
     const session = await prisma.session.findUnique({
       where: { id: payload.sid },

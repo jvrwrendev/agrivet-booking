@@ -37,6 +37,7 @@ import { StatCard } from "@/components/shared/stat-card";
 import { SectionHeader } from "@/components/ui/section-header";
 import { formatDateTime } from "@/lib/utils";
 import { SalesAnalyticsCard } from "./components/sales-analytics-card";
+import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 
 export function AgentDashboardScreen() {
   const navigation =
@@ -74,6 +75,11 @@ export function AgentDashboardScreen() {
       await load();
     })();
   }, [load]);
+
+  useRealtimeRefresh(["bookings", "products", "customers"], () => {
+    void load();
+    setAnalyticsRefreshKey((key) => key + 1);
+  });
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);

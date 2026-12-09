@@ -41,6 +41,7 @@ import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 import { listCategories } from "@/services/category.service";
 import { listProductsPage } from "@/services/product.service";
+import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import type { Category } from "@/types/category";
 import type { Product } from "@/types/product";
 
@@ -203,6 +204,11 @@ export function CatalogScreen() {
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [categoryId, debouncedQuery]);
+
+  useRealtimeRefresh(["products", "categories"], () => {
+    void loadProducts({ refresh: true });
+    void loadCategories();
+  });
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);

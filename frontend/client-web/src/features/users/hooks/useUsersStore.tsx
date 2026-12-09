@@ -10,6 +10,7 @@ import {
 import { toast } from "sonner";
 
 import { ApiError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/features/realtime/RealtimeProvider";
 import { PAGE_SIZE_DEFAULT } from "@/lib/constants";
 import { useDebounce } from "@/hooks/usePermissions";
 import type { AccountStatus, AuthUser } from "@/types/auth";
@@ -144,6 +145,10 @@ export function UsersProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refresh = useCallback(() => load(page, pageSize), [load, page, pageSize]);
+
+  useRealtimeRefresh("users", () => {
+    void refresh();
+  });
 
   const addUser = useCallback(
     async (values: UserFormValues) => {

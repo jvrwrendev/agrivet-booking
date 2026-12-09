@@ -23,6 +23,23 @@ export function signAccessToken(user: {
   );
 }
 
+/**
+ * Short-lived, realtime-only credential. API middleware rejects tokens with
+ * this scope, so it can only open an authenticated Socket.IO/WebSocket
+ * connection.
+ */
+export function signRealtimeToken(sessionId: string, userId: string): string {
+  return jwt.sign(
+    { scope: "realtime", sid: sessionId, sub: userId },
+    env.JWT_SECRET,
+    {
+      expiresIn: "10m",
+      issuer: "agrivet-api",
+      audience: "agrivet-client",
+    },
+  );
+}
+
 export function verifyAccessToken(token: string): AccessTokenPayload {
   const decoded = jwt.verify(token, env.JWT_SECRET, {
     issuer: "agrivet-api",

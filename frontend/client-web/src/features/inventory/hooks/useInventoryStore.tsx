@@ -10,6 +10,7 @@ import {
 import { toast } from "sonner";
 
 import { ApiError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/features/realtime/RealtimeProvider";
 import { PAGE_SIZE_DEFAULT } from "@/lib/constants";
 import { useDebounce, usePermissions } from "@/hooks/usePermissions";
 import type {
@@ -239,6 +240,13 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       transactionFilters.branchId,
     ],
   );
+
+  useRealtimeRefresh("inventory", () => {
+    if (!canViewInventory) return;
+    void load(page, pageSize);
+    void loadSummary();
+    void loadTransactions(transactionPage, transactionPageSize);
+  });
 
   useEffect(() => {
     if (!canViewInventory) {

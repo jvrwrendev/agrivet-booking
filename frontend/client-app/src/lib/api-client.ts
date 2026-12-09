@@ -57,6 +57,26 @@ function resolveApiBase(): string {
 
 const API_BASE = resolveApiBase();
 
+/**
+ * In-memory bearer credential returned by the login endpoint. The httpOnly
+ * cookie remains the primary credential; this fallback is used for transports
+ * (WebSocket handshakes on native) that cannot rely on cookie forwarding.
+ * It is never persisted to storage.
+ */
+let bearerToken: string | null = null;
+
+export function setBearerToken(token: string | null): void {
+  bearerToken = token;
+}
+
+export function getBearerToken(): string | null {
+  return bearerToken;
+}
+
+export function getApiBaseUrl(): string {
+  return API_BASE;
+}
+
 /** `api/src/middleware/auth.middleware.ts` — routes that skip authentication. */
 const PUBLIC_PATHS = new Set([
   "/auth/register",

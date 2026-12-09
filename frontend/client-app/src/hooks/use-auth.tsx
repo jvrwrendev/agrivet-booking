@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { AppState } from "react-native";
 import React, {
   createContext,
   useCallback,
@@ -8,9 +9,11 @@ import React, {
   useState,
 } from "react";
 import { onUnauthorized } from "@/lib/api-client";
+import { setRealtimeToken, setRealtimeTokenProvider, startRealtime, stopRealtime } from "@/lib/realtime";
 import {
   changePasswordRequest,
   fetchCurrentUser,
+  fetchRealtimeTokenRequest,
   loginRequest,
   logoutRequest,
   registerRequest,
@@ -80,6 +83,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const clearSession = useCallback(async () => {
     setLoggedOut(true);
     setUser(null);
+    setRealtimeToken(null);
     await AsyncStorage.removeItem(STORAGE_KEYS.AUTH_USER);
   }, []);
 
@@ -89,6 +93,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     return unsubscribe;
   }, [clearSession]);
+
+  const userId = user?.id ?? null;
+
+  // The realtime client asks for a fresh, realtime-scoped token before each
+  // reconnect; credentials are never persisted.
+  useEffect(() => {
+    setRealtimeTokenProvider(fetchRealtimeTokenRequest);
+    return () => setRealtimeTokenProvider(null);
+  }, []);
+
+  // One realtime connection per authenticated app session. Reconnects after
+  // backgrounding/network loss are handled by the client itself.
+  useEffect(() => {
+    if (!userId) {
+      stopRealtime();
+      return;
+    }
+    startRealtime();
+    return () => stopRealtime();
+  }, [userId]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active" && userId) startRealtime();
+    });
+    return () => subscription.remove();
+  }, [userId]);
 
   useEffect(() => {
     (async () => {
@@ -175,6 +206,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(async () => {
     setLoggedOut(true);
     setUser(null);
+    setRealtimeToken(null);
     await Promise.all([
       logoutRequest(),
       AsyncStorage.removeItem(STORAGE_KEYS.AUTH_USER),

@@ -7,6 +7,7 @@ import { CustomerDetailScreen } from "@/features/agent/customers/screens/custome
 import { BookingListScreen } from "@/features/agent/bookings/screens/booking-list-screen";
 import { BookingCreateScreen } from "@/features/agent/bookings/screens/booking-create-screen";
 import { BookingDetailScreen } from "@/features/agent/bookings/screens/booking-detail-screen";
+import { OrderSuccessScreen } from "@/features/orders/screens/order-success-screen";
 import { ProfileScreen } from "@/features/profile/screens/profile-screen";
 import { ProfileEditScreen } from "@/features/profile/screens/profile-edit-screen";
 import { ProfileChangePasswordScreen } from "@/features/profile/screens/profile-change-password-screen";
@@ -55,6 +56,11 @@ export function AgentNavigator() {
         options={{ gestureEnabled: false }}
       />
       <Stack.Screen name="BookingDetail" component={BookingDetailScreen} />
+      <Stack.Screen
+        name="OrderSuccess"
+        component={OrderSuccessScreen}
+        options={{ gestureEnabled: false }}
+      />
       <Stack.Screen
         name="CatalogProductDetail"
         component={CatalogProductDetailScreen}

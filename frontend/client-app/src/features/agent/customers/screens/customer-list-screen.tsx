@@ -6,6 +6,7 @@ import { Plus, Search, UserRound } from "lucide-react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuth } from "@/hooks/use-auth";
+import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { listCustomersForAgent } from "@/services/customer.service";
 import type { Customer } from "@/types/customer";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -54,6 +55,10 @@ export function CustomerListScreen() {
     setRefreshing(true);
     void load();
   }, [load]);
+
+  useRealtimeRefresh(["customers"], () => {
+    void load();
+  });
 
   const filtered = customers.filter((c) => {
     const q = query.trim().toLowerCase();

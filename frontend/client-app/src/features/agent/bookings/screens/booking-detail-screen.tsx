@@ -9,6 +9,7 @@ import {
   type RouteProp,
 } from "@react-navigation/native";
 import { useAuth } from "@/hooks/use-auth";
+import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import {
   getBookingForAgent,
   updateBookingStatus,
@@ -89,6 +90,10 @@ export function BookingDetailScreen() {
       void load();
     }, [load])
   );
+
+  useRealtimeRefresh(["bookings", "products"], () => {
+    void load();
+  });
 
   const productImageMap = useMemo(() => {
     const map = new Map<string, string | undefined>();

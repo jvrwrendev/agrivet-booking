@@ -10,6 +10,7 @@ import {
   getMeController,
   loginController,
   logoutController,
+  realtimeTokenController,
   registerController,
   resendVerificationEmailController,
   updateProfileController,
@@ -85,6 +86,8 @@ authRouter.post("/login", loginRateLimiter, loginController);
 authRouter.post("/logout", logoutController);
 
 authRouter.get("/me", getMeController);
+
+authRouter.get("/realtime-token", realtimeTokenController);
 
 authRouter.patch("/profile", updateProfileController);
 

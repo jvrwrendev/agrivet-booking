@@ -21,6 +21,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useAgentCart } from "@/hooks/use-agent-cart";
 import { listCustomersForAgent } from "@/services/customer.service";
 import { listProducts } from "@/services/product.service";
+import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { createBookingForAgent } from "@/services/booking.service";
 import type { Customer } from "@/types/customer";
 import type { Product } from "@/types/product";
@@ -33,8 +34,6 @@ import { LoadingState } from "@/components/shared/loading-state";
 import { ProductGridSkeleton } from "@/components/shared/product-grid-skeleton";
 import { ProductImage } from "@/components/shared/product-image";
 import { ProductDetailsSheet } from "@/components/shared/product-details-sheet";
-import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
-import { ConfirmationDialog } from "@/components/shared/confirmation-dialog";
 import { ProductCard } from "@/components/shared/product-card";
 import { CategoryPickerModal } from "@/components/shared/category-picker-modal";
 import { ProductSearchBar } from "@/components/shared/product-search-bar";
@@ -75,11 +74,8 @@ export function BookingCreateScreen() {
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmedReference, setConfirmedReference] = useState<string | null>(
-    null
-  );
+  const submittingRef = useRef(false);
 
   const agentId = user?.agentId ?? "";
   const hydratedCart = useRef(false);
@@ -122,6 +118,10 @@ export function BookingCreateScreen() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agentId]);
+
+  useRealtimeRefresh(["products", "customers"], () => {
+    void listProducts().then(setProducts).catch(() => {});
+  });
 
   const filteredCustomers = useMemo(() => {
     const q = customerQuery.trim().toLowerCase();
@@ -167,9 +167,10 @@ export function BookingCreateScreen() {
   };
 
   const submitBooking = async () => {
-    if (submitting || !cart.customer || cart.items.length === 0) {
+    if (submittingRef.current || !cart.customer || cart.items.length === 0) {
       return;
     }
+    submittingRef.current = true;
     setSubmitting(true);
     setError(null);
     try {
@@ -181,14 +182,14 @@ export function BookingCreateScreen() {
         notes: notes.trim() || undefined,
       });
       cart.clear();
-      setConfirmedReference(booking.reference);
+      navigation.replace("OrderSuccess", { kind: "agent", order: booking });
     } catch (err) {
       const message =
         err instanceof Error
           ? err.message
           : "Failed to create booking. Please try again.";
       setError(message || "Failed to create booking. Please try again.");
-    } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -517,7 +518,10 @@ export function BookingCreateScreen() {
                 fullWidth
                 loading={submitting}
                 disabled={!cart.customer || cart.items.length === 0}
-                onPress={() => setConfirmSubmit(true)}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  void submitBooking();
+                }}
               />
               <Button
                 label="Discard"
@@ -541,36 +545,6 @@ export function BookingCreateScreen() {
         onAdd={onAddFromDetails}
       />
 
-      <ConfirmationDialog
-        visible={confirmSubmit}
-        title="Submit booking?"
-        description="Please confirm that the customer, products, and quantities are correct before creating this booking."
-        confirmLabel={submitting ? "Submitting..." : "Submit Booking"}
-        cancelLabel="Cancel"
-        presentation="drawer"
-        onConfirm={() => {
-          if (submitting) return;
-          setConfirmSubmit(false);
-          Keyboard.dismiss();
-          setTimeout(() => {
-            void submitBooking();
-          }, 280);
-        }}
-        onCancel={() => {
-          if (!submitting) setConfirmSubmit(false);
-        }}
-      />
-      <LoadingOverlay
-        visible={submitting || confirmedReference !== null}
-        message={submitting ? "Creating your booking..." : "Booking confirmed"}
-        success={confirmedReference !== null}
-        successMessage={confirmedReference ? `Booking ${confirmedReference} confirmed` : "Booking confirmed"}
-        onSuccessComplete={() => {
-          if (!confirmedReference) return;
-          setConfirmedReference(null);
-          navigation.goBack();
-        }}
-      />
     </SafeAreaView>
   );
 }

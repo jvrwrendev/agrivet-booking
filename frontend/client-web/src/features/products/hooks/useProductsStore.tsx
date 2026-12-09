@@ -10,6 +10,7 @@ import {
 import { toast } from "sonner";
 
 import { ApiError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/features/realtime/RealtimeProvider";
 import { PAGE_SIZE_DEFAULT } from "@/lib/constants";
 import { useDebounce } from "@/hooks/usePermissions";
 import type { Product, ProductFormValues } from "@/types/product";
@@ -154,6 +155,10 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refresh = useCallback(() => load(page, pageSize), [load, page, pageSize]);
+
+  useRealtimeRefresh("products", () => {
+    void refresh();
+  });
 
   const addProduct = useCallback(
     async (values: ProductFormValues) => {

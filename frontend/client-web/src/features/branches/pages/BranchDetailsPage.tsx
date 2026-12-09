@@ -26,6 +26,7 @@ import type { Booking } from "@/types/booking";
 import type { InventoryTransaction } from "@/types/inventory";
 import { listBookings } from "@/features/bookings/services/bookings.service";
 import { listInventoryTransactions, toInventoryTransaction } from "@/features/inventory/services/inventory.service";
+import { useRealtimeRefresh } from "@/features/realtime/RealtimeProvider";
 import { useBranchesStore } from "../hooks/useBranchesStore";
 import { BranchEditDialog } from "../components/BranchEditDialog";
 
@@ -84,6 +85,11 @@ export function BranchDetailsPage() {
   }, [id]);
 
   useEffect(() => { void loadBookings(); void loadTransactions(); }, [loadBookings, loadTransactions]);
+
+  useRealtimeRefresh(["bookings", "inventory"], () => {
+    void loadBookings();
+    void loadTransactions();
+  });
 
   if (loading && !branch) return <EntityDetailSkeleton />;
   if (!branch) return <NotFound title="Branch not found" backHref="/branches" />;

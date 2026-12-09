@@ -37,6 +37,8 @@ export function createAgentLocationService(): LocationService {
     emit(data.locations ?? []);
   };
 
+  let socketConnected = false;
+
   const ensureSocket = () => {
     if (socket) return;
     socket = io("/", {
@@ -63,7 +65,16 @@ export function createAgentLocationService(): LocationService {
       }
     });
 
+    socket.on("connect", () => {
+      socketConnected = true;
+    });
+
+    socket.on("disconnect", () => {
+      socketConnected = false;
+    });
+
     socket.on("connect_error", () => {
+      socketConnected = false;
       // Polling fallback keeps UI usable if websocket fails.
     });
   };
@@ -71,7 +82,8 @@ export function createAgentLocationService(): LocationService {
   const ensurePolling = () => {
     if (pollTimer) return;
     pollTimer = setInterval(() => {
-      void refresh().catch(() => undefined);
+      // Only fall back to polling while the realtime channel is down.
+      if (!socketConnected) void refresh().catch(() => undefined);
     }, 15000);
   };
 

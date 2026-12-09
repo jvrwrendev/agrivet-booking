@@ -1,0 +1,13 @@
+BEGIN;
+
+-- Delete Agent order records
+DELETE FROM public.booking_status_history;
+DELETE FROM public.booking_items;
+DELETE FROM public.bookings;
+
+-- Delete Branch order records
+DELETE FROM public.branch_order_status_history;
+DELETE FROM public.branch_order_items;
+DELETE FROM public.branch_orders;
+
+COMMIT;

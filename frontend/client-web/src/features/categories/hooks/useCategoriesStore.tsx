@@ -10,6 +10,7 @@ import {
 import { toast } from "sonner";
 
 import { ApiError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/features/realtime/RealtimeProvider";
 import { PAGE_SIZE_DEFAULT } from "@/lib/constants";
 import { useDebounce } from "@/hooks/usePermissions";
 import type { Category, CategoryFormValues } from "@/types/category";
@@ -139,6 +140,10 @@ export function CategoriesProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refresh = useCallback(() => load(page, pageSize), [load, page, pageSize]);
+
+  useRealtimeRefresh("categories", () => {
+    void refresh();
+  });
 
   const refreshOptions = useCallback(async () => {
     await loadOptions();

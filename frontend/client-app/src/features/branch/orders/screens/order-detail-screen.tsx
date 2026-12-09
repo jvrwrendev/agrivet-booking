@@ -5,6 +5,7 @@ import { useNavigation, useRoute, type RouteProp } from "@react-navigation/nativ
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { AlertCircle, Calendar, Package, Store, UserCheck } from "lucide-react-native";
 import { useAuth } from "@/hooks/use-auth";
+import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { getOrderForBranch, updateBranchOrderStatus } from "@/services/branch-order.service";
 import { listProducts } from "@/services/product.service";
 import type { BranchOrder } from "@/types/branch-order";
@@ -93,6 +94,10 @@ export function OrderDetailScreen() {
       cancelled = true;
     };
   }, [route.params.orderId, user?.branchId, reloadKey]);
+
+  useRealtimeRefresh(["branch-orders", "products"], () => {
+    setReloadKey((k) => k + 1);
+  });
 
   const productImageMap = useMemo(() => {
     const map = new Map<string, string | undefined>();

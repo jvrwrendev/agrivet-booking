@@ -10,6 +10,7 @@ import {
 import { toast } from "sonner";
 
 import { ApiError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/features/realtime/RealtimeProvider";
 import type { Agent, AgentFormValues } from "@/types/agent";
 import {
   createAgent as createAgentRequest,
@@ -110,6 +111,10 @@ export function AgentsProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
+
+  useRealtimeRefresh("agents", () => {
+    void refresh();
+  });
 
   const value = useMemo<AgentsContextValue>(
     () => ({

@@ -29,6 +29,7 @@ import {
   YAxis,
 } from "recharts";
 import { toast } from "sonner";
+import { useRealtimeRefresh } from "@/features/realtime/RealtimeProvider";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { ChartCard } from "@/components/common/ChartCard";
@@ -266,6 +267,11 @@ export function ReportsPage() {
   }, [filters]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useRealtimeRefresh(
+    ["bookings", "branch-orders", "inventory", "products", "categories"],
+    () => { void load(); },
+  );
 
   const onFilter = (k: keyof ReportFilters, v: string) => {
     setFilters((prev) => ({ ...prev, [k]: !v || v === "all" ? undefined : v }));

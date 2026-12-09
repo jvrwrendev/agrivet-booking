@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/features/realtime/RealtimeProvider";
 import type { BranchOrder } from "@/types/branch-order";
 import { listBranchOrders } from "../services/branch-orders.service";
 
@@ -94,6 +95,10 @@ export function useBranchOrderList(
     resetPending.current = false;
     void load();
   }, [load, page]);
+
+  useRealtimeRefresh("branch-orders", () => {
+    void load();
+  });
 
   const changePageSize = useCallback((size: number) => {
     setPageSize(size);

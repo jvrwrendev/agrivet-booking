@@ -1,4 +1,4 @@
-import { ApiError, request } from "@/lib/api-client";
+import { ApiError, request, setBearerToken } from "@/lib/api-client";
 import type {
   AddressParts,
   AuthUser,
@@ -63,13 +63,18 @@ export async function loginRequest(
   code?: string;
 }> {
   try {
-    const data = await request<{ user: ApiUser }>("/auth/login", {
-      method: "POST",
-      body: {
-        email: credentials.email.trim().toLowerCase(),
-        password: credentials.password,
-      },
-    });
+    const data = await request<{ user: ApiUser; accessToken?: string }>(
+      "/auth/login",
+      {
+        method: "POST",
+        body: {
+          email: credentials.email.trim().toLowerCase(),
+          password: credentials.password,
+        },
+      }
+    );
+    // Keep the bearer fallback in memory for native WebSocket authentication.
+    setBearerToken(data.accessToken ?? null);
     return { success: true, user: toAuthUser(data.user) };
   } catch (error) {
     return {
@@ -202,10 +207,25 @@ export async function changePasswordRequest(
   }
 }
 
+/**
+ * Mints a short-lived, realtime-scoped token from the current session cookie.
+ * The token cannot be used against REST endpoints (the API rejects it there).
+ */
+export async function fetchRealtimeTokenRequest(): Promise<string | null> {
+  try {
+    const data = await request<{ token: string }>("/auth/realtime-token");
+    return data.token;
+  } catch {
+    return null;
+  }
+}
+
 export async function logoutRequest(): Promise<void> {
   try {
     await request("/auth/logout", { method: "POST" });
   } catch {
     // Best-effort: the local session is cleared regardless.
+  } finally {
+    setBearerToken(null);
   }
 }

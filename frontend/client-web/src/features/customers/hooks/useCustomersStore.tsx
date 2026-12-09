@@ -10,6 +10,7 @@ import {
 import { toast } from "sonner";
 
 import { ApiError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/features/realtime/RealtimeProvider";
 import type { Customer, CustomerFormValues } from "@/types/customer";
 import {
   createCustomer as createCustomerRequest,
@@ -117,6 +118,10 @@ export function CustomersProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
+
+  useRealtimeRefresh("customers", () => {
+    void refresh();
+  });
 
   const value = useMemo<CustomersContextValue>(
     () => ({

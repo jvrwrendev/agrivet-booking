@@ -26,6 +26,7 @@ import type { Booking } from "@/types/booking";
 import type { InventoryTransaction } from "@/types/inventory";
 import { listBookings } from "@/features/bookings/services/bookings.service";
 import { listInventoryTransactions, toInventoryTransaction } from "@/features/inventory/services/inventory.service";
+import { useRealtimeRefresh } from "@/features/realtime/RealtimeProvider";
 import { useCustomersStore } from "../hooks/useCustomersStore";
 import { CustomerEditDialog } from "../components/CustomerEditDialog";
 
@@ -88,6 +89,10 @@ export function CustomerDetailsPage() {
   }, [bookings]);
 
   useEffect(() => { void loadBookings(); }, [loadBookings]);
+
+  useRealtimeRefresh(["bookings", "inventory"], () => {
+    void loadBookings();
+  });
   useEffect(() => { void loadTransactions(); }, [loadTransactions]);
 
   if (loading && !customer) return <EntityDetailSkeleton />;

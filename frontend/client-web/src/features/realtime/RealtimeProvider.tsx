@@ -69,6 +69,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isAuthenticated) return;
 
+    const timers = timersRef.current;
     let hasConnected = false;
     const socket: Socket = io("/", {
       path: "/socket.io",
@@ -108,8 +109,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       socket.off("connect", onConnect);
       socket.off("data:changed", onData);
       socket.disconnect();
-      for (const timer of timersRef.current.values()) clearTimeout(timer);
-      timersRef.current.clear();
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
     };
   }, [isAuthenticated, schedule]);
 

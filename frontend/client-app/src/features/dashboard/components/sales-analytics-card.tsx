@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { getAgentSalesAnalytics } from "@/services/analytics.service";
+import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import type {
   AgentSalesAnalytics,
   SalesAnalyticsPeriod,
@@ -21,8 +22,6 @@ const PERIODS: { key: SalesAnalyticsPeriod; label: string }[] = [
   { key: "weekly", label: "Weekly" },
   { key: "monthly", label: "Monthly" },
 ];
-
-const REFRESH_INTERVAL_MS = 30_000;
 
 interface SalesAnalyticsCardProps {
   /** Increment to request a refresh (e.g. from pull-to-refresh). */
@@ -68,17 +67,17 @@ export function SalesAnalyticsCard({
     []
   );
 
-  // Refresh when the tab regains focus and keep the numbers current while it
-  // stays open, so newly completed orders are reflected automatically.
+  // Refresh when the tab regains focus; live updates arrive over the
+  // realtime connection instead of continuous polling.
   useFocusEffect(
     useCallback(() => {
       void load(period);
-      const timer = setInterval(() => {
-        void load(period, { silent: true });
-      }, REFRESH_INTERVAL_MS);
-      return () => clearInterval(timer);
     }, [load, period])
   );
+
+  useRealtimeRefresh(["bookings", "branch-orders"], () => {
+    void load(period, { silent: true });
+  });
 
   // Pull-to-refresh from the dashboard.
   useEffect(() => {

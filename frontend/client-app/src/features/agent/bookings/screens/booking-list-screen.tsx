@@ -6,6 +6,7 @@ import { Plus, Search } from "lucide-react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuth } from "@/hooks/use-auth";
+import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { listBookingsForAgent } from "@/services/booking.service";
 import type { Booking } from "@/types/booking";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -53,6 +54,10 @@ export function BookingListScreen() {
     setRefreshing(true);
     void load();
   }, [load]);
+
+  useRealtimeRefresh("bookings", () => {
+    void load();
+  });
 
   const normalizedQuery = query.trim().toLowerCase();
 
