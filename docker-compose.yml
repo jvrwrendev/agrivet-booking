@@ -1,0 +1,71 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: agrivet
+      POSTGRES_PASSWORD: agrivet
+      POSTGRES_DB: agrivet_booking
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - agrivet-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agrivet -d agrivet_booking"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./api
+    restart: unless-stopped
+    env_file:
+      - path: ./api/.env
+        required: false
+    environment:
+      NODE_ENV: development
+      PORT: 4000
+      # A container's localhost is itself, so use the Compose database host by
+      # default. Set DATABASE_URL in api/.env to override it.
+      DATABASE_URL: ${DATABASE_URL:-postgresql://agrivet:agrivet@db:5432/agrivet_booking?schema=public}
+      JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-before-production}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173,http://127.0.0.1:5173}
+      # tsx watch needs polling in some bind-mounted/Docker environments.
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "${API_PORT:-4001}:4000"
+    volumes:
+      - api-node-modules:/app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  client-web:
+    build:
+      context: ./frontend/client-web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      VITE_API_TARGET: http://api:4000
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "${WEB_PORT:-5174}:5173"
+    volumes:
+      - ./frontend/client-web/src:/app/src
+      - ./frontend/client-web/public:/app/public
+      - client-web-node-modules:/app/node_modules
+    depends_on:
+      - api
+
+volumes:
+  agrivet-postgres:
+  api-node-modules:
+  client-web-node-modules:
