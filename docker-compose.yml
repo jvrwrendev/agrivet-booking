@@ -79,3 +79,9 @@ services:
         condition: service_healthy
     volumes:
       - pgadmin-data:/var/lib/pgadmin
+
+volumes:
+  agrivet-postgres:
+  api-node-modules:
+  client-web-node-modules:
+  pgadmin-data:
