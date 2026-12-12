@@ -1,0 +1,611 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  AGENT
+  BRANCH
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+enum CategoryStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum SupplierStatus {
+  ACTIVE
+  INACTIVE
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}enum BranchStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CustomerStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+  OUT_OF_STOCK
+}
+
+enum StockStatus {
+  IN_STOCK
+  LOW_STOCK
+  CRITICAL
+  OUT_OF_STOCK
+}
+
+enum InventoryTransactionType {
+  STOCK_IN
+  STOCK_OUT
+  ADJUSTMENT
+  TRANSFER
+  RESERVATION
+  RELEASE
+  ORDER_COMMIT
+  ORDER_RELEASE
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  ASSIGNED
+  ADMIN_ACCEPTED
+  REVIEW_ORDER
+  CONFIRMED
+  PROCESSING
+  READY
+  READY_FOR_DELIVERY
+  DELIVERED
+  COMPLETED
+  CANCELLED
+  REJECTED
+}
+
+enum BranchOrderStatus {
+  PENDING
+  ACCEPTED
+  ASSIGNED
+  ADMIN_ACCEPTED
+  REVIEW_ORDER
+  PROCESSING
+  READY
+  READY_FOR_DELIVERY
+  RECEIVED
+  COMPLETED
+  REJECTED
+}
+
+model User {
+  id                         String                  @id @default(cuid())
+  name                       String
+  email                      String                  @unique
+  passwordHash               String
+  role                       Role
+  status                     AccountStatus           @default(ACTIVE)
+  emailVerified              DateTime?               @map("email_verified")
+  contactNumber              String?
+  address                    String?
+  addressParts               Json?
+  latitude                   Float?
+  longitude                  Float?
+  avatar                     String?
+  agentId                    String?                 @unique
+  branchId                   String?                 @unique
+  branch                     Branch?                 @relation("BranchAccount", fields: [branchId], references: [id], onDelete: Cascade)
+  approvedAt                 DateTime?
+  approvedById               String?
+  approvedByName             String?
+  declinedAt                 DateTime?
+  declineReason              String?
+  suspendedAt                DateTime?
+  suspendReason              String?
+  statusChangedAt            DateTime?
+  createdAt                  DateTime                @default(now())
+  updatedAt                  DateTime                @updatedAt
+  sessions                   Session[]
+  verificationCodes          EmailVerificationCode[]
+  inventoryTransactions      InventoryTransaction[]
+  assignedBookings           Booking[]               @relation("BookingAssignedAdmin")
+  assignedBookingActions     Booking[]               @relation("BookingAssignedBy")
+  assignedBranchOrders       BranchOrder[]           @relation("BranchOrderAssignedAdmin")
+  assignedBranchOrderActions BranchOrder[]           @relation("BranchOrderAssignedBy")
+  customers                  Customer[]              @relation("AgentCustomers")
+  agentLocation              AgentLocation?          @relation("AgentCurrentLocation")
+  agentLocationHistory       AgentLocationHistory[]  @relation("AgentLocationHistory")
+  auditLogs                  AuditLog[]              @relation("AuditActor")
+  loginHistory               LoginHistory[]          @relation("LoginHistoryUser")
+  notifications              Notification[]          @relation("NotificationRecipient")
+  updatedSystemSettings       SystemSetting[]         @relation("SystemSettingUpdater")
+  accountStatusHistory       AccountStatusHistory[]
+
+  @@map("users")
+}
+
+model AccountStatusHistory {
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  previousStatus AccountStatus?
+  status         AccountStatus
+  reason         String?
+  actorId        String?
+  actorName      String?
+  createdAt      DateTime      @default(now())
+
+  @@index([userId, createdAt])
+  @@map("account_status_history")
+}
+
+model Session {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ip        String?   @db.VarChar(45)
+  userAgent String?
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model EmailVerificationCode {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash   String   @map("code_hash")
+  expiresAt  DateTime @map("expires_at")
+  attempts   Int      @default(0)
+  lastSentAt DateTime @default(now()) @map("last_sent_at")
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@map("email_verification_codes")
+}
+
+model Customer {
+  id             String         @id @default(cuid())
+  fullName       String
+  contactNumber  String
+  gender         String?
+  address        String
+  addressParts   Json
+  latitude       Float?
+  longitude      Float?
+  agentId        String
+  agent          User           @relation("AgentCustomers", fields: [agentId], references: [id], onDelete: Cascade)
+  agentName      String
+  status         CustomerStatus @default(ACTIVE)
+  totalBookings  Int            @default(0)
+  totalPurchases Decimal        @default(0) @db.Decimal(12, 2)
+  notes          String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([agentId, fullName, contactNumber])
+  @@index([agentId, createdAt])
+  @@index([fullName])
+  @@map("customers")
+}
+
+model Category {
+  id          String         @id @default(cuid())
+  name        String         @unique
+  description String?
+  status      CategoryStatus @default(ACTIVE)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  products    Product[]
+
+  @@map("categories")
+}
+
+model Branch {
+  id            String                 @id
+  name          String
+  code          String?                @unique
+  manager       String?
+  contactNumber String?
+  address       String?
+  addressParts  Json?
+  latitude      Float?
+  longitude     Float?
+  status        BranchStatus           @default(ACTIVE)
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  account       User?                  @relation("BranchAccount")
+  transactions  InventoryTransaction[]
+  bookings      Booking[]
+  branchOrders  BranchOrder[]
+
+  @@map("branches")
+}
+
+model Supplier {
+  id            String         @id @default(cuid())
+  name          String         @unique
+  contactName   String?
+  contactNumber String?
+  address       String?
+  status        SupplierStatus @default(ACTIVE)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  products      Product[]
+
+  @@index([status])
+  @@map("suppliers")
+}
+
+model Product {
+  id                String                 @id @default(cuid())
+  name              String
+  sku               String                 @unique
+  categoryId        String?
+  category          Category?              @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  supplierId        String?
+  supplierRef       Supplier?              @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  brand             String?
+  description       String?
+  unit              String
+  costPrice         Decimal                @db.Decimal(12, 2)
+  sellingPrice      Decimal                @db.Decimal(12, 2)
+  stockQuantity     Int                    @default(0)
+  minimumStockLevel Int                    @default(0)
+  supplier          String?
+  status            ProductStatus          @default(ACTIVE)
+  stockStatus       StockStatus            @default(OUT_OF_STOCK)
+  image             String?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  inventory         InventoryStock[]
+  transactions      InventoryTransaction[]
+  bookingItems      BookingItem[]
+  branchOrderItems  BranchOrderItem[]
+
+  @@index([categoryId])
+  @@index([supplierId])
+  @@index([status])
+  @@map("products")
+}
+
+model InventoryStock {
+  id            String      @id @default(cuid())
+  productId     String      @unique
+  product       Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  currentStock  Int         @default(0)
+  reservedStock Int         @default(0)
+  minimumStock  Int         @default(0)
+  status        StockStatus @default(OUT_OF_STOCK)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([status])
+  @@map("inventory_stocks")
+}
+
+model InventoryTransaction {
+  id              String                   @id @default(cuid())
+  productId       String
+  product         Product                  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  branchId        String
+  branch          Branch                   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  type            InventoryTransactionType
+  quantity        Int
+  previousStock   Int
+  newStock        Int
+  reason          String
+  performedById   String?
+  performedBy     User?                    @relation(fields: [performedById], references: [id], onDelete: Cascade)
+  performedByName String
+  referenceType   String?
+  referenceId     String?
+  createdAt       DateTime                 @default(now())
+
+  @@unique([referenceType, referenceId, productId, type])
+  @@index([productId, createdAt])
+  @@index([branchId, createdAt])
+  @@index([referenceType, referenceId])
+  @@map("inventory_transactions")
+}
+
+model Booking {
+  id                String                 @id @default(cuid())
+  reference         String                 @unique
+  customerId        String?
+  customerName      String
+  customerContact   String?
+  customerAddress   String?
+  agentId           String?
+  agentName         String
+  branchId          String
+  branch            Branch                 @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  branchName        String
+  bookingDate       DateTime
+  pickupDate        DateTime
+  subtotal          Decimal                @db.Decimal(12, 2)
+  discount          Decimal                @default(0) @db.Decimal(12, 2)
+  totalAmount       Decimal                @db.Decimal(12, 2)
+  depositPercent    Decimal?               @db.Decimal(5, 2)
+  depositRequired   Decimal?               @db.Decimal(12, 2)
+  depositPaid       Decimal                @default(0) @db.Decimal(12, 2)
+  depositPaidAt     DateTime?
+  depositReference  String?
+  status            BookingStatus          @default(PENDING)
+  notes             String?
+  assignedAdminId   String?
+  assignedAdmin     User?                  @relation("BookingAssignedAdmin", fields: [assignedAdminId], references: [id], onDelete: Cascade)
+  assignedAdminName String?
+  assignedById      String?
+  assignedBy        User?                  @relation("BookingAssignedBy", fields: [assignedById], references: [id], onDelete: Cascade)
+  assignedByName    String?
+  assignmentDate    DateTime?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  items             BookingItem[]
+  statusHistory     BookingStatusHistory[]
+
+  @@index([status, createdAt])
+  @@index([branchId, createdAt])
+  @@index([agentId, createdAt])
+  @@index([assignedAdminId])
+  @@index([bookingDate])
+  @@map("bookings")
+}
+
+model BookingItem {
+  id          String   @id @default(cuid())
+  bookingId   String
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productName String
+  sku         String
+  quantity    Int
+  unitPrice   Decimal  @db.Decimal(12, 2)
+  costPrice   Decimal? @db.Decimal(12, 2)
+  subtotal    Decimal  @db.Decimal(12, 2)
+  createdAt   DateTime @default(now())
+
+  @@index([bookingId])
+  @@index([productId])
+  @@map("booking_items")
+}
+
+model BookingStatusHistory {
+  id         String         @id @default(cuid())
+  bookingId  String
+  booking    Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  fromStatus BookingStatus?
+  toStatus   BookingStatus
+  label      String
+  byName     String
+  createdAt  DateTime       @default(now())
+
+  @@index([bookingId, createdAt])
+  @@map("booking_status_history")
+}
+
+model BranchOrder {
+  id                String                     @id @default(cuid())
+  reference         String                     @unique
+  branchId          String
+  branch            Branch                     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  branchName        String
+  branchManager     String?
+  branchContact     String?
+  branchAddress     String?
+  orderDate         DateTime
+  subtotal          Decimal                    @db.Decimal(12, 2)
+  discount          Decimal                    @default(0) @db.Decimal(12, 2)
+  totalAmount       Decimal                    @db.Decimal(12, 2)
+  status            BranchOrderStatus          @default(PENDING)
+  notes             String?
+  assignedAdminId   String?
+  assignedAdmin     User?                      @relation("BranchOrderAssignedAdmin", fields: [assignedAdminId], references: [id], onDelete: Cascade)
+  assignedAdminName String?
+  assignedById      String?
+  assignedBy        User?                      @relation("BranchOrderAssignedBy", fields: [assignedById], references: [id], onDelete: Cascade)
+  assignedByName    String?
+  assignmentDate    DateTime?
+  createdAt         DateTime                   @default(now())
+  updatedAt         DateTime                   @updatedAt
+  items             BranchOrderItem[]
+  statusHistory     BranchOrderStatusHistory[]
+
+  @@index([status, createdAt])
+  @@index([branchId, createdAt])
+  @@index([assignedAdminId])
+  @@index([orderDate])
+  @@map("branch_orders")
+}
+
+model BranchOrderItem {
+  id            String      @id @default(cuid())
+  branchOrderId String
+  branchOrder   BranchOrder @relation(fields: [branchOrderId], references: [id], onDelete: Cascade)
+  productId     String?
+  product       Product?    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productName   String
+  sku           String
+  quantity      Int
+  unitPrice     Decimal     @db.Decimal(12, 2)
+  costPrice     Decimal?    @db.Decimal(12, 2)
+  subtotal      Decimal     @db.Decimal(12, 2)
+  createdAt     DateTime    @default(now())
+
+  @@index([branchOrderId])
+  @@index([productId])
+  @@map("branch_order_items")
+}
+
+model BranchOrderStatusHistory {
+  id            String             @id @default(cuid())
+  branchOrderId String
+  branchOrder   BranchOrder        @relation(fields: [branchOrderId], references: [id], onDelete: Cascade)
+  fromStatus    BranchOrderStatus?
+  toStatus      BranchOrderStatus
+  label         String
+  byName        String
+  createdAt     DateTime           @default(now())
+
+  @@index([branchOrderId, createdAt])
+  @@map("branch_order_status_history")
+}
+
+enum AgentTrackingStatus {
+  ONLINE
+  INACTIVE
+  OFFLINE
+  GPS_UNAVAILABLE
+}
+
+model AgentLocation {
+  id             String              @id @default(cuid())
+  agentId        String              @unique
+  agent          User                @relation("AgentCurrentLocation", fields: [agentId], references: [id], onDelete: Cascade)
+  latitude       Decimal?            @db.Decimal(10, 7)
+  longitude      Decimal?            @db.Decimal(10, 7)
+  accuracy       Float?
+  speed          Float?
+  heading        Float?
+  locationLabel  String?
+  trackingStatus AgentTrackingStatus @default(OFFLINE)
+  isTracking     Boolean             @default(false)
+  gpsAvailable   Boolean             @default(true)
+  lastSeenAt     DateTime?
+  recordedAt     DateTime            @default(now())
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  history        AgentLocationHistory[]
+
+  @@index([trackingStatus, lastSeenAt])
+  @@map("agent_locations")
+}
+
+model AgentLocationHistory {
+  id            String               @id @default(cuid())
+  agentId       String
+  agent         User                 @relation("AgentLocationHistory", fields: [agentId], references: [id], onDelete: Cascade)
+  currentId     String?
+  current       AgentLocation?       @relation(fields: [currentId], references: [id], onDelete: Cascade)
+  latitude      Decimal              @db.Decimal(10, 7)
+  longitude     Decimal              @db.Decimal(10, 7)
+  accuracy      Float?
+  speed         Float?
+  heading       Float?
+  locationLabel String?
+  status        AgentTrackingStatus  @default(ONLINE)
+  recordedAt    DateTime             @default(now())
+  createdAt     DateTime             @default(now())
+
+  @@index([agentId, recordedAt])
+  @@index([recordedAt])
+  @@map("agent_location_history")
+}
+
+model SystemSetting {
+  id          String   @id @default("global")
+  general     Json?
+  booking     Json?
+  inventory   Json?
+  system      Json?
+  tracking    Json?
+  appearance  Json?
+  version     Int      @default(1)
+  updatedById String?
+  updatedBy   User?    @relation("SystemSettingUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("system_settings")
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  actorId        String?
+  actor          User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actorName      String
+  actorRole      String?
+  action         String
+  module         String
+  entityType     String?
+  entityId       String?
+  description    String
+  status         String   @default("SUCCESS")
+  previousValues Json?
+  newValues      Json?
+  ipAddress      String?  @db.VarChar(45)
+  userAgent      String?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([module, action, createdAt])
+  @@index([entityType, entityId])
+  @@index([status, createdAt])
+  @@map("audit_logs")
+}
+
+model LoginHistory {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation("LoginHistoryUser", fields: [userId], references: [id], onDelete: SetNull)
+  email     String
+  success   Boolean
+  reason    String?
+  sessionId String?
+  ipAddress String?  @db.VarChar(45)
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([email, createdAt])
+  @@index([success, createdAt])
+  @@map("login_history")
+}
+
+model Notification {
+  id          String    @id @default(cuid())
+  recipientId String
+  recipient   User      @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  type        String
+  title       String
+  description String?
+  href        String?
+  payload     Json?
+  dedupeKey   String?
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([recipientId, dedupeKey])
+  @@index([recipientId, readAt, createdAt])
+  @@map("notifications")
+}
