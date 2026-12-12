@@ -12,7 +12,7 @@ const addressRefDto = z.object({
 
 const addressPartsDto = z.object({
   street: z.string().trim().min(1, "Street is required").max(220),
-  purok: z.string().trim().min(1, "Purok is required").max(120),
+  purok: z.string().trim().max(120).default(""),
   barangay: addressRefDto,
   city: addressRefDto,
   province: addressRefDto,

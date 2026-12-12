@@ -134,7 +134,6 @@ export function CustomerDetailScreen() {
 
   const addressComplete =
     Boolean(form.addressParts.street.trim()) &&
-    Boolean(form.addressParts.purok.trim()) &&
     Boolean(form.addressParts.barangay.name.trim()) &&
     Boolean(form.addressParts.city.name.trim()) &&
     Boolean(form.addressParts.province.name.trim()) &&
@@ -161,7 +160,7 @@ export function CustomerDetailScreen() {
           addressParts: {
             ...form.addressParts,
             street: form.addressParts.street.trim(),
-            purok: form.addressParts.purok.trim(),
+            purok: form.addressParts.purok.trim() || "Not specified",
           },
           coordinates: form.coordinates,
         },

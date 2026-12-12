@@ -75,7 +75,6 @@ export function CustomerAddScreen() {
 
   const addressComplete =
     Boolean(addressParts.street.trim()) &&
-    Boolean(addressParts.purok.trim()) &&
     Boolean(addressParts.barangay.name.trim()) &&
     Boolean(addressParts.city.name.trim()) &&
     Boolean(addressParts.province.name.trim()) &&
@@ -114,7 +113,7 @@ export function CustomerAddScreen() {
           addressParts: {
             ...addressParts,
             street: addressParts.street.trim(),
-            purok: addressParts.purok.trim(),
+            purok: addressParts.purok.trim() || "Not specified",
           },
           coordinates,
         },

@@ -357,7 +357,7 @@ export function AddressSelector({
         label="Purok"
         value={value.purok}
         onChangeText={(purok) => onChange({ ...value, purok })}
-        placeholder="e.g., Purok 5"
+        placeholder="Optional"
         editable={!disabled}
       />
 
