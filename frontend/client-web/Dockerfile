@@ -8,13 +8,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends tini \
 
 COPY package.json package-lock.json ./
 RUN npm install --include=optional
-# Rollup's optional Linux native binary is required by Vite at runtime.
 RUN npm install @rollup/rollup-linux-x64-gnu
 
-COPY tsconfig.json ./
-COPY vite.config.ts index.html tailwind.config.js postcss.config.js ./
-COPY public ./public
-COPY src ./src
+# Copy the full project so the container works without bind mounts.
+COPY . .
 
 ENV NODE_ENV=development
 EXPOSE 5173
