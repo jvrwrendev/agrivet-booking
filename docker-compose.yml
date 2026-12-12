@@ -30,7 +30,7 @@ services:
       # default. Set DATABASE_URL in api/.env to override it.
       DATABASE_URL: ${DATABASE_URL:-postgresql://agrivet:agrivet@db:5432/agrivet_booking?schema=public}
       JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-before-production}
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173,http://127.0.0.1:5173}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,http://localhost:5175,http://127.0.0.1:5175}
       # tsx watch needs polling in some bind-mounted/Docker environments.
       CHOKIDAR_USEPOLLING: "true"
     ports:
