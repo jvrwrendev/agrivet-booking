@@ -272,6 +272,7 @@ export function CustomerAddScreen() {
         onClose={() => setGenderOpen(false)}
         title="Gender"
         description="Select the customer's gender."
+        fullScreen
       >
         <View className="pt-1">
           {[

@@ -3,6 +3,7 @@ import { Prisma as PrismaNamespace } from "@prisma/client";
 import { Errors } from "../../lib/app-error.js";
 import { prisma } from "../../lib/prisma.js";
 import type {
+  BulkDeleteSuppliersDto,
   CreateSupplierDto,
   ListSuppliersQueryDto,
   UpdateSupplierDto,
@@ -219,4 +220,31 @@ export async function deleteSupplier(id: string): Promise<void> {
     });
     await tx.supplier.delete({ where: { id } });
   });
+}
+
+export async function bulkDeleteSuppliers(
+  input: BulkDeleteSuppliersDto,
+  actor: { role: string },
+): Promise<{ deleted: number }> {
+  if (actor.role !== "SUPER_ADMIN") {
+    throw Errors.forbidden("Only the system admin can bulk delete suppliers");
+  }
+
+  const ids = input.all
+    ? (await prisma.supplier.findMany({ select: { id: true } })).map(
+        (supplier) => supplier.id,
+      )
+    : Array.from(new Set(input.ids ?? []));
+
+  if (ids.length === 0) return { deleted: 0 };
+
+  await prisma.$transaction(async (tx) => {
+    await tx.product.updateMany({
+      where: { supplierId: { in: ids } },
+      data: { supplier: null },
+    });
+    await tx.supplier.deleteMany({ where: { id: { in: ids } } });
+  });
+
+  return { deleted: ids.length };
 }

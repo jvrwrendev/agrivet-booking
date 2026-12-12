@@ -130,3 +130,10 @@ export async function updateSupplier(
 export async function deleteSupplier(id: string): Promise<void> {
   await request<{ message: string }>(`/suppliers/${id}`, { method: "DELETE" });
 }
+
+export async function bulkDeleteSuppliers(input: { ids?: string[]; all?: boolean }): Promise<{ deleted: number; message: string }> {
+  return request<{ deleted: number; message: string }>("/suppliers/bulk-delete", {
+    method: "POST",
+    body: input,
+  });
+}

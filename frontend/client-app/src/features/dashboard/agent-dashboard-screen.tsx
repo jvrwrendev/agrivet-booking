@@ -198,13 +198,12 @@ export function AgentDashboardScreen() {
               <LocationTrackingIndicator />
             </View>
 
-            <View className="flex-row flex-wrap gap-3">
+            <View className="flex-row flex-wrap gap-2">
               {loading && bookings.length === 0
                 ? Array.from({ length: 4 }).map((_, i) => (
-                    <View key={i} className="min-w-[45%] flex-1 rounded-2xl border border-border bg-card p-4">
-                      <Skeleton className="h-4 w-20 rounded-sm" />
-                      <Skeleton className="mt-3 h-7 w-14 rounded-sm" />
-                      <Skeleton className="mt-2 h-3 w-24 rounded-sm" />
+                    <View key={i} className="min-w-[45%] h-[70px] rounded-2xl border border-border bg-card p-2.5">
+                      <Skeleton className="h-3 w-16 rounded-sm" />
+                      <Skeleton className="mt-2 h-6 w-10 rounded-sm" />
                     </View>
                   ))
                 : statCards.map((stat) => (
@@ -215,7 +214,7 @@ export function AgentDashboardScreen() {
                       tone={stat.tone}
                       icon={stat.icon}
                       onPress={stat.onPress}
-                      className="min-w-[45%]"
+                      className="min-w-[45%] h-[70px]"
                     />
                   ))}
             </View>

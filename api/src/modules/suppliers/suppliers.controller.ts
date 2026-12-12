@@ -3,6 +3,7 @@ import { sendSuccess } from "../../lib/api-response.js";
 import type { AuthenticatedRequest } from "../auth/auth.types.js";
 import * as suppliersService from "./suppliers.service.js";
 import type {
+  BulkDeleteSuppliersDto,
   CreateSupplierDto,
   ListSuppliersQueryDto,
   UpdateSupplierDto,
@@ -13,6 +14,10 @@ type SuppliersRequest<T = unknown> = AuthenticatedRequest<
   unknown,
   T
 >;
+
+function actor(req: AuthenticatedRequest) {
+  return { id: req.user.id, name: req.user.name, role: req.user.role };
+}
 
 export const listSuppliersController = asyncHandler(
   async (req: SuppliersRequest, res) => {
@@ -50,5 +55,18 @@ export const deleteSupplierController = asyncHandler(
   async (req: AuthenticatedRequest<{ id: string }>, res) => {
     await suppliersService.deleteSupplier(req.params.id);
     return sendSuccess(res, { message: "Supplier deleted successfully" });
+  },
+);
+
+export const bulkDeleteSuppliersController = asyncHandler(
+  async (
+    req: AuthenticatedRequest<Record<string, never>, unknown, BulkDeleteSuppliersDto>,
+    res,
+  ) => {
+    const result = await suppliersService.bulkDeleteSuppliers(req.body, actor(req));
+    return sendSuccess(res, {
+      ...result,
+      message: `${result.deleted} supplier(s) deleted`,
+    });
   },
 );

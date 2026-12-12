@@ -1,5 +1,17 @@
 import { z } from "zod";
 
+export const bulkDeleteSuppliersDto = z
+  .object({
+    ids: z.array(z.string().trim().min(1).max(100)).max(500).optional(),
+    all: z.boolean().optional(),
+  })
+  .refine(
+    (d) => d.all === true || (Array.isArray(d.ids) && d.ids.length > 0),
+    { message: "Provide ids or set all to true" },
+  );
+
+export type BulkDeleteSuppliersDto = z.infer<typeof bulkDeleteSuppliersDto>;
+
 export const supplierParamsDto = z.object({
   id: z.string().min(1, "Supplier id is required").max(100),
 });

@@ -11,10 +11,13 @@ import {
   Trash2,
   User,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable, type DataTableColumn } from "@/components/common/DataTable";
+import { TypedConfirmDialog } from "@/components/common/TypedConfirmDialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,9 +47,11 @@ import { usePermissions } from "@/hooks/usePermissions";
 import type { Supplier } from "@/types/supplier";
 import { useSuppliersStore } from "../hooks/useSuppliersStore";
 import { SupplierAddDialog } from "../components/SupplierAddDialog";
+import { bulkDeleteSuppliers } from "../services/suppliers.service";
 
 export function SuppliersListPage() {
   const { can } = usePermissions();
+  const isSuperAdmin = can("suppliers.delete") && can("suppliers.create") && can("suppliers.update");
   const {
     suppliers,
     total,
@@ -67,8 +72,82 @@ export function SuppliersListPage() {
   const [deleting, setDeleting] = useState<Supplier | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [viewing, setViewing] = useState<Supplier | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteMode, setDeleteMode] = useState<"selected" | "all">("selected");
+  const [deletingBulk, setDeletingBulk] = useState(false);
+
+  const pageIds = suppliers.map((s) => s.id);
+  const allOnPageSelected =
+    pageIds.length > 0 && pageIds.every((id) => selectedIds.has(id));
+  const someOnPageSelected = pageIds.some((id) => selectedIds.has(id));
+
+  const toggleOne = (id: string, checked: boolean) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+  const toggleAllOnPage = (checked: boolean) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      for (const id of pageIds) {
+        if (checked) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  };
+
+  const openDelete = (mode: "selected" | "all") => {
+    setDeleteMode(mode);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleBulkDelete = async () => {
+    setDeletingBulk(true);
+    try {
+      const res = await bulkDeleteSuppliers(
+        deleteMode === "all" ? { all: true } : { ids: Array.from(selectedIds) },
+      );
+      toast.success(res.message || "Suppliers deleted");
+      setSelectedIds(new Set());
+      setDeleteDialogOpen(false);
+      await refresh();
+    } catch (e) {
+      toast.error("Delete failed", {
+        description: e instanceof Error ? e.message : "Could not delete suppliers.",
+      });
+    } finally {
+      setDeletingBulk(false);
+    }
+  };
 
   const columns: DataTableColumn<Supplier>[] = [
+    ...(isSuperAdmin
+      ? [
+          {
+            id: "select",
+            header: (
+              <Checkbox
+                checked={allOnPageSelected ? true : someOnPageSelected ? "indeterminate" : false}
+                onCheckedChange={(checked) => toggleAllOnPage(Boolean(checked))}
+                aria-label="Select all suppliers on this page"
+              />
+            ),
+            cell: (supplier: Supplier) => (
+              <Checkbox
+                checked={selectedIds.has(supplier.id)}
+                onCheckedChange={(checked) => toggleOne(supplier.id, Boolean(checked))}
+                aria-label={`Select ${supplier.name}`}
+              />
+            ),
+            className: "w-10",
+          },
+        ]
+      : []),
     {
       id: "name",
       header: "Supplier",
@@ -201,12 +280,34 @@ export function SuppliersListPage() {
         description="Manage the suppliers that products can be linked to."
         breadcrumbs={[{ label: "Operations" }, { label: "Suppliers" }]}
         actions={
-          can("suppliers.create") && (
-            <Button onClick={() => setAddOpen(true)}>
-              <Plus className="h-4 w-4" />
-              Add Supplier
-            </Button>
-          )
+          <div className="flex items-center gap-2">
+            {isSuperAdmin && selectedIds.size > 0 && (
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => openDelete("selected")}
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete {selectedIds.size} Selected
+              </Button>
+            )}
+            {isSuperAdmin && total > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => openDelete("all")}
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete All
+              </Button>
+            )}
+            {can("suppliers.create") && (
+              <Button onClick={() => setAddOpen(true)}>
+                <Plus className="h-4 w-4" />
+                Add Supplier
+              </Button>
+            )}
+          </div>
         }
       />
 
@@ -308,6 +409,20 @@ export function SuppliersListPage() {
         </DialogContent>
       </Dialog>
 
+      <TypedConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title={deleteMode === "all" ? "Delete all suppliers?" : `Delete ${selectedIds.size} selected supplier(s)?`}
+        description={
+          deleteMode === "all"
+            ? "This will permanently delete all suppliers. Products linked to them will become unassigned."
+            : "This will permanently delete the selected suppliers. Products linked to them will become unassigned."
+        }
+        confirmationText="confirm delete"
+        confirmLabel={deleteMode === "all" ? "Delete All" : "Delete Selected"}
+        loading={deletingBulk}
+        onConfirm={handleBulkDelete}
+      />
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(open) => !open && setDeleting(null)}

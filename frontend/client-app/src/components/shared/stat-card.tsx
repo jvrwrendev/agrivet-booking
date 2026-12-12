@@ -27,45 +27,45 @@ const chipToneClass: Record<Tone, string> = {
 export function StatCard({
   label,
   value,
-  hint,
+  hint: _hint,
   tone = "default",
   icon,
   className,
   onPress,
 }: StatCardProps) {
   const content = (
-    <>
-      <View className="flex-row items-start justify-between gap-2">
+    <View className="flex-row items-center gap-3">
+      {icon ? (
+        <View
+          className={`h-10 w-10 shrink-0 items-center justify-center rounded-lg ${chipToneClass[tone]}`}
+        >
+          {icon}
+        </View>
+      ) : null}
+      <View className="flex-1">
         <Text
           variant="small"
           tone="muted"
-          className="flex-1"
+          className="text-[10px] font-medium uppercase tracking-wide"
           numberOfLines={1}
         >
           {label}
         </Text>
-        {icon ? (
-          <View
-            className={`h-7 w-7 shrink-0 items-center justify-center rounded-lg ${chipToneClass[tone]}`}
-          >
-            {icon}
-          </View>
-        ) : null}
-      </View>
-      <Text variant="h3" weight="bold" className="mt-1">
-        {value}
-      </Text>
-      {hint ? (
-        <Text variant="small" tone="muted" className="mt-0.5">
-          {hint}
+        <Text variant="h3" weight="bold" className="leading-6">
+          {value}
         </Text>
-      ) : null}
-    </>
+      </View>
+      <View className="h-8 w-1 rounded-full bg-primary" />
+    </View>
   );
 
   if (!onPress) {
     return (
-      <Card className={`flex-1 p-3 ${className ?? ""}`}>{content}</Card>
+      <View className={`flex-1 ${className ?? ""}`}>
+        <Card className="h-[70px] border border-border bg-white p-3 shadow-none">
+          {content}
+        </Card>
+      </View>
     );
   }
 
@@ -74,9 +74,13 @@ export function StatCard({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Open ${label}`}
-      className={`flex-1 active:opacity-80 ${className ?? ""}`}
+      className={`flex-1 active:opacity-75 ${className ?? ""}`}
     >
-      <Card className="h-full p-3">{content}</Card>
+      <View className="h-[70px]">
+        <Card className="h-full border border-border bg-white p-3 shadow-none">
+          {content}
+        </Card>
+      </View>
     </Pressable>
   );
 }

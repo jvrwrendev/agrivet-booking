@@ -6,6 +6,7 @@ import {
   validateQuery,
 } from "../../middleware/validation.middleware.js";
 import {
+  bulkDeleteSuppliersController,
   createSupplierController,
   deleteSupplierController,
   getSupplierController,
@@ -13,6 +14,7 @@ import {
   updateSupplierController,
 } from "./suppliers.controller.js";
 import {
+  bulkDeleteSuppliersDto,
   createSupplierDto,
   listSuppliersQueryDto,
   supplierParamsDto,
@@ -52,4 +54,11 @@ suppliersRouter.delete(
   "/:id",
   validateParams(supplierParamsDto),
   deleteSupplierController,
+);
+
+suppliersRouter.post(
+  "/bulk-delete",
+  requireRole("SUPER_ADMIN"),
+  validateBody(bulkDeleteSuppliersDto),
+  bulkDeleteSuppliersController,
 );
