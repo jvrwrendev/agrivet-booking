@@ -243,7 +243,7 @@ export async function createProduct(
   await assertSkuAvailable(input.sku);
 
   const product = await prisma.$transaction(async (tx) => {
-    const branchId = await resolveBranchId(tx, input.branchId);
+    const branchId = await resolveBranchId(tx);
     const supplier = await resolveSupplierSelection(
       tx,
       input.supplierId,
@@ -334,7 +334,7 @@ export async function updateProduct(
 
     if (input.stockQuantity !== undefined && input.stockQuantity !== current.stockQuantity) {
       const row = await ensureStockRow(tx, id, newMinimum);
-      const auditBranchId = await resolveBranchId(tx, input.branchId);
+      const auditBranchId = await resolveBranchId(tx);
       const delta = input.stockQuantity - current.stockQuantity;
 
       if (delta > 0) {

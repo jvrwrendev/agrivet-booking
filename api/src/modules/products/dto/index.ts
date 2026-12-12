@@ -79,7 +79,6 @@ export const createProductDto = z.object({
   supplier: z.string().trim().max(255).optional(),
   status: z.enum(PRODUCT_STATUSES).default("ACTIVE"),
   image: imageSchema.nullable().optional(),
-  branchId: z.string().trim().max(100).optional(),
   reason: z.string().trim().max(500).optional(),
 });
 
@@ -105,8 +104,7 @@ export const updateProductDto = z
     supplier: z.string().trim().max(255).nullable().optional(),
     status: z.enum(PRODUCT_STATUSES).optional(),
     image: imageSchema.nullable().optional(),
-    branchId: z.string().trim().max(100).optional(),
-    reason: z.string().trim().max(500).optional(),
+      reason: z.string().trim().max(500).optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one field must be provided",

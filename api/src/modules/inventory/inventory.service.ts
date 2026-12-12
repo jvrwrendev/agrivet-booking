@@ -166,13 +166,26 @@ export async function resolveBranchId(
     select: { id: true },
   });
 
-  if (!branch) {
-    throw Errors.badRequest(
-      "No active branch is configured. Add a branch before managing stock.",
-    );
-  }
+  if (branch) return branch.id;
 
-  return branch.id;
+  const fallback = await tx.branch.findFirst({
+    orderBy: { createdAt: "asc" },
+    select: { id: true },
+  });
+
+  if (fallback) return fallback.id;
+
+  // Products and stock are global; if no branch exists yet, create a default
+  // branch record so product creation does not fail.
+  const created = await tx.branch.create({
+    data: {
+      id: "BR-DEFAULT",
+      name: "Default Branch",
+      status: "ACTIVE",
+    },
+    select: { id: true },
+  });
+  return created.id;
 }
 
 export async function ensureStockRow(
