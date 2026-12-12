@@ -41,7 +41,7 @@ export function createAgentLocationService(): LocationService {
 
   const ensureSocket = () => {
     if (socket) return;
-    socket = io("/", {
+    socket = io(import.meta.env.VITE_SOCKET_URL || "/", {
       path: "/socket.io",
       withCredentials: true,
       auth: { token: getBearerToken() },

@@ -71,7 +71,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 
     const timers = timersRef.current;
     let hasConnected = false;
-    const socket: Socket = io("/", {
+    const socket: Socket = io(import.meta.env.VITE_SOCKET_URL || "/", {
       path: "/socket.io",
       withCredentials: true,
       auth: { token: getBearerToken() },
