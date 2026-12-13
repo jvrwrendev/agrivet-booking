@@ -7,15 +7,18 @@
     "icon": "./assets/icon.png",
     "scheme": "agrivet",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "ph.agrivet.mobile",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Agrivet uses your location to show your current position to authorized administrators during active work sessions.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Agrivet uses your location in the background to keep your assigned administrators updated during active delivery or field work.",
-        "UIBackgroundModes": ["location"]
+        "UIBackgroundModes": [
+          "location"
+        ]
       }
     },
     "android": {
@@ -24,13 +27,15 @@
         "backgroundColor": "#FFFFFF"
       },
       "package": "ph.agrivet.mobile",
-      "edgeToEdgeEnabled": true,
       "permissions": [
-        "ACCESS_COARSE_LOCATION",
-        "ACCESS_FINE_LOCATION",
-        "ACCESS_BACKGROUND_LOCATION",
-        "FOREGROUND_SERVICE",
-        "FOREGROUND_SERVICE_LOCATION"
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.POST_NOTIFICATIONS"
       ]
     },
     "web": {
@@ -58,6 +63,11 @@
     ],
     "experiments": {
       "tsconfigPaths": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "ae88f323-55e7-463a-9f5b-492148e60770"
+      }
     }
   }
 }

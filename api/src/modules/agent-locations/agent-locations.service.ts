@@ -140,7 +140,7 @@ async function ensureAgent(userId: string) {
     where: { id: userId },
     select: { id: true, role: true, status: true },
   });
-  if (!user || user.role !== "AGENT" || user.status !== "ACTIVE") {
+  if (!user || user.role !== "AGENT" || (user.status !== "ACTIVE" && user.status !== "APPROVED")) {
     throw Errors.forbidden("Only active agents can update location");
   }
   return user;

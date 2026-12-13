@@ -1,3 +1,6 @@
+import { Loader2 } from "lucide-react";
+import { useState } from "react";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,7 +20,7 @@ interface ConfirmDialogProps {
   confirmText?: string;
   cancelText?: string;
   destructive?: boolean;
-  /** May be async; the dialog does not await it, so close the dialog yourself. */
+  /** May be async. The dialog stays open on failure and closes on success. */
   onConfirm: () => void | Promise<void>;
 }
 
@@ -31,8 +34,25 @@ export function ConfirmDialog({
   destructive = false,
   onConfirm,
 }: ConfirmDialogProps) {
+  const [loading, setLoading] = useState(false);
+
+  const handleConfirm = async () => {
+    if (loading) return;
+    setLoading(true);
+    try {
+      await onConfirm();
+      onOpenChange(false);
+    } catch {
+      // Keep the dialog open so the user can retry.
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog open={open} onOpenChange={(value) => {
+      if (!loading) onOpenChange(value);
+    }}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
@@ -41,16 +61,21 @@ export function ConfirmDialog({
           )}
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{cancelText}</AlertDialogCancel>
+          <AlertDialogCancel disabled={loading}>{cancelText}</AlertDialogCancel>
           <AlertDialogAction
-            onClick={onConfirm}
+            onClick={() => void handleConfirm()}
+            disabled={loading}
             className={
               destructive
                 ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                : undefined
+                : "bg-primary text-primary-foreground hover:bg-primary/90"
             }
           >
-            {confirmText}
+            {loading ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            ) : (
+              confirmText
+            )}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
