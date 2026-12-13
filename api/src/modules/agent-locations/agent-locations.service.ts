@@ -294,7 +294,7 @@ export async function setAgentTrackingState(
 
 export async function listAgentLocations(): Promise<AgentLocationView[]> {
   const agents = await prisma.user.findMany({
-    where: { role: "AGENT", status: "ACTIVE" },
+    where: { role: "AGENT", status: { in: ["ACTIVE", "APPROVED"] } },
     select: {
       id: true,
       name: true,
