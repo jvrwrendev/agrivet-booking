@@ -33,6 +33,10 @@ import {
 export function createApp(): Express {
   const app = express();
 
+  if (env.isProduction) {
+    app.set("trust proxy", 1);
+  }
+
   app.disable("x-powered-by");
 
   /**
