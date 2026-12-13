@@ -13,26 +13,20 @@ const envSchema = z.object({
   SEED_ADMIN_EMAIL: z.string().email().default("admin@agrivet.local"),
   SEED_ADMIN_PASSWORD: z.string().min(8).default("StrongPass!2026"),
 
-  NODEMAIL_USER: z
+  GMAIL_SENDER: z
     .string()
     .trim()
-    .email("NODEMAIL_USER must be a valid Gmail address"),
-  NODEMAIL_PASS: z
+    .email("GMAIL_SENDER must be a valid Gmail address"),
+  GMAIL_FROM_NAME: z.string().default("Agrivet Supply"),
+  GMAIL_CLIENT_ID: z.string().trim().min(1, "GMAIL_CLIENT_ID is required"),
+  GMAIL_CLIENT_SECRET: z
     .string()
-    .transform((value) => value.replace(/\s+/g, ""))
-    .pipe(z.string().min(1, "NODEMAIL_PASS is required")),
-  NODEMAIL_FROM_NAME: z.string().default("Agrivet Supply"),
-  // Optional SMTP overrides. Defaults are Gmail with STARTTLS on port 587.
-  NODEMAIL_HOST: z.string().trim().default("smtp.gmail.com"),
-  NODEMAIL_PORT: z.coerce.number().int().positive().default(587),
-  NODEMAIL_SECURE: z
+    .trim()
+    .min(1, "GMAIL_CLIENT_SECRET is required"),
+  GMAIL_REFRESH_TOKEN: z
     .string()
-    .default("false")
-    .transform((value) => value.toLowerCase() === "true"),
-  NODEMAIL_REQUIRE_TLS: z
-    .string()
-    .default("true")
-    .transform((value) => value.toLowerCase() === "true"),
+    .trim()
+    .min(1, "GMAIL_REFRESH_TOKEN is required"),
 
   EMAIL_VERIFICATION_TTL: z.string().regex(/^\d+[smhd]$/, "Invalid TTL").default("60s"),
 });
