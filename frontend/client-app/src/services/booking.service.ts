@@ -157,7 +157,11 @@ export async function listBookingsForAgent(
   // agentId was never backfilled.
   return agentId
     ? bookings.filter(
-        (booking) => !booking.agentId || booking.agentId === agentId
+        (booking) =>
+          !booking.agentId ||
+          booking.agentId === agentId ||
+          booking.agentId === `AGT-${agentId}` ||
+          agentId.endsWith(booking.agentId)
       )
     : bookings;
 }

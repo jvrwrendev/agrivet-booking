@@ -15,7 +15,6 @@ import { useRealtimeRefresh } from "@/hooks/use-realtime-refresh";
 import { isTodayInManila } from "@/lib/utils";
 import { listBookingsForAgent } from "@/services/booking.service";
 import type { Booking } from "@/types/booking";
-import { isBookingTerminal } from "@/types/booking";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/shared/error-state";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -81,7 +80,7 @@ export function BookingListScreen() {
   const filteredBookings = useMemo(
     () =>
       bookings.filter((booking) => {
-        if (activeFilter === "pending" && isBookingTerminal(booking.status)) {
+        if (activeFilter === "pending" && booking.status !== "pending") {
           return false;
         }
         if (activeFilter === "today" && !isTodayInManila(booking.createdAt)) {
