@@ -423,7 +423,7 @@ export function CustomerDetailScreen() {
                       Total Purchases
                     </Text>
                     <Text className="mt-1 text-[20px] font-bold text-foreground" numberOfLines={1}>
-                      PHP {customer.totalPurchases.toLocaleString()}
+                      ₱{customer.totalPurchases.toLocaleString()}
                     </Text>
                   </Card>
                 </View>
