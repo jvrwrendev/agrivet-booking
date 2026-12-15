@@ -21,6 +21,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ModuleHeader } from "@/components/shared/module-header";
 import { Card } from "@/components/ui/card";
+import { formatCurrency } from "@/lib/utils";
 import { Text } from "@/components/ui/text";
 import { Input } from "@/components/ui/input";
 import type {
@@ -209,7 +210,7 @@ export function BookingListScreen() {
                   {item.bookingDate}
                 </Text>
                 <Text weight="semibold" tone="primary">
-                  PHP {item.totalAmount.toLocaleString()}
+                  {formatCurrency(item.totalAmount)}
                 </Text>
               </View>
             </Card>

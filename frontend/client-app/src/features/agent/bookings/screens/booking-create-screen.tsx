@@ -1,4 +1,5 @@
 import { colors } from "@/theme";
+import { formatCurrency } from "@/lib/utils";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
@@ -396,10 +397,10 @@ export function BookingCreateScreen() {
                     <View className="flex-1">
                       <Text weight="semibold">{item.productName}</Text>
                       <Text variant="small" tone="muted" className="mt-0.5">
-                        PHP {item.unitPrice.toLocaleString()} × {item.quantity}
+                        {formatCurrency(item.unitPrice)} × {item.quantity}
                       </Text>
                       <Text weight="semibold" tone="primary" className="mt-1">
-                        PHP {item.subtotal.toLocaleString()}
+                        {formatCurrency(item.subtotal)}
                       </Text>
                     </View>
                     <Pressable
@@ -423,7 +424,7 @@ export function BookingCreateScreen() {
             <View className="border-t border-border bg-transparent px-6 py-3">
               <View className="flex-row items-center justify-between">
                 <Text tone="muted">Subtotal</Text>
-                <Text weight="bold">PHP {cart.subtotal.toLocaleString()}</Text>
+                <Text weight="bold"> {formatCurrency(cart.subtotal)}</Text>
               </View>
             </View>
             <StepBottomNav
@@ -466,11 +467,11 @@ export function BookingCreateScreen() {
                     <View className="flex-1">
                       <Text weight="medium">{item.productName}</Text>
                       <Text variant="small" tone="muted">
-                        PHP {item.unitPrice.toLocaleString()} × {item.quantity}
+                        {formatCurrency(item.unitPrice)} × {item.quantity}
                       </Text>
                     </View>
                     <Text weight="semibold">
-                      PHP {item.subtotal.toLocaleString()}
+                      {formatCurrency(item.subtotal)}
                     </Text>
                   </View>
                 ))}
@@ -482,7 +483,7 @@ export function BookingCreateScreen() {
                   <View className="mt-1 flex-row items-center justify-between">
                     <Text weight="semibold">Total</Text>
                     <Text variant="h3" weight="bold" tone="primary">
-                      PHP {cart.subtotal.toLocaleString()}
+                      {formatCurrency(cart.subtotal)}
                     </Text>
                   </View>
                 </View>

@@ -8,9 +8,10 @@ export function cn(...inputs: ClassValue[]) {
 
 export function formatCurrency(value: number): string {
   const formatted = new Intl.NumberFormat("en-PH", {
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(value);
-  return `PHP ${formatted}`;
+  return `₱${formatted}`;
 }
 
 export function formatNumber(value: number): string {

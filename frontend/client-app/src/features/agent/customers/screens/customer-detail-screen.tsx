@@ -8,7 +8,6 @@ import {
   Pencil,
   Phone,
   Receipt,
-  ShoppingBag,
   UserRound,
   X,
 } from "lucide-react-native";
@@ -20,7 +19,7 @@ import {
 } from "@/services/customer.service";
 import { ApiError } from "@/lib/api-client";
 import { isMindanaoRegion } from "@/lib/psgc-api";
-import { formatAddress } from "@/lib/utils";
+import { formatAddress, formatCurrency } from "@/lib/utils";
 import type { AddressParts, Coordinates } from "@/types/auth";
 import type { Customer } from "@/types/customer";
 import { AddressMethodSelector } from "@/components/shared/address-method-selector";
@@ -62,15 +61,15 @@ function InfoRow({
   value: string;
 }) {
   return (
-    <View className="flex-row items-start gap-3 py-3">
-      <View className="mt-0.5 h-9 w-9 items-center justify-center rounded-full bg-secondary/60">
+    <View className="flex-row items-start gap-3 py-2.5 border-b bg-card/50">
+      <View className="mt-0.5 h-8 w-8 items-center justify-center rounded-full bg-card">
         {icon}
       </View>
       <View className="flex-1">
         <Text variant="small" tone="muted">
           {label}
         </Text>
-        <Text weight="medium" className="mt-0.5 leading-5">
+        <Text weight="medium" className="mt-0.5 leading-none">
           {value}
         </Text>
       </View>
@@ -248,15 +247,15 @@ export function CustomerDetailScreen() {
         ) : customer ? (
           <>
             <Card className="mt-2 rounded-2xl border border-border/80 bg-card p-5">
-              <View className="flex-row items-center gap-4">
-                <View className="h-16 w-16 items-center justify-center rounded-full bg-primary-light">
-                  <UserRound size={28} color={colors.primary} />
+              <View className="flex-row items-center gap-3">
+                <View className="h-14 w-14 items-center justify-center rounded-full bg-card border border-border">
+                  <UserRound size={26} color={colors.primary} />
                 </View>
                 <View className="flex-1">
                   <Text className="text-[20px] font-bold leading-7 text-foreground" numberOfLines={2}>
                     {customer.fullName}
                   </Text>
-                  <View className="mt-2 flex-row items-center gap-2">
+                  <View className="mt-2 flex-row items-center gap-1.5">
                     <Badge
                       label={customer.status}
                       tone={customer.status === "active" ? "success" : "muted"}
@@ -405,8 +404,8 @@ export function CustomerDetailScreen() {
 
                 <View className="mt-4 flex-row gap-3">
                   <Card className="flex-1 rounded-2xl border border-border/80 p-4">
-                    <View className="mb-2 h-9 w-9 items-center justify-center rounded-full bg-primary-light">
-                      <ShoppingBag size={16} color={colors.primary} />
+                    <View className="mb-2 h-7 w-7 items-center justify-center rounded-full bg-card border border-border">
+                      <UserRound size={14} color={colors.primary} />
                     </View>
                     <Text variant="small" tone="muted">
                       Total Bookings
@@ -416,14 +415,14 @@ export function CustomerDetailScreen() {
                     </Text>
                   </Card>
                   <Card className="flex-1 rounded-2xl border border-border/80 p-4">
-                    <View className="mb-2 h-9 w-9 items-center justify-center rounded-full bg-secondary/70">
-                      <Receipt size={16} color={colors.textSecondary} />
+                    <View className="mb-2 h-7 w-7 items-center justify-center rounded-full bg-card border border-border">
+                      <Receipt size={14} color={colors.textSecondary} />
                     </View>
                     <Text variant="small" tone="muted">
                       Total Purchases
                     </Text>
-                    <Text className="mt-1 text-[20px] font-bold text-foreground" numberOfLines={1}>
-                      ₱{customer.totalPurchases.toLocaleString()}
+                    <Text className="mt-1 text-[22px] font-bold text-foreground" numberOfLines={1}>
+                      {formatCurrency(customer.totalPurchases)}
                     </Text>
                   </Card>
                 </View>
@@ -433,40 +432,40 @@ export function CustomerDetailScreen() {
                     <Text variant="label" tone="muted">
                       NOTES
                     </Text>
-                    <Text className="mt-2 leading-5">{customer.notes}</Text>
+                    <Text className="mt-2 leading-relaxed">{customer.notes}</Text>
                   </Card>
                 ) : null}
               </>
             )}
           </>
         ) : null}
-      </ScrollView>
 
-      <BottomSheet
-        visible={genderOpen}
-        onClose={() => setGenderOpen(false)}
-        title="Gender"
-        description="Select the customer's gender."
-      >
-        <View className="pt-1">
-          {[
-            { label: "Not specified", value: "" },
-            { label: "Male", value: "Male" },
-            { label: "Female", value: "Female" },
-            { label: "Other", value: "Other" },
-          ].map((option) => (
-            <BottomSheetOption
-              key={option.label}
-              label={option.label}
-              selected={form.gender === option.value}
-              onPress={() => {
-                setForm({ ...form, gender: option.value });
-                setGenderOpen(false);
-              }}
-            />
-          ))}
-        </View>
-      </BottomSheet>
+        <BottomSheet
+          visible={genderOpen}
+          onClose={() => setGenderOpen(false)}
+          title="Gender"
+          description="Select the customer's gender."
+        >
+          <View className="pt-1">
+            {[
+              { label: "Not specified", value: "" },
+              { label: "Male", value: "Male" },
+              { label: "Female", value: "Female" },
+              { label: "Other", value: "Other" },
+            ].map((option) => (
+              <BottomSheetOption
+                key={option.label}
+                label={option.label}
+                selected={form.gender === option.value}
+                onPress={() => {
+                  setForm({ ...form, gender: option.value });
+                  setGenderOpen(false);
+                }}
+              />
+            ))}
+          </View>
+        </BottomSheet>
+      </ScrollView>
     </SafeAreaView>
   );
 }
